@@ -1,0 +1,921 @@
+/* serverless.css */
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #0a0a0a;
+  color: #eee;
+}
+header {
+  text-align: center;
+  padding: 1rem;
+  background: #1e1e1e;
+}
+.disclaimer {font-size: 0.9rem; color: #aaa;}
+.controls {
+  display: flex;
+  justify-content: center;
+  margin: 0.5rem;
+}
+.lab {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0.5rem;
+  height: calc(100vh - 180px);
+  padding: 0.5rem;
+}
+#sceneCanvas {
+  width: 100%;
+  height: 100%;
+  background: #111;
+}
+.inspector, .console {
+  background: #1a1a1a;
+  padding: 0.5rem;
+  overflow: auto;
+}
+.console textarea {
+  width: 100%;
+  height: 100%;
+  background: #000;
+  color: #0f0;
+  border: none;
+  resize: none;
+  font-family: monospace;
+}
+@media (max-width: 768px) {
+  .lab {grid-template-columns: 1fr; grid-template-rows: 1fr 1fr 1fr; height: auto;}
+  #sceneCanvas {height: 300px;}
+}
+/* Milestone 2: Run control + execution-scenario selector */
+.controls {gap: 0.5rem; flex-wrap: wrap; align-items: center;}
+.controls label, .controls select, .controls button {margin: 0.25rem 0.25rem;}
+#runButton {
+  padding: 0.35rem 1.2rem;
+  background: #1e1e1e;
+  color: #eee;
+  border: 1px solid #555;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+}
+#runButton:hover:not(:disabled) {background: #2a2a2a; border-color: #777;}
+#runButton:disabled {opacity: 0.45; cursor: not-allowed;}
+.final-status {
+  min-width: 6rem;
+  text-align: center;
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  border: 1px solid #333;
+  color: #888;
+}
+.final-status[data-status="success"] {color: #2e7d32; border-color: #2e7d32; background: rgba(46, 125, 50, 0.12);}
+.final-status[data-status="failure"] {color: #c62828; border-color: #c62828; background: rgba(198, 40, 40, 0.12);}
+.final-status[data-status="cancelled"] {color: #999; border-color: #999; background: rgba(153, 153, 153, 0.12);}
+/* P3.1: Pause/Resume toggle — mirrors the Run control styling */
+#pauseResumeButton {
+  padding: 0.35rem 1.2rem;
+  background: #1e1e1e;
+  color: #eee;
+  border: 1px solid #555;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  min-width: 5.4rem;
+}
+#pauseResumeButton:hover:not(:disabled) {background: #2a2a2a; border-color: #777;}
+#pauseResumeButton:disabled {opacity: 0.45; cursor: not-allowed;}
+/* P3.2: Cancel control — mirrors the Run/Pause styling */
+#cancelButton {
+  padding: 0.35rem 1.2rem;
+  background: #1e1e1e;
+  color: #eee;
+  border: 1px solid #555;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  min-width: 5.4rem;
+}
+#cancelButton:hover:not(:disabled) {background: #2a2a2a; border-color: #777;}
+#cancelButton:disabled {opacity: 0.45; cursor: not-allowed;}
+.final-status[data-status="paused"] {color: #aaa; border-color: #666; background: rgba(170, 170, 170, 0.08);}
+/* P3.6 — Post-Run Outcome Analysis (rendered into the Service Inspector pane
+   after a natural SUCCESS/FAILURE run). Colors mirror the final-status badge
+   semantics (text + color, never color alone). */
+.outcome-analysis {display: flex; flex-direction: column; gap: 0.45rem;}
+.outcome-analysis .outcome-heading {
+  margin: 0 0 0.4rem 0;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid #333;
+  padding-bottom: 0.35rem;
+}
+.outcome-analysis[data-status="success"] .outcome-heading {color: #2e7d32;}
+.outcome-analysis[data-status="failure"] .outcome-heading {color: #c62828;}
+.outcome-analysis .oa-line {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+.outcome-analysis .oa-line strong {letter-spacing: 0.02em;}
+@media (max-width: 768px) {
+  .outcome-analysis .oa-line {font-size: 0.8rem; line-height: 1.5;}
+}
+/* P3.7 — Service Dossier (in-place enrichment of the Service Inspector pane;
+   mirrors the accepted P3.6 .oa-line pattern). Deep-dive sections are native
+   <details> collapsibles: keyboard-operable, screen-reader friendly. */
+.dossier {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+  border-top: 1px solid #333;
+  padding-top: 0.5rem;
+}
+.dossier .dossier-line {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+.dossier .dossier-line strong {letter-spacing: 0.02em;}
+.dossier .dossier-section {
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+  background: #141414;
+}
+.dossier summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+}
+.dossier .dossier-section .dossier-line {margin-top: 0.35rem;}
+@media (max-width: 768px) {
+  .dossier .dossier-line {font-size: 0.8rem; line-height: 1.5;}
+  .dossier summary {font-size: 0.8rem;}
+}
+/* P3.8 — static connection-trace legend (additive). Standalone strip above
+   the lab grid: explains the five connection states without affecting the
+   canvas/inspector/console layout. Swatches match the tracer line colors. */
+.trace-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin: 0 0.5rem 0.25rem;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: #ccc;
+}
+.trace-legend-title {font-weight: bold; color: #fff;}
+.trace-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+.trace-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ccc;
+}
+.trace-swatch-active {background: #00e5ff;}
+.trace-swatch-completed {background: #2e7d32;}
+.trace-swatch-failed {background: #c62828;}
+.trace-swatch-skipped {background: #ccc; opacity: 0.22;}
+.trace-swatch-pending {background: #ccc;}
+@media (max-width: 768px) {
+  .trace-legend {gap: 0.3rem 0.75rem; font-size: 0.72rem; margin: 0 0.5rem;}
+  .trace-legend-item {white-space: normal;}
+}
+/* P3.9 — Observability Explorer (additive). Continues the accepted lab
+   design language (dark panels, .oa-line/.dossier-line typography): the
+   ledger separates request execution from monitoring activity, diagnostics
+   render as a compact table, and the operational read sits below. */
+.observability {
+  margin: 0 0.5rem 0.5rem;
+  padding: 0.5rem;
+  background: #1a1a1a;
+  border-radius: 4px;
+}
+.observability h2 {margin: 0 0 0.35rem; font-size: 1.05rem;}
+.observability h3 {margin: 0 0 0.4rem; font-size: 0.9rem;}
+.obs-caption {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  color: #bbb;
+  line-height: 1.4;
+}
+.obs-grid {display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;}
+.obs-zone {
+  background: #141414;
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 0.5rem;
+  /* Allow the grid item to shrink below its content's min-content so the
+     .obs-diag-scroll region can contain the table overflow at narrow
+     widths (default min-width:auto would blow the grid track open). */
+  min-width: 0;
+}
+.obs-lane {margin-bottom: 0.5rem;}
+.obs-lane:last-child {margin-bottom: 0;}
+.obs-lane h4 {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.obs-rows p {
+  margin: 0.1rem 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.obs-state {font-weight: bold;}
+.obs-state[data-ok="1"] {color: #66bb6a;}
+.obs-state[data-ok="0"] {color: #888;}
+.obs-empty {color: #888; font-size: 0.8rem; margin: 0.2rem 0;}
+.obs-table {border-collapse: collapse; width: 100%; font-size: 0.78rem; table-layout: fixed;}
+.obs-table th, .obs-table td {
+  border: 1px solid #333;
+  padding: 0.2rem 0.35rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.obs-table th {color: #999; font-weight: bold;}
+/* Horizontal scroll region around the diagnostics table (P3.9 correction):
+   keeps readable columns on narrow screens without page-level overflow. */
+.obs-diag-scroll {overflow-x: auto; max-width: 100%;}
+.obs-read {margin-top: 0.5rem; border-top: 1px solid #333; padding-top: 0.5rem;}
+.obs-read h3 {margin: 0 0 0.35rem;}
+.obs-read[data-status="success"] h3 {color: #2e7d32;}
+.obs-read[data-status="failure"] h3 {color: #c62828;}
+.obs-pattern {font-weight: bold; color: #fff; margin: 0.2rem 0;}
+.obs-read-line {
+  margin: 0.2rem 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+/* P3.10 answer gate — owner-authorized design (P3.10.2 §4). The class is
+   owned exclusively by js/incident-lab.js and exists only while a valid
+   investigation is actively awaiting answers. These two rules are the only
+   lines referencing the protected answer surfaces. */
+body.incident-answering #obsRead {
+  visibility: hidden;
+}
+body.incident-answering #serviceInspector .outcome-analysis {
+  display: none;
+}
+/* P3.10: Incident Investigation panel (additive). */
+.incident {
+  margin: 0.75rem auto;
+  max-width: 1100px;
+  padding: 0.75rem 1rem;
+  background: #111;
+  border: 1px solid #333;
+  border-radius: 4px;
+}
+.incident h2 {margin: 0 0 0.35rem; font-size: 1.05rem;}
+.incident-caption {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  color: #bbb;
+  line-height: 1.4;
+}
+.incident-notice {
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.8rem;
+  color: #ffd54f;
+  background: #2a2410;
+  border: 1px solid #5c4f1a;
+  border-radius: 4px;
+  line-height: 1.4;
+}
+.incident-empty {color: #888; font-size: 0.8rem; margin: 0.2rem 0;}
+.incident-q {
+  border: 1px solid #333;
+  border-radius: 4px;
+  padding: 0.5rem;
+  margin: 0 0 0.5rem;
+}
+.incident-q legend {
+  padding: 0 0.3rem;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: #eee;
+}
+.incident-opt {
+  display: block;
+  margin: 0.2rem 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.incident-opt input {margin-right: 0.35rem; cursor: pointer;}
+.incident-submit {
+  display: block;
+  margin: 0.35rem 0 0;
+  padding: 0.4rem 0.9rem;
+  background: #c62828;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.incident-submit:hover {background: #e53935;}
+.incident-verdict {
+  margin: 0.25rem 0;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  border-left: 3px solid #888;
+}
+.incident-verdict[data-ok="1"] {border-left-color: #66bb6a;}
+.incident-verdict[data-ok="0"] {border-left-color: #c62828;}
+.incident-verdict strong {color: #fff; display: block;}
+.incident-line, .incident-evidence {display: block; color: #ccc;}
+.incident-evidence {color: #999; font-style: italic;}
+.incident-score-status {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: #fff;
+}
+@media (max-width: 768px) {
+  .obs-grid {grid-template-columns: 1fr;}
+  .obs-caption {font-size: 0.75rem;}
+  .obs-rows p {font-size: 0.75rem;}
+  .incident-caption, .incident-notice {font-size: 0.75rem;}
+  .incident-q legend {font-size: 0.8rem;}
+  .incident-opt {font-size: 0.78rem;}
+  /* P3.9 correction — mobile diagnostics readability: let the table keep
+     natural (max-content) column widths with a sensible minimum, so cells
+     wrap at word boundaries instead of character by character. The
+     .obs-diag-scroll region scrolls horizontally if needed; the page never
+     overflows. Font size is NOT reduced further. Desktop stays fixed-layout. */
+  .obs-table {table-layout: auto; width: max-content; min-width: 28rem; font-size: 0.78rem;}
+  .obs-table th, .obs-table td {overflow-wrap: break-word;}
+}
+
+/* ---------------------------------------------------------------------------
+   P3.11 — Investigation Log & Skill Profile (additive).
+   Browser-local learning progress below the Incident Investigation panel.
+   No existing rules are modified.
+   --------------------------------------------------------------------------- */
+.invlog {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border: 1px solid #2b3a4a;
+  border-radius: 8px;
+  background: #10161f;
+  min-width: 0;
+}
+
+.invlog h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+  color: #e8eef5;
+}
+
+.invlog h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+  color: #cfe0ee;
+}
+
+.invlog-caption {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #9fb2c4;
+}
+
+.invlog-status {
+  min-height: 1.25em;
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  color: #b8e0b8;
+}
+
+.invlog-scenarios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.invlog-scenario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  padding: 0.3rem 0.5rem;
+  border-left: 3px solid #2f81f7;
+  background: #131b26;
+  min-width: 0;
+}
+
+.invlog-scenario-name {
+  font-weight: 600;
+  color: #e8eef5;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.invlog-scenario-stat {
+  font-size: 0.85rem;
+  color: #9fb2c4;
+  overflow-wrap: anywhere;
+}
+
+.invlog-scenario-empty {
+  border-left-color: #3a4a5a;
+}
+
+.invlog-skills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.invlog-skill {
+  display: grid;
+  grid-template-columns: minmax(11rem, 1fr) minmax(6rem, 2fr) 3.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.invlog-skill-label {
+  font-size: 0.85rem;
+  color: #cfe0ee;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.invlog-bar-track {
+  display: block;
+  height: 0.6rem;
+  border-radius: 3px;
+  background: #1c2634;
+  border: 1px solid #2b3a4a;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.invlog-bar-fill {
+  display: block;
+  height: 100%;
+  background: #2f81f7;
+}
+
+.invlog-skill-value {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: #e8eef5;
+  text-align: right;
+}
+
+.invlog-skill-na {
+  color: #9fb2c4;
+  text-align: left;
+}
+
+.invlog-mission {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #cfe0ee;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.invlog-controls {
+  margin: 1.25rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.invlog-reset,
+.invlog-reset-confirm,
+.invlog-reset-cancel {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 5px;
+  border: 1px solid #2b3a4a;
+  background: #131b26;
+  color: #cfe0ee;
+  cursor: pointer;
+}
+
+.invlog-reset:hover,
+.invlog-reset-confirm:hover,
+.invlog-reset-cancel:hover {
+  border-color: #2f81f7;
+}
+
+.invlog-reset:focus-visible,
+.invlog-reset-confirm:focus-visible,
+.invlog-reset-cancel:focus-visible,
+.invlog-skill-bar-track:focus-visible {
+  outline: 2px solid #58a6ff;
+  outline-offset: 2px;
+}
+
+.invlog-reset-confirm {
+  border-color: #8a2f2f;
+  color: #f0c0c0;
+}
+
+.invlog-reset-warning {
+  font-size: 0.85rem;
+  color: #d9a0a0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .invlog-skill {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+
+  .invlog-skill-value {
+    text-align: left;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   P3.12 — Learning Path (additive). Three-stage journey rendered read-only
+   from the P3.11 investigation records. Compact by design: a stage strip, a
+   mission line, milestone notices and skill trends — subordinate to the
+   teaching surfaces, never another oversized dashboard.
+   --------------------------------------------------------------------------- */
+.lpath {
+  margin-top: 2rem;
+  border: 1px solid #2b3a4a;
+  border-radius: 8px;
+  background: #10161f;
+  padding: 1rem 1.25rem;
+  min-width: 0;
+}
+
+.lpath h2,
+.lpath h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+.lpath h3 {
+  margin-top: 1.1rem;
+  font-size: 0.95rem;
+  color: #9fc7e8;
+}
+
+.lpath-caption {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: #8fa3b5;
+  overflow-wrap: anywhere;
+}
+
+.lpath-empty {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #8fa3b5;
+}
+
+.lpath-stages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.lpath-stage {
+  border: 1px solid #22303e;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
+.lpath-stage-current {
+  border-color: #3fa9f5;
+}
+
+.lpath-stage-complete {
+  border-color: #2f6b3f;
+}
+
+.lpath-stage-name {
+  font-size: 0.9rem;
+  color: #e8eef4;
+}
+
+.lpath-stage-state {
+  font-size: 0.8rem;
+  color: #9fc7e8;
+}
+
+.lpath-stage-complete .lpath-stage-state {
+  color: #9fdca9;
+}
+
+.lpath-stage-rationale {
+  display: block;
+  font-size: 0.8rem;
+  color: #8fa3b5;
+  margin-top: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.lpath-scenarios {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.lpath-scenario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.lpath-scenario-name {
+  font-size: 0.85rem;
+  color: #cfe0ee;
+}
+
+.lpath-scenario-status {
+  font-size: 0.8rem;
+  color: #8fa3b5;
+}
+
+.lpath-mission {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: #dce7f0;
+  overflow-wrap: anywhere;
+}
+
+.lpath-milestone {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  color: #9fdca9;
+  border: 1px solid #2f6b3f;
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.lpath-trends {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.lpath-trend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.lpath-trend-label {
+  font-size: 0.85rem;
+  color: #cfe0ee;
+}
+
+.lpath-trend-value {
+  font-size: 0.8rem;
+  color: #8fa3b5;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lpath-trend-na {
+  color: #7d8fa0;
+}
+
+@media (max-width: 480px) {
+  .lpath {
+    padding: 0.75rem 0.9rem;
+  }
+
+  .lpath-trend,
+  .lpath-scenario {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+    display: grid;
+  }
+}
+
+/* ============================================================
+   Site integration chrome (P3.12.5) — HARTPLUG editorial statusbar,
+   navigation and footer, styled to match the live site's design
+   system (cream #f2ece1 / ink #12100d / red #e30613 / brown #803500).
+   Additive only: no rule above this block is modified. Self-contained
+   by design — no site.css/app.js/network-font dependency, so the
+   verified zero-console-error behaviour is preserved. Font stacks
+   approximate the site faces (Barlow Condensed / DM Mono) with
+   system fallbacks.
+   ============================================================ */
+html { scroll-padding-top: 118px; }
+
+body { padding-top: 112px; }
+
+.statusbar {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  min-height: 32px;
+  padding: 8px 3vw;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  background: rgba(240, 236, 228, 0.94);
+  border-bottom: 1px solid rgba(23, 24, 25, 0.15);
+  font: 10px "DM Mono", "JetBrains Mono", Consolas, monospace;
+  letter-spacing: 0.12em;
+  color: #6f675e;
+}
+
+.statusbar .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #e30613;
+  border-radius: 50%;
+  margin-right: 9px;
+  box-shadow: 0 0 12px #e30613;
+}
+
+.nav {
+  position: fixed;
+  z-index: 19;
+  top: 47px;
+  right: clamp(22px, 4vw, 64px);
+  min-height: 48px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 5px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: rgba(240, 236, 228, 0.9);
+  border: 1px solid rgba(23, 24, 25, 0.15);
+  border-radius: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.075);
+}
+
+.brand {
+  text-decoration: none;
+  font: 700 15px "DM Mono", "JetBrains Mono", Consolas, monospace;
+  letter-spacing: 0.2em;
+  color: #12100d;
+}
+
+.brand span { color: #e30613; }
+
+.navlinks {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 3vw, 40px);
+}
+
+.navlinks a {
+  text-decoration: none;
+  text-transform: uppercase;
+  font: 11px "DM Mono", "JetBrains Mono", Consolas, monospace;
+  letter-spacing: 0.12em;
+  color: #6f675e;
+  transition: color 0.2s;
+}
+
+.navlinks a:hover,
+.navlinks a:focus-visible,
+.navlinks a[aria-current="page"] { color: #12100d; }
+
+.navlinks a[aria-current="page"] {
+  border-bottom: 1px solid #d3bd8a;
+  padding-bottom: 2px;
+}
+
+.navlinks a:focus-visible,
+.footer-links a:focus-visible {
+  outline: 2px solid #008ca8;
+  outline-offset: 2px;
+}
+
+.lab-footer {
+  margin-top: 2rem;
+  padding: 7vh 0 4vh;
+  background: #f2ece1;
+  color: #12100d;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.footer-content {
+  text-align: center;
+  margin-bottom: clamp(36px, 8vh, 90px);
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+}
+
+.footer-links {
+  display: flex;
+  gap: clamp(15px, 4vw, 52px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.footer-links a {
+  color: #803500;
+  text-decoration: none;
+  font: 500 11px "DM Mono", "JetBrains Mono", Consolas, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.footer-links a:hover { color: #ff6a00; }
+
+.footer-text {
+  max-width: 50ch;
+  padding: 0 20px;
+  color: #554a42;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.footer-text p { margin: 0; }
+
+.footer-header {
+  text-align: center;
+}
+
+.footer-header h1 {
+  font: 800 clamp(39px, 12vw, 156px) / 0.85 "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  margin: 0 auto;
+  max-width: 100%;
+  padding-inline: 12px;
+  display: grid;
+  justify-items: center;
+  overflow-wrap: break-word;
+}
+
+.footer-header h1 span { display: block; }
+.footer-header h1 span:last-child { color: #803500; font-size: 0.86em; }
+
+@media (max-width: 620px) {
+  body { padding-top: 102px; }
+  html { scroll-padding-top: 108px; }
+  .statusbar { font-size: 8px; padding-inline: 12px; }
+  .nav { top: 42px; right: 12px; min-height: 40px; max-width: calc(100% - 24px); padding: 4px 7px; gap: 10px; border-radius: 11px; }
+  .brand { font-size: 12px; letter-spacing: 0.12em; }
+  .navlinks { gap: clamp(8px, 3vw, 13px); }
+  .navlinks a { font-size: 8px; letter-spacing: 0.035em; }
+  .lab-footer { padding: 5vh 0 3vh; }
+  .footer-content { margin-bottom: 24px; gap: 16px; }
+  .footer-links { gap: 12px 15px; max-width: calc(100% - 24px); }
+  .footer-links a { font-size: 8px; letter-spacing: 0.1em; }
+  .footer-text { font-size: 10px; max-width: 36ch; }
+  .footer-header h1 { font-size: clamp(30px, 10.5vw, 68px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navlinks a, .footer-links a { transition: none; }
+}

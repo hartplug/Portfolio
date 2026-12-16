@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-editorial">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serverless Learning – Interactive Request Explorer</title>
+<meta name="description" content="Simulated, browser‑only exploration of a serverless request flow (API Gateway → Lambda → DynamoDB / S3 → SNS → CloudWatch).">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0a'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='700' fill='%23e30613' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/serverless.css">
+</head>
+<body>
+  <!-- Site integration: HARTPLUG statusbar + primary navigation (additive chrome;
+       the lab DOM below is unchanged). Styles live in the site-chrome block of
+       css/serverless.css so the page stays self-contained (no site.css/app.js
+       dependency, preserving the verified zero-console-error behaviour). -->
+  <div class="statusbar"><span><i class="dot" aria-hidden="true"></i> LAB // SERVERLESS LEARNING</span><span id="clock">ABUJA · WAT</span></div>
+  <nav class="nav" aria-label="Primary navigation">
+    <a class="brand" href="./">P<span>.</span>TAIWO</a>
+    <div class="navlinks"><a href="./">Home</a><a href="work.html">Work</a><a href="lab.html" aria-current="page">Lab</a><a href="contact.html">Contact</a></div>
+  </nav>
+  <header>
+    <h1>Serverless Learning Lab</h1>
+    <p class="disclaimer">This simulation runs entirely in the browser – no AWS resources are touched.</p>
+  </header>
+  <section class="controls">
+    <label for="scenarioSelect">Scenario:</label>
+    <select id="scenarioSelect" aria-label="Scenario selector">
+      <option value="basic">Basic API‑Gateway → Lambda → DynamoDB</option>
+      <option value="full">Full stack (API‑Gateway, Lambda, DynamoDB, S3, SNS, CloudWatch)</option>
+      <option value="analytics">Analytics (API‑Gateway, Lambda, DynamoDB, S3, CloudWatch, Athena)</option>
+      <option value="ml">ML Pipeline (API‑Gateway, Lambda, DynamoDB, S3, SageMaker, CloudWatch)</option>
+      <option value="event">Event‑Driven (API‑Gateway, Lambda, DynamoDB, S3, SNS, EventBridge)</option>
+      <option value="ci-cd">CI‑CD (API‑Gateway, Lambda, DynamoDB, S3, CodeBuild, CloudWatch)</option>
+      <option value="edge">Edge (API‑Gateway, Lambda@Edge, CloudFront, S3, CloudWatch)</option>
+    </select>
+    <!-- Milestone 2: separate execution-scenario selector (Phase 1 selector above unchanged) -->
+    <label for="execScenarioSelect">Execution:</label>
+    <select id="execScenarioSelect" aria-label="Execution scenario selector"></select>
+    <button id="runButton" type="button">Run</button>
+    <!-- P3.1: Pause/Resume toggle — enabled only while a run is active and paused
+         before the terminal event; disabled once final:status is emitted. -->
+    <button id="pauseResumeButton" type="button" disabled>Pause</button>
+    <!-- P3.2: Cancel — enabled only while a run is active and before the terminal
+         event; disabled once final:status is emitted. -->
+    <button id="cancelButton" type="button" disabled>Cancel</button>
+    <span id="finalStatus" class="final-status" aria-live="polite"></span>
+  </section>
+  <!-- P3.8: static connection-trace legend (additive). Explains the five
+       connection states the Journey Tracer paints on the architecture lines
+       during a run. Standalone strip — outside the lab grid so the existing
+       canvas/inspector/console placement is untouched. No scripting. -->
+  <p class="trace-legend" aria-label="Connection trace legend">
+    <span class="trace-legend-title">Connection trace:</span>
+    <span class="trace-legend-item"><span class="trace-swatch trace-swatch-active" aria-hidden="true"></span>Active — request on this leg</span>
+    <span class="trace-legend-item"><span class="trace-swatch trace-swatch-completed" aria-hidden="true"></span>Completed — leg finished</span>
+    <span class="trace-legend-item"><span class="trace-swatch trace-swatch-failed" aria-hidden="true"></span>Failed — leg failed</span>
+    <span class="trace-legend-item"><span class="trace-swatch trace-swatch-skipped" aria-hidden="true"></span>Skipped — leg never ran</span>
+    <span class="trace-legend-item"><span class="trace-swatch trace-swatch-pending" aria-hidden="true"></span>Pending — default line</span>
+  </p>
+  <main class="lab">
+    <canvas id="sceneCanvas"></canvas>
+    <aside class="inspector" id="serviceInspector">
+      <h2>Service Inspector</h2>
+      <p>Select a node to view details.</p>
+    </aside>
+    <section class="console" id="execConsole">
+      <h2>Execution Console</h2>
+      <textarea readonly placeholder="Console output will appear here…"></textarea>
+    </section>
+  </main>
+  <!-- P3.9: Observability Explorer (additive). Three teaching planes for the
+       same run: request execution vs monitoring activity (Telemetry Ledger),
+       per-service diagnostics, and a post-run Operational Read. All content
+       is derived from captured engine events by js/observability-explorer.js. -->
+  <section class="observability" id="observabilityExplorer" aria-label="Observability Explorer">
+    <h2>Observability Explorer</h2>
+    <p class="obs-caption">Two planes of the same run: <strong>request execution</strong> — what each service did — and <strong>monitoring activity</strong> — the telemetry each service reports to CloudWatch. In this lab every service reports automatically and telemetry must arrive before SUCCESS can be finalized; real AWS services emit logs and metrics only where you configure them.</p>
+    <div class="obs-grid">
+      <div class="obs-zone">
+        <h3>Telemetry Ledger</h3>
+        <div class="obs-lane">
+          <h4>Request execution</h4>
+          <div class="obs-rows" id="obsExecution"></div>
+        </div>
+        <div class="obs-lane">
+          <h4>Monitoring activity &rarr; CloudWatch (destination)</h4>
+          <div class="obs-rows" id="obsTelemetry"></div>
+        </div>
+      </div>
+      <div class="obs-zone">
+        <h3>Service Diagnostics</h3>
+        <div id="obsDiagnostics"></div>
+      </div>
+    </div>
+    <div class="obs-read" id="obsRead" aria-live="polite"></div>
+  </section>
+  <!-- P3.10: Incident Investigation (additive). The lab's first active
+       assessment: after an eligible natural SUCCESS/FAILURE run settles, the
+       visitor answers six event-derived questions while the model answers
+       (Operational Read + Outcome Analysis) are hidden by the module-owned
+       incident-answering body class. All content derived from captured engine
+       events by js/incident-lab.js. -->
+  <section class="incident" id="incidentLab" aria-label="Incident Investigation">
+    <h2 id="incidentHeading" tabindex="-1">Incident Investigation</h2>
+    <p class="incident-caption">Engineer's seat: investigate the completed request above using the trace, the telemetry ledger, the diagnostics table and the service dossiers — then answer six questions about what actually happened. Your answers are graded against the run's captured events, nothing else.</p>
+    <p class="incident-notice" id="incidentNotice" hidden></p>
+    <div id="incidentBody"></div>
+    <div class="incident-score-status" id="incidentStatus" role="status"></div>
+  </section>
+  <!-- P3.12: Learning Path (additive). A three-stage journey derived read-only
+       from the P3.11 investigation records — guides, never locks. -->
+  <section class="lpath" id="learningPath" aria-label="Learning Path">
+    <h2 id="lpathHeading">Learning Path</h2>
+    <p class="lpath-caption">A three-stage journey through the seven scenarios. Everything here is derived from your saved investigation results in this browser. Percentages are practice accuracy, not a validated measure of professional competence. Every scenario stays freely runnable in any order.</p>
+    <div id="lpathBody"></div>
+  </section>
+  <!-- P3.11: Investigation Log (additive). Persistent learning progress from
+       graded investigations. Progress is saved locally in this browser only. -->
+  <section class="invlog" id="investigationLog" aria-label="Investigation Log">
+    <h2 id="invlogHeading">Investigation Log</h2>
+    <p class="invlog-caption">Your investigation results are saved locally in this browser only — never transmitted, and not synchronised across devices. Skill percentages are practice accuracy, not a validated measure of professional competence.</p>
+    <div id="invlogBody"></div>
+    <p class="invlog-status" id="invlogStatus" role="status"></p>
+  </section>
+  <!-- Site integration: HARTPLUG footer (static variant of the site's ascii-footer
+       content — links, tagline and signature headline; the site's script-driven
+       hand canvases are intentionally omitted since no site scripts load here). -->
+  <footer class="lab-footer" aria-label="Site footer">
+    <div class="footer-content">
+      <nav class="footer-links" aria-label="Footer navigation"><a href="work.html">Work</a><a href="project.html">AWS case study</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a></nav>
+      <div class="footer-text"><p>Cloud infrastructure and workflow automation for business systems. Abuja, Nigeria.</p></div>
+    </div>
+    <div class="footer-header" aria-label="I automate what costs you time"><h1><span>I automate</span><span>what costs you time</span></h1></div>
+  </footer>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/serverless-explorer.js"></script>
+  <!-- P3.9: Observability Explorer — read-only engine observer; renders the
+       telemetry ledger, service diagnostics and operational read. -->
+  <script type="module" src="js/observability-explorer.js"></script>
+  <!-- P3.10: Incident Investigation — read-only engine observer; derives and
+       grades the six-question investigation from captured events. -->
+  <script type="module" src="js/incident-lab.js"></script>
+  <!-- P3.11: Investigation Log — read-only engine observer; records graded
+       investigations from the public IncidentLab state into browser-local
+       storage and renders scenario progress, a skill profile and a next-mission
+       recommendation. No server, no accounts, no analytics. -->
+  <script type="module" src="js/investigation-log.js"></script>
+  <!-- P3.12: Learning Path — read-only derivation from the P3.11 investigation
+       records; renders the three-stage path, guided mission, session-only
+       milestones and skill trends. Never writes to any storage. -->
+  <script type="module" src="js/learning-path.js"></script>
+</body>
+</html>
