@@ -92,4 +92,5 @@
 const card = document.querySelector("[data-model-card]"); // loads only when the card comes near the screen
 new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); import("./labs/js/observatory3d.js").then((m) => m.mountCard(card)).catch(() => {}); }, { rootMargin: "300px" }).observe(card);
 </script>
+  <script src="js/idle.js?v=43" defer></script>
 </body></html>

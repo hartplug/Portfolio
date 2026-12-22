@@ -4,7 +4,9 @@ const $ = (id) => document.getElementById(id);
 const root = document.documentElement, url = $("portfolio").href, log = $("log"), boot = $("boot"), start = $("start"), enter = $("enter"), canvas = $("office");
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const lite = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 600; // phones: drawn screen, no second page running
-const returning = location.hash === "#desk"; // back button from the portfolio
+const resting = location.hash === "#idle"; // sent here by js/idle.js after nobody touched the portfolio for a while
+const returning = resting || location.hash === "#desk"; // or the Back button from the portfolio
+if (resting) root.classList.add("is-resting");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const say = (text) => { $("status").textContent = text; };
 const state = (s) => { root.dataset.state = s; };
@@ -80,6 +82,11 @@ async function run() {
   }
   size(); addEventListener("resize", size);
 
+  /* Looking around: the camera circles the monitor. The mouse leans it, dragging (or the arrow keys) turns it further, the wheel steps back. */
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), arm = new THREE.Vector3(), ball = new THREE.Spherical(), REST = lite ? 1.12 : 1.4;
+  let turn = 0, tilt = 0, yaw = 0, pitch = 0, back = resting && !calm ? .5 : resting ? REST : 1, backTo = resting ? REST : 1, sway = 0, touched = performance.now(), drag = null, dragged = false;
+  const awake = () => { touched = performance.now(); };
+  const turnBy = (dx, dy) => { turn = clamp(turn + dx, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy, -.12, .55); $("hint").classList.add("is-off"); awake(); };
   let mode = "wait", clock = 0, glide = 0, px = 0, py = 0, sx = 0, sy = 0, hot = false, pull = 0;
   const startPos = new THREE.Vector3(), startAim = new THREE.Vector3(), endPos = new THREE.Vector3();
   const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, smooth = (t) => t * t * t * (t * (6 * t - 15) + 10);
@@ -88,6 +95,7 @@ async function run() {
     mode = "desk"; state("desk"); enter.hidden = false; say("");
     $("enter-text").textContent = lite ? "Tap the screen to enter" : "Click the screen to enter";
     enter.focus({ preventScroll: true });
+    $("hint").textContent = lite ? "Drag to look around" : "Move the mouse to look around, drag to go further"; $("hint").hidden = false;
   };
   const begin = () => {
     boot.classList.add("is-off"); boot.inert = true; clock = 0;
@@ -96,7 +104,7 @@ async function run() {
   const go = () => {
     if (mode !== "desk") return;
     if (calm) { mode = "gone"; leave(false); return; }
-    mode = "enter"; state("enter"); root.classList.add("is-entering"); clock = 0; hot = false; canvas.classList.remove("is-hot");
+    mode = "enter"; state("enter"); root.classList.add("is-entering"); clock = 0; hot = false; $("hint").classList.add("is-off"); canvas.classList.remove("is-hot");
     startPos.copy(camera.position); startAim.copy(look);
     try { site.element.firstChild.contentDocument.querySelector(".li-states button").click(); } catch { /* the monitor returns to the first formation, which is how the real page opens */ }
     const d = Math.min(SCREEN.h / 2 / half(), screenW / 2 / (half() * camera.aspect)); // the screen exactly fills the window
@@ -107,11 +115,26 @@ async function run() {
   const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
   const onScreen = (e) => { spot.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(spot, camera); return ray.intersectObject(world.monitor, true).length > 0; };
   addEventListener("pointermove", (e) => {
+    if (drag && drag.id === e.pointerId) {
+      if (!dragged && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) { dragged = true; canvas.classList.add("is-dragging"); }
+      if (dragged && mode === "desk") turnBy((drag.x - e.clientX) / innerWidth * (lite ? 1.9 : 1.6), (e.clientY - drag.y) / innerHeight * .9);
+      drag.x = e.clientX; drag.y = e.clientY;
+    }
     if (e.pointerType === "touch") return;
+    awake(); if (dragged && drag) return; // the drag alone turns the room
     px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5;
     hot = mode === "desk" && e.target === canvas && onScreen(e); canvas.classList.toggle("is-hot", hot); enter.classList.toggle("is-hot", hot);
   }, { passive: true });
-  canvas.addEventListener("click", (e) => { if (mode === "fly") pull = 1; else if (onScreen(e)) go(); });
+  canvas.addEventListener("pointerdown", (e) => { awake(); dragged = false; if (e.isPrimary && e.button === 0) drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; });
+  for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => {
+    if (drag && dragged && e.pointerType !== "touch" && !calm) { // carry on from here: the lean now belongs to where the mouse was let go
+      const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5, dx = nx - px, dy = ny - py;
+      px = nx; py = ny; sx += dx; sy += dy; turn -= dx * .72; yaw -= dx * .72; tilt += dy * .4; pitch += dy * .4;
+    }
+    drag = null; canvas.classList.remove("is-dragging"); });
+  addEventListener("wheel", (e) => { if (mode !== "desk") return; awake(); backTo = clamp(backTo * Math.exp(clamp(e.deltaY, -60, 60) * .0016), .8, lite ? 1.5 : 2.3); }, { passive: true });
+  addEventListener("keydown", (e) => { const k = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (k && mode === "desk") { e.preventDefault(); turnBy(...k); } });
+  canvas.addEventListener("click", (e) => { if (dragged) { dragged = false; return; } if (mode === "fly") pull = 1; else if (onScreen(e)) go(); });
   enter.addEventListener("click", go);
   addEventListener("keydown", (e) => { if (mode === "fly" && (e.key === "Enter" || e.key === " " || e.key === "Escape")) { e.preventDefault(); pull = 1; } });
 
@@ -119,6 +142,7 @@ async function run() {
   let last = performance.now(), slow = 0, count = 0, drawn = 0;
   const frame = (now) => {
     requestAnimationFrame(frame);
+    if (mode === "desk" && now - touched > 30000 && now - last < 30) return; // left alone: half the frames, to spare the battery
     const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
     if (document.hidden || mode === "gone") return;
     if (mode === "wait" && drawn++ > 5) return; // hidden behind the start screen: no need to keep drawing
@@ -136,8 +160,17 @@ async function run() {
       camera.position.lerpVectors(startPos, endPos, k); look.lerpVectors(startAim, middle, Math.min(1, k * 1.15));
       if (t === 1) { mode = "gone"; const exact = site && Math.abs(innerWidth / innerHeight - aspect) < .01; setTimeout(() => leave(exact), 60); }
     } else {
-      const s = calm ? 0 : mode === "desk" ? 1 : glide * glide;
-      camera.position.set(from.x + sx * .34 * s, from.y - sy * .16 * s, from.z); look.set(aim.x + sx * .05 * s, aim.y, aim.z);
+      const s = calm ? 0 : mode === "desk" ? 1 : glide * glide, still = mode === "desk" && !calm && now - touched > (resting ? 2500 : 9000);
+      sway += ((still ? 1 : 0) - sway) * Math.min(1, dt * .8);
+      const drift = sway * s, k = Math.min(1, dt * 7);
+      yaw += (turn - yaw) * k; pitch += (tilt - pitch) * k;
+      back += (backTo - back) * Math.min(1, dt * (resting && now - touched > 200 ? 1.1 : 5));
+      const wide = Math.max(0, back - 1); aim.y -= wide * .16;
+      ball.setFromVector3(arm.subVectors(from, aim));
+      ball.radius *= back; ball.theta += yaw + sx * .72 * s + Math.sin(now / 5200) * .26 * drift; ball.theta = clamp(ball.theta, -.75, lite ? .52 : .85); // never behind the chair or the walls
+      ball.phi = clamp(ball.phi - pitch + sy * .4 * s - (.05 + Math.sin(now / 7400) * .05) * drift - wide * .06, .35, 1.54);
+      camera.position.setFromSpherical(ball).add(aim); look.copy(aim);
+      if (mode === "desk") camera.position.x = Math.max(-3.05, camera.position.x); // stay on this side of the left wall
     }
     camera.lookAt(look);
     world.rim.material.opacity += ((hot ? .5 : .2) - world.rim.material.opacity) * Math.min(1, dt * 8);
@@ -147,7 +180,7 @@ async function run() {
   renderer.compile(scene, camera); requestAnimationFrame(frame);
 
   /* Coming back with the Back button */
-  addEventListener("pageshow", (e) => { if (!e.persisted) return; root.classList.remove("is-fading", "is-entering"); glide = 1; last = performance.now(); size(); arrive(); });
+  addEventListener("pageshow", (e) => { if (!e.persisted) return; root.classList.remove("is-fading", "is-entering"); glide = 1; last = performance.now(); awake(); size(); arrive(); });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (mode !== "gone") { mode = "gone"; leave(false); } });
 
   state("ready");
