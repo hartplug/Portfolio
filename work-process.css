@@ -1,0 +1,19 @@
+/* "How I work" on work.html: a shorter form of the home page section (way-i-work.css), without the Enter studio step
+   and the portal. The heading scrolls as normal; the desk then holds for a little over one screen while the
+   three stages open. js/work-process.js switches the hold on; without it this is a normal section. */
+.work-process, .work-process.is-immersive { height: auto; margin-top: clamp(56px, 8vw, 110px); padding-block: clamp(70px, 9vw, 120px) 40px; background: linear-gradient(rgb(var(--base)), rgb(var(--lift)) 30%, rgb(var(--lift)) 78%, rgb(var(--base))); }
+.work-process.is-immersive { padding-bottom: 0; }
+.work-process-heading h2 { margin: 12px 0 14px; color: var(--ink); font: 700 clamp(42px, 6.4vw, 80px)/.93 "Barlow Condensed", Impact, sans-serif; letter-spacing: -.015em; }
+.work-process-heading h2 em { color: #d3bd8a; font-style: normal; }
+.work-process-heading p { margin: 0; color: var(--soft); }
+.work-process.is-immersive .work-track { height: 210vh; height: 210svh; }
+.work-process.is-immersive .work-stage { background: none; }
+.work-process .studio-art { transform: scale(var(--desk, 1)); transform-origin: 50% 60%; }
+.work-end { padding-top: 56px; }
+.work-card .case-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: #e6d5a8; font: 500 15px var(--sans); text-decoration: underline; text-decoration-color: rgb(211 189 138 / .5); text-underline-offset: 6px; }
+.work-card .case-link:hover { color: #fff6e4; }
+/* This page has a strip and the navigation above the scene */
+@media (max-width: 1199px) {
+  .work-process.is-immersive .studio-scene { inset: 92px 0 calc(var(--slot) + 34px); }
+  .work-process.is-immersive .studio-art { width: min(100%, 540px, (100svh - var(--slot) - 214px) * 1.099); }
+}

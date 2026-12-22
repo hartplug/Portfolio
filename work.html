@@ -15,14 +15,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css">
+<link rel="stylesheet" href="way-i-work.css">
 <link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="work-process.css">
 <link rel="stylesheet" href="nav.css">
 <script src="js/footer.js" defer></script>
+<script src="js/way-i-work.js" defer></script>
+<script src="js/work-process.js" defer></script>
 </head>
 <body>
 <div class="statusbar"><span><i class="dot"></i> AWS CLOUD &amp; IT // DEPLOYMENTS · OPERATIONS · AUTOMATION</span><span id="clock">ABUJA · WAT</span></div>
 <nav class="nav" id="site-nav" aria-label="Primary navigation"><a class="brand" href="./" aria-label="P.TAIWO, home">P<span>.</span>TAIWO</a><div class="navlinks"><a href="./">Home</a><a href="work.html" aria-current="page">Work</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a></div></nav>
-<main class="page wrap">
+<main class="page">
+<div class="wrap">
   <p class="eyebrow">02 / Selected work</p>
   <h1>Built for <em>real systems.</em></h1>
   <p class="lead">Client work, workflow experiments and personal labs are kept distinct. No invented outcome metrics or client identities.</p>
@@ -32,6 +37,7 @@
     <p>Configured EC2 and RDS, S3 for static website hosting and document storage, VPC networking, IAM policies, deployment, basic backups and CloudWatch monitoring.</p>
     <p class="tags">EC2 · RDS · S3 · VPC · IAM · CloudWatch</p>
     <p class="note">Client identity is withheld. No performance figures are claimed. Add only approved, non-confidential evidence before publishing.</p>
+    <a class="case-link" href="project.html">Read the AWS case study →</a>
   </section>
   <section class="work-card">
     <p class="eyebrow">02 / Workflow automation</p>
@@ -43,7 +49,60 @@
     <h2>Serverless AWS experiments</h2>
     <p>Hands-on personal learning, not presented as client delivery.</p>
   </section>
+</div>
+  <section class="process work-process" data-work-process aria-labelledby="process-title">
+    <div class="work-process-heading wrap">
+      <p class="eyebrow">04 / My process</p>
+      <h2 id="process-title">How I <em>work.</em></h2>
+      <p>Ideas become systems through deliberate engineering.</p>
+    </div>
+    <div class="work-track" data-work-track><div class="work-stage" data-work-stage>
+      <div class="way-work-experience" data-way-work data-selected-stage="build">
+        <div class="studio-scene">
+          <div class="studio-wall" data-depth="wall" aria-hidden="true"></div>
+          <div class="studio-light" data-depth="art" aria-hidden="true"></div>
+          <svg class="studio-lines" data-depth="grid" viewBox="0 0 1360 760" aria-hidden="true">
+            <g class="studio-grid"><path d="M34 30V690M392 0V690M1100 0V690M1326 30V690"/><path d="M-400 690H1760"/><path class="studio-ticks" d="M34 680v20M213 680v20M392 680v20M571 680v20M750 680v20M929 680v20M1108 680v20M1326 680v20"/></g>
+          </svg>
+          <svg class="studio-lines" data-depth="nodes" viewBox="0 0 1360 760" aria-hidden="true">
+            <path class="stage-route" id="stage-route" d="M360 112H1106Q1130 112 1130 136V604"/><path class="stage-route-lit stage-route-glow" d="M360 112H1106Q1130 112 1130 136V604" pathLength="1"/><path class="stage-route-lit" d="M360 112H1106Q1130 112 1130 136V604" pathLength="1"/>
+          </svg>
+          <div class="studio-art" data-depth="art" role="img" aria-label="A walnut desk at night, lit by a brass lamp. Two monitors show a system being planned, then built, then checked."><img class="desk-shot" src="images/desk-build.webp" width="1152" height="1048" loading="lazy" decoding="async" alt=""><img class="desk-shot desk-understand" src="images/desk-understand.webp" width="1152" height="1048" loading="lazy" decoding="async" alt=""><img class="desk-shot desk-refine" src="images/desk-refine.webp" width="1152" height="1048" loading="lazy" decoding="async" alt=""></div>
+          <div class="stage-pulse" data-depth="nodes" aria-hidden="true"><i></i></div>
+          <div class="stage-selectors" data-depth="nodes" role="group" aria-label="Select a work stage">
+            <button class="stage-control stage-understand" type="button" data-stage-trigger="understand" aria-pressed="false" aria-expanded="false" aria-controls="work-stage-panel">
+              <span class="stage-card"><span class="stage-number" aria-hidden="true">01</span><span class="stage-control-copy"><strong>UNDERSTAND</strong><small>Discovery before development.</small></span></span>
+            </button>
+            <button class="stage-control stage-build" type="button" data-stage-trigger="build" aria-pressed="true" aria-expanded="true" aria-controls="work-stage-panel">
+              <span class="stage-card"><span class="stage-number" aria-hidden="true">02</span><span class="stage-control-copy"><strong>BUILD</strong><small>Design with intention.</small></span></span>
+            </button>
+            <button class="stage-control stage-refine" type="button" data-stage-trigger="refine" aria-pressed="false" aria-expanded="false" aria-controls="work-stage-panel">
+              <span class="stage-card"><span class="stage-number" aria-hidden="true">03</span><span class="stage-control-copy"><strong>REFINE</strong><small>Quality is part of the build.</small></span></span>
+            </button>
+          </div>
+        </div>
+
+        <aside class="stage-info-panel" id="work-stage-panel" aria-labelledby="work-stage-title" aria-live="polite" data-stage-panel>
+          <button class="stage-panel-close" type="button" data-stage-close aria-label="Close stage information">×</button>
+          <p class="stage-panel-index" data-stage-index>02 / 03</p>
+          <h3 id="work-stage-title" data-stage-title>Build with purpose.</h3>
+          <p class="stage-panel-description" data-stage-description>I turn the plan into clean, secure, maintainable and scalable solutions that create real value.</p>
+          <p class="stage-focus-label">What I focus on</p>
+          <ul class="stage-focus-list" data-stage-focus>
+            <li>Cloud infrastructure</li>
+            <li>Serverless engineering</li>
+            <li>AI and workflow automation</li>
+            <li>System integrations</li>
+            <li>Security and reliability</li>
+          </ul>
+          <p class="stage-panel-closing" data-stage-closing>DESIGN WITH INTENTION</p>
+        </aside>
+      </div>
+    </div></div>
+  </section>
+<div class="wrap work-end">
   <a class="button" href="contact.html">Request a quote →</a>
+</div>
 </main>
   <div class="ascii-footer" hidden></div> <!-- keeps the older script from adding its cream footer -->
   <footer class="site-footer" data-footer>
