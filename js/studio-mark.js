@@ -4,6 +4,7 @@
   if (!mark || !CSS.supports("transform-style", "preserve-3d")) return;
   const LAYERS = 16, STEP = .5; // thickness of the metal: layers x pixels
   const LINES = ["M325 427.5H394L430 463H486", "M361 463H391L408 481H488", "M406 390.5V425L434 453H473", "M361 508.5H391L408 490.5H488", "M325 544H394L430 508.5H486", "M406 581V546.5L434 518.5H473"];
+  const words = [...seal.querySelectorAll(".foot-by, .foot-name, .foot-tag")]; // the three lines float too, softer and a beat behind the symbol
   let body, shadow, shine, raf = 0, last = 0, live = false, touchTimer = 0;
   const now = { x: 0, y: 0, lift: 0 }, speed = { x: 0, y: 0, lift: 0 }, goal = { x: 0, y: 0, lift: 0 };
 
@@ -30,7 +31,8 @@
     shadow.style.transform = `translate(${(-ry * .55).toFixed(2)}px, ${(6 + 10 * up - bob * .5 + rx * .3).toFixed(2)}px) scale(${(1 + .035 * up).toFixed(3)})`;
     shadow.style.opacity = (.62 - .2 * up + bob * .012).toFixed(3);
     shine.style.opacity = up.toFixed(3); shine.style.setProperty("--sx", `${(52 + ry * 1.7).toFixed(1)}%`); shine.style.setProperty("--sy", `${(42 - rx * 1.8).toFixed(1)}%`);
-    if (moving) raf = requestAnimationFrame(draw); else { raf = 0; for (const e of [body, shadow, shine]) e.removeAttribute("style"); mark.classList.remove("is-live"); }
+    words.forEach((line, i) => { line.style.transform = `translate3d(${(ry * (.09 + i * .03)).toFixed(2)}px, ${((-2.5 + Math.sin(s * 1.9 - .55 * (i + 1)) * 2.4) * up).toFixed(2)}px, 0)`; });
+    if (moving) raf = requestAnimationFrame(draw); else { raf = 0; for (const e of [body, shadow, shine, ...words]) e.removeAttribute("style"); mark.classList.remove("is-live"); }
   };
   const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(draw); } };
   const aim = (event) => { const b = mark.getBoundingClientRect(), c = (v) => Math.max(-1, Math.min(1, v)); goal.y = c((event.clientX - b.left - b.width / 2) / (b.width / 2)) * 24; goal.x = c((event.clientY - b.top - b.height / 2) / (b.height / 2)) * -17; };
