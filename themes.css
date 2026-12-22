@@ -1,0 +1,50 @@
+/* Obsidian (default) and Forest. Only shared colour tokens change; layout and components stay the same.
+   The AI Status Orb is not on this page. If it is ever added, it must not use these tokens. */
+:root {
+  --base: 8 8 12;            /* page */
+  --canvas: 8 8 12;          /* hero particle view; its film grade brightens this slightly */
+  --lift: 19 19 23;          /* soft raised areas behind the scene */
+  --glass-a: 48 48 54;       /* frosted panels, light to dark */
+  --glass-b: 17 17 21;
+  --glass-c: 10 10 14;
+  --wall: 150 134 104;       /* studio wall panels */
+  --floor: 236 226 196;      /* studio floor light */
+  --soft: #bdb9ae;           /* secondary text */
+  --dim: #a5a298;            /* small labels */
+  --bg: rgb(var(--base));
+  --muted: var(--soft);
+  --green: var(--dim);
+  --line: rgb(240 236 229 / .15);
+}
+:root[data-theme="forest"] {
+  --base: 8 25 17;
+  --canvas: 4 14 9;
+  --lift: 15 40 28;
+  --glass-a: 44 78 58;
+  --glass-b: 13 37 25;
+  --glass-c: 8 26 17;
+  --wall: 104 146 108;
+  --floor: 208 232 188;
+  --soft: #c0cabb;
+  --dim: #afbdac;
+  --line: rgb(214 236 214 / .17);
+}
+
+.theme-switch { display: inline-flex; flex: none; align-items: center; gap: 9px; min-height: 44px; margin: 0; padding: 0 16px 0 13px; border: 1px solid rgb(240 236 229 / .22); border-radius: 999px; background: linear-gradient(rgb(var(--glass-a) / .7), rgb(var(--glass-b) / .85)); box-shadow: inset 0 1px rgb(255 255 255 / .1); color: var(--ink); font: 500 12px var(--mono); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
+.theme-switch:hover { border-color: rgb(240 236 229 / .5); }
+.theme-dots { display: flex; gap: 5px; }
+.theme-dots i { width: 13px; height: 13px; border-radius: 50%; background: #08080c; box-shadow: 0 0 0 1px rgb(240 236 229 / .4); }
+.theme-dots i + i { background: #3f8f63; }
+:root:not([data-theme="forest"]) .theme-dots i:first-child, [data-theme="forest"] .theme-dots i:last-child { box-shadow: 0 0 0 2px var(--ink); }
+.theme-name { min-width: 8ch; text-align: left; }
+.site-header-end { display: flex; align-items: center; gap: 24px; }
+html:not(.has-js) .theme-switch { display: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; }
+@media (max-width: 899px) { .theme-switch { padding: 0 12px; } .theme-name { position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 620px) {
+  .site-header { flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-block: 8px; }
+  .site-header-over nav { flex-wrap: nowrap; gap: 0; }
+  .site-header-over nav a { font-size: 12px; letter-spacing: 0; padding: 0 5px; }
+}
+@media (min-width: 390px) and (max-width: 413px) { .site-header { gap: 4px 6px; } .site-header .brand { letter-spacing: .1em; } .site-header .theme-switch { padding: 0 8px; } .site-header-over nav a { padding: 0 4px; } }
+@media (max-width: 389px) { .site-header-over nav { order: 3; width: 100%; justify-content: space-between; } }

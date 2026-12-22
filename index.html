@@ -1,129 +1,212 @@
-<!DOCTYPE html>
-<html lang="en" class="theme-home-luxe">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="UTF-8"><script>try{if(localStorage.getItem('hartplug-theme')==='forest')document.documentElement.dataset.theme='forest'}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Philip Taiwo — AWS Cloud & IT Solutions</title>
-<meta name="description" content="AWS cloud and IT solutions for Nigerian small businesses: deployments, IAM, cloud operations, and workflow automation.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="icon" type="image/svg+xml" href="/Portfolio/favicon.svg">
-  <script type="module" crossorigin src="/Portfolio/assets/index-CDkEu4oJ.js"></script>
-  <link rel="modulepreload" crossorigin href="/Portfolio/assets/theme-BkcT7Kio.js">
-  <link rel="modulepreload" crossorigin href="/Portfolio/assets/app-BFlTXSau.js">
-  <link rel="stylesheet" crossorigin href="/Portfolio/assets/theme-8mEABCsq.css">
-  <link rel="stylesheet" crossorigin href="/Portfolio/assets/home-luxe-D5AzCokm.css">
-</head><body>
-<div class="statusbar"><span><i class="dot"></i> HARTPLUG // CLOUD ENGINEERING · INTELLIGENT AUTOMATION · CONNECTED SYSTEMS</span><span id="clock">ABUJA · WAT</span></div>
-<nav class="nav" aria-label="Primary navigation"><a class="brand" href="./">P<span>.</span>TAIWO</a><div class="navlinks"><a href="./">Home</a><a href="work.html">Work</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a></div></nav>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08080c">
+  <meta name="description" content="Taiwo Philip — cloud engineering, intelligent automation and connected systems.">
+  <title>Taiwo Philip — HARTPLUG</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Taiwo Philip — HARTPLUG">
+  <meta property="og:description" content="Cloud engineering, intelligent automation and connected systems.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700&family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <script>
+    // The office intro comes first, once per visit. Links to a section, visitors already on the site and the intro's own monitor skip it.
+    try {
+      if (top === self && !location.hash && !document.referrer.startsWith(location.origin + "/") && !sessionStorage.getItem("hartplug-intro")) {
+        sessionStorage.setItem("hartplug-intro", "seen");
+        location.replace("intro/");
+      }
+    } catch { /* storage blocked: go straight to the home page */ }
+    document.documentElement.classList.add("has-js");
+    try { if (localStorage.getItem("hartplug-theme") === "forest") document.documentElement.dataset.theme = "forest"; } catch {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="hero.css">
+  <link rel="stylesheet" href="way-i-work.css">
+  <link rel="stylesheet" href="portal.css">
+  <link rel="stylesheet" href="faq.css">
+  <link rel="stylesheet" href="footer.css">
+  <link rel="stylesheet" href="themes.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header site-header-over">
+    <a class="brand" href="#top" aria-label="HARTPLUG home">HARTPLUG<span>®</span></a>
+    <nav aria-label="Primary navigation">
+      <a href="#way-of-work">Approach</a>
+      <a href="work.html">Work</a>
+      <a href="#faq">FAQ</a>
+      <a href="#connection-portal">Contact</a>
+    </nav>
+    <div class="site-header-end">
+      <p class="site-status">Abuja, Nigeria <span data-abuja-time></span></p>
+      <button class="theme-switch" type="button" data-theme-switch><span class="theme-dots" aria-hidden="true"><i></i><i></i></span><span class="theme-name" data-theme-name>Obsidian</span></button>
+    </div>
+  </header>
 
-<div class="hero-scroll-wrap" data-ls-wrap data-ls-mode="auto">
-<header class="home-hero" data-vela-container>
-  <canvas class="vela-canvas" data-vela-canvas aria-hidden="true"></canvas>
-    <!-- Vela fallback – hidden by default, shown on WebGL failure -->
-    <div class="vela-fallback" data-vela-fallback hidden>
-      <div class="vela-fallback-inner">
-        <p class="vela-fallback-brand">HARTPLUG / P. TAIWO</p>
-        <p class="vela-fallback-identity">CLOUD ENGINEERING · INTELLIGENT AUTOMATION · CONNECTED SYSTEMS</p>
-        <h1 class="vela-fallback-headline">I AUTOMATE WHAT COSTS YOU TIME</h1>
-        <p class="vela-fallback-desc">Secure AWS foundations and reliable deployments, supported by practical IT solutions and automation for the work your business needs done.</p>
-        <div class="vela-fallback-actions">
-          <a class="btn-primary" href="automation-lab.html">MAP YOUR WORKFLOW</a>
-          <a class="btn-secondary" href="work.html">VIEW SELECTED WORK</a>
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-name" data-living-infrastructure>
+      <div class="li-track" data-li-track>
+        <div class="li-stage" data-li-stage>
+          <canvas class="li-canvas" data-li-canvas aria-hidden="true"></canvas>
+          <div class="li-labels" data-li-labels aria-hidden="true"></div>
+          <div class="li-scrim" aria-hidden="true"></div>
+
+          <div class="hero-copy">
+            <p class="hero-tagline">See deeper. Operate smarter.</p>
+            <h1 id="hero-name"><span>TAIWO</span> <span>PHILIP</span></h1>
+            <p class="hero-promise">I AUTOMATE WHAT COSTS YOU TIME</p>
+            <p class="hero-description">Secure AWS foundations and reliable deployments, supported by practical IT solutions and automation for the work your business needs done.</p>
+            <div class="hero-actions">
+              <a class="hero-button is-primary" href="automation-lab.html">Map your workflow</a>
+              <a class="hero-button" href="work.html">View selected work</a>
+            </div>
+          </div>
+
+          <p class="li-fallback" data-li-fallback hidden>The interactive particle view isn’t available on this device. It shows five connected formations: Foundation, Architecture, Connection, Intelligence and Signature.</p>
+
+          <div class="li-bar" data-li-bar role="group" aria-label="Living infrastructure controls">
+            <div class="li-now" hidden>
+              <p class="li-count"><span data-li-index>01</span> / 05</p>
+              <p class="li-name" data-li-name>FOUNDATION</p>
+              <p class="li-desc" data-li-desc>A dense, stable core. The infrastructure everything else depends on.</p>
+            </div>
+            <ol class="li-states" aria-label="Formations" hidden>
+              <li><button type="button" data-li-state="0" aria-pressed="true"><span class="li-pip" aria-hidden="true"></span><span class="li-pip-name">Foundation</span></button></li>
+              <li><button type="button" data-li-state="1" aria-pressed="false"><span class="li-pip" aria-hidden="true"></span><span class="li-pip-name">Architecture</span></button></li>
+              <li><button type="button" data-li-state="2" aria-pressed="false"><span class="li-pip" aria-hidden="true"></span><span class="li-pip-name">Connection</span></button></li>
+              <li><button type="button" data-li-state="3" aria-pressed="false"><span class="li-pip" aria-hidden="true"></span><span class="li-pip-name">Intelligence</span></button></li>
+              <li><button type="button" data-li-state="4" aria-pressed="false"><span class="li-pip" aria-hidden="true"></span><span class="li-pip-name">Signature</span></button></li>
+            </ol>
+            <div class="li-dock" data-li-dock>
+              <button class="li-icon" type="button" data-li-prev aria-label="Previous formation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+              <button class="li-icon li-pause" type="button" data-li-pause aria-label="Pause animation"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11M15 6.5v11"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5v11l8.5-5.5z"/></svg></button>
+              <button class="li-icon" type="button" data-li-next aria-label="Next formation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.500 6 6 6-6 6"/></svg></button>
+              <button class="li-settings" type="button" data-li-settings aria-expanded="false" aria-controls="li-panel">Settings</button>
+              <div class="li-panel" id="li-panel" data-li-panel hidden>
+                <div class="li-seg" role="group" aria-label="Playback" data-li-modes><button type="button" data-li-mode="auto" aria-pressed="true">Auto</button><button type="button" data-li-mode="scroll" aria-pressed="false">Scroll</button></div>
+                <div class="li-seg" role="group" aria-label="Speed" data-li-speeds><button type="button" data-li-speed="0.5" aria-pressed="false">0.5×</button><button type="button" data-li-speed="1" aria-pressed="true">1×</button><button type="button" data-li-speed="2" aria-pressed="false">2×</button></div>
+                <button type="button" data-li-cinema aria-pressed="false">Cinema view</button>
+                <button type="button" data-li-sound aria-pressed="false">Sound off</button>
+              </div>
+            </div>
+          </div>
+          <div class="li-progress" aria-hidden="true"><span data-li-progress></span></div>
+          <p class="li-sr" aria-live="polite" data-li-live></p>
         </div>
       </div>
-    </div>
-  <div class="spotlight-blur" data-spotlight-blur aria-hidden="true"></div>
-  <div class="film-grain" aria-hidden="true">
-    <svg viewBox="0 0 256 256" preserveAspectRatio="none" style="width:100%;height:100%;opacity:0.035"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#noise)"/></svg>
-  </div>
-    <div class="shape-info" data-shape-info>
-      <div class="shape-label">
-        <span class="shape-label-text">ACTIVE FORM</span>
-        <span class="shape-name" data-shape-name>FOUNDATION</span>
+    </section>
+
+    <section class="process" id="way-of-work" aria-labelledby="process-title">
+      <div class="work-stage" data-work-stage>
+      <div class="process-heading section-shell" data-work-intro>
+        <h2 id="process-title">Inside the way I work</h2>
+        <p>Ideas become systems through deliberate engineering.</p>
+        <button class="work-enter" type="button" data-work-enter>Enter studio <span aria-hidden="true">→</span></button>
       </div>
-      <div class="shape-counter">
-        <span class="shape-current" data-shape-current>01</span>
-        <span class="shape-separator">/</span>
-        <span class="shape-total">04</span>
-      </div>
-      <div class="shape-progress" data-shape-progress>
-        <div class="shape-progress-bar" data-shape-progress-bar></div>
-      </div>
-      <div class="shape-indicators" data-shape-indicators role="tablist" aria-label="Infrastructure structures">
-        <button class="shape-indicator active" data-shape-index="0" role="tab" aria-selected="true" aria-controls="shape-panel-0" title="A dense, stable core. The infrastructure everything else depends on."><span class="indicator-dot"></span><span class="indicator-label">FOUNDATION</span></button>
-        <button class="shape-indicator" data-shape-index="1" role="tab" aria-selected="false" aria-controls="shape-panel-1" title="Layers, nodes and pathways. Systems, cloud and engineering."><span class="indicator-dot"></span><span class="indicator-label">ARCHITECTURE</span></button>
-        <button class="shape-indicator" data-shape-index="2" role="tab" aria-selected="false" aria-controls="shape-panel-2" title="Energy travels between nodes as connections form and dissolve."><span class="indicator-dot"></span><span class="indicator-label">CONNECTION</span></button>
-        <button class="shape-indicator" data-shape-index="3" role="tab" aria-selected="false" aria-controls="shape-panel-3" title="Clusters reorganise and react. Automation that responds to activity."><span class="indicator-dot"></span><span class="indicator-label">INTELLIGENCE</span></button>
-      </div>
-      <div class="ls-controls" data-ls-controls>
-        <div class="ls-modes" role="group" aria-label="Playback mode">
-          <button class="ls-btn" data-ls-mode-btn="scroll" aria-pressed="false">SCROLL</button>
-          <button class="ls-btn" data-ls-mode-btn="auto" aria-pressed="true">AUTO</button>
+      <div class="way-work-experience" data-way-work data-selected-stage="build">
+        <div class="studio-scene">
+          <div class="studio-wall" data-depth="wall" aria-hidden="true"></div>
+          <div class="studio-stars" data-depth="far" aria-hidden="true"></div>
+          <div class="studio-light" data-depth="art" aria-hidden="true"></div>
+          <svg class="studio-lines" data-depth="grid" viewBox="0 0 1360 760" aria-hidden="true">
+            <g class="studio-grid"><path d="M34 30V690M392 0V690M1100 0V690M1326 30V690"/><path d="M-400 690H1760"/><path class="studio-ticks" d="M34 680v20M213 680v20M392 680v20M571 680v20M750 680v20M929 680v20M1108 680v20M1326 680v20"/></g>
+          </svg>
+          <svg class="studio-lines" data-depth="nodes" viewBox="0 0 1360 760" aria-hidden="true">
+            <path class="stage-route" id="stage-route" d="M360 112H1106Q1130 112 1130 136V604"/><path class="stage-route-lit stage-route-glow" d="M360 112H1106Q1130 112 1130 136V604" pathLength="1"/><path class="stage-route-lit" d="M360 112H1106Q1130 112 1130 136V604" pathLength="1"/>
+          </svg>
+          <div class="studio-art" data-depth="art" role="img" aria-label="A walnut desk at night, lit by a brass lamp. Two monitors show a system being planned, then built, then checked."><img class="desk-shot" src="images/desk-build.webp" width="1152" height="1048" loading="lazy" decoding="async" alt=""><img class="desk-shot desk-understand" src="images/desk-understand.webp" width="1152" height="1048" loading="lazy" decoding="async" alt=""><img class="desk-shot desk-refine" src="images/desk-refine.webp" width="1152" height="1048" loading="lazy" decoding="async" alt=""></div>
+          <div class="studio-stars studio-stars-near" data-depth="near" aria-hidden="true"></div>
+          <div class="stage-pulse" data-depth="nodes" aria-hidden="true"><i></i></div>
+          <div class="stage-selectors" data-depth="nodes" role="group" aria-label="Select a work stage">
+            <button class="stage-control stage-understand" type="button" data-stage-trigger="understand" aria-pressed="false" aria-expanded="false" aria-controls="work-stage-panel">
+              <span class="stage-card"><span class="stage-number" aria-hidden="true">01</span><span class="stage-control-copy"><strong>UNDERSTAND</strong><small>Discovery before development.</small></span></span>
+            </button>
+            <button class="stage-control stage-build" type="button" data-stage-trigger="build" aria-pressed="true" aria-expanded="true" aria-controls="work-stage-panel">
+              <span class="stage-card"><span class="stage-number" aria-hidden="true">02</span><span class="stage-control-copy"><strong>BUILD</strong><small>Design with intention.</small></span></span>
+            </button>
+            <button class="stage-control stage-refine" type="button" data-stage-trigger="refine" aria-pressed="false" aria-expanded="false" aria-controls="work-stage-panel">
+              <span class="stage-card"><span class="stage-number" aria-hidden="true">03</span><span class="stage-control-copy"><strong>REFINE</strong><small>Quality is part of the build.</small></span></span>
+            </button>
+          </div>
         </div>
-        <div class="ls-speeds" role="group" aria-label="Loop speed">
-          <button class="ls-btn" data-ls-speed-btn="0.5" aria-pressed="false">0.5×</button>
-          <button class="ls-btn" data-ls-speed-btn="1" aria-pressed="true">1×</button>
-          <button class="ls-btn" data-ls-speed-btn="2" aria-pressed="false">2×</button>
+
+        <aside class="stage-info-panel" id="work-stage-panel" aria-labelledby="work-stage-title" aria-live="polite" data-stage-panel>
+          <button class="stage-panel-close" type="button" data-stage-close aria-label="Close stage information">×</button>
+          <p class="stage-panel-index" data-stage-index>02 / 03</p>
+          <h3 id="work-stage-title" data-stage-title>Build with purpose.</h3>
+          <p class="stage-panel-description" data-stage-description>I turn the plan into clean, secure, maintainable and scalable solutions that create real value.</p>
+          <p class="stage-focus-label">What I focus on</p>
+          <ul class="stage-focus-list" data-stage-focus>
+            <li>Cloud infrastructure</li>
+            <li>Serverless engineering</li>
+            <li>AI and workflow automation</li>
+            <li>System integrations</li>
+            <li>Security and reliability</li>
+          </ul>
+          <p class="stage-panel-closing" data-stage-closing>DESIGN WITH INTENTION</p>
+        </aside>
+      </div>
+      <section class="portal" id="connection-portal" aria-labelledby="connection-title" tabindex="-1">
+        <div class="portal-card" data-portal>
+          <p class="portal-meta"><span>HARTPLUG / CONNECTION PORTAL</span><span class="portal-status" data-portal-status>PORTAL OPEN</span></p>
+          <h2 id="connection-title">The next system<br>could be yours.</h2>
+          <p class="portal-lead">Have an idea worth building? Let’s turn it into something intelligent, reliable and real.</p>
+          <button class="portal-toggle" type="button" data-portal-toggle aria-expanded="true" aria-controls="portal-body"><span data-portal-label>Close portal</span> <span aria-hidden="true">→</span></button>
+          <div id="portal-body" data-portal-body>
+            <p class="portal-note">Direct line — no forms, no tracking.</p>
+            <a class="portal-line" href="mailto:taiwophilip@consultant.com?subject=Portfolio%20project%20enquiry"><strong>Open direct line</strong><span>taiwophilip@consultant.com</span></a>
+            <a class="portal-page" href="contact.html">Prefer the contact page?&nbsp;<span aria-hidden="true">→</span></a>
+          </div>
         </div>
+      </section>
       </div>
-    </div>
+    </section>
 
-  <div class="hero-content wrap">
-    <h2 class="hero-name" aria-label="Taiwo Philip"><span class="name-first" aria-hidden="true"><span class="ltr">T</span><span class="ltr">A</span><span class="ltr">I</span><span class="ltr">W</span><span class="ltr">O</span></span><span class="name-second" aria-hidden="true"><span class="ltr">P</span><span class="ltr">H</span><span class="ltr">I</span><span class="ltr">L</span><span class="ltr">I</span><span class="ltr">P</span></span></h2>
-    <p class="hero-identity">CLOUD ENGINEERING · INTELLIGENT AUTOMATION · CONNECTED SYSTEMS</p>
-    <h1 class="hero-headline">I AUTOMATE<br>WHAT COSTS<br>YOU TIME</h1>
-    <p class="hero-description">Secure AWS foundations and reliable deployments, supported by practical IT solutions and automation for the work your business needs done.</p>
-
-    <div class="hero-actions">
-      <a class="btn-primary" href="automation-lab.html">MAP YOUR WORKFLOW</a>
-      <a class="btn-secondary" href="work.html">VIEW SELECTED WORK</a>
-    </div>
-  </div>
-</header>
-</div>
-
-<main class="home-main">
-  <section class="home-faq-section" aria-labelledby="home-faq-title">
-    <div class="home-faq-flock" data-home-faq-flock aria-hidden="true">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-        <path d="M-12 26 C 5 10, 19 41, 36 23 S 63 10, 79 28 S 99 38, 112 20"/>
-        <path d="M-10 31 C 9 17, 20 45, 39 28 S 62 17, 77 33 S 101 40, 113 25"/>
-        <path d="M-14 22 C 2 6, 17 36, 33 18 S 60 5, 75 23 S 98 34, 110 16"/>
-        <path d="M-12 72 C 4 57, 19 87, 36 69 S 62 56, 78 74 S 99 83, 112 66"/>
-        <path d="M-10 77 C 8 62, 21 92, 39 74 S 63 62, 79 79 S 101 88, 113 71"/>
-      </svg>
-    </div>
-    <div class="home-faq-inner">
-      <div class="home-faq-head">
-        <p class="eyebrow">06 / FAQ</p>
-        <p class="home-faq-display" id="home-faq-title" role="heading" aria-level="2" aria-label="F A Q">F<span>A</span>Q</p>
+    <section class="faq" id="faq" aria-label="Frequently asked questions">
+      <svg class="faq-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g><path d="M0 242 L25 259 L50 274 L75 287 L100 296 L125 301 L150 303 L175 301 L200 296 L225 289 L250 281 L275 271 L300 261 L325 252 L350 243 L375 236 L400 230 L425 225 L450 221 L475 218 L500 214 L525 210 L550 205 L575 199 L600 192 L625 184 L650 175 L675 166 L700 157 L725 149 L750 143 L775 140 L800 139 L825 142 L850 149 L875 159 L900 172 L925 188 L950 205 L975 224 L1000 242 L1025 259 L1050 274 L1075 287 L1100 296 L1125 301 L1150 303 L1175 301 L1200 296 L1225 289 L1250 281 L1275 271 L1300 261 L1325 252 L1350 243 L1375 236 L1400 230 L1425 225 L1450 221 L1475 218 L1500 214 L1525 210 L1550 205 L1575 199 L1600 192 L1625 184 L1650 175 L1675 166 L1700 157 L1725 149 L1750 143 L1775 140 L1800 139 L1825 142 L1850 149 L1875 159 L1900 172 L1925 188 L1950 205 L1975 224 L2000 242"/><path d="M0 300 L25 313 L50 322 L75 328 L100 330 L125 329 L150 324 L175 316 L200 307 L225 297 L250 287 L275 277 L300 268 L325 261 L350 255 L375 251 L400 248 L425 246 L450 244 L475 242 L500 239 L525 235 L550 229 L575 223 L600 215 L625 206 L650 197 L675 188 L700 181 L725 176 L750 174 L775 175 L800 180 L825 189 L850 200 L875 215 L900 232 L925 249 L950 268 L975 285 L1000 300 L1025 313 L1050 322 L1075 328 L1100 330 L1125 329 L1150 324 L1175 316 L1200 307 L1225 297 L1250 287 L1275 277 L1300 268 L1325 261 L1350 255 L1375 251 L1400 248 L1425 246 L1450 244 L1475 242 L1500 239 L1525 235 L1550 229 L1575 223 L1600 215 L1625 206 L1650 197 L1675 188 L1700 181 L1725 176 L1750 174 L1775 175 L1800 180 L1825 189 L1850 200 L1875 215 L1900 232 L1925 249 L1950 268 L1975 285 L2000 300"/><path d="M0 723 L25 710 L50 697 L75 684 L100 672 L125 661 L150 652 L175 644 L200 638 L225 632 L250 627 L275 622 L300 616 L325 611 L350 605 L375 599 L400 593 L425 587 L450 582 L475 579 L500 578 L525 580 L550 585 L575 593 L600 604 L625 619 L650 635 L675 654 L700 674 L725 693 L750 712 L775 728 L800 742 L825 752 L850 759 L875 761 L900 760 L925 755 L950 746 L975 736 L1000 723 L1025 710 L1050 697 L1075 684 L1100 672 L1125 661 L1150 652 L1175 644 L1200 638 L1225 632 L1250 627 L1275 622 L1300 616 L1325 611 L1350 605 L1375 599 L1400 593 L1425 587 L1450 582 L1475 579 L1500 578 L1525 580 L1550 585 L1575 593 L1600 604 L1625 619 L1650 635 L1675 654 L1700 674 L1725 693 L1750 712 L1775 728 L1800 742 L1825 752 L1850 759 L1875 761 L1900 760 L1925 755 L1950 746 L1975 736 L2000 723"/></g><g><path d="M0 398 L25 394 L50 391 L75 389 L100 387 L125 385 L150 383 L175 380 L200 376 L225 371 L250 367 L275 364 L300 361 L325 361 L350 363 L375 368 L400 376 L425 388 L450 402 L475 419 L500 437 L525 457 L550 476 L575 493 L600 508 L625 520 L650 528 L675 532 L700 531 L725 527 L750 518 L775 506 L800 492 L825 477 L850 462 L875 446 L900 433 L925 421 L950 411 L975 403 L1000 398 L1025 394 L1050 391 L1075 389 L1100 387 L1125 385 L1150 383 L1175 380 L1200 376 L1225 371 L1250 367 L1275 364 L1300 361 L1325 361 L1350 363 L1375 368 L1400 376 L1425 388 L1450 402 L1475 419 L1500 437 L1525 457 L1550 476 L1575 493 L1600 508 L1625 520 L1650 528 L1675 532 L1700 531 L1725 527 L1750 518 L1775 506 L1800 492 L1825 477 L1850 462 L1875 446 L1900 433 L1925 421 L1950 411 L1975 403 L2000 398"/><path d="M0 733 L25 733 L50 731 L75 729 L100 726 L125 724 L150 721 L175 720 L200 721 L225 723 L250 729 L275 736 L300 747 L325 760 L350 774 L375 789 L400 805 L425 820 L450 833 L475 844 L500 851 L525 855 L550 855 L575 851 L600 844 L625 834 L650 822 L675 808 L700 793 L725 780 L750 767 L775 756 L800 747 L825 740 L850 735 L875 733 L900 732 L925 732 L950 733 L975 733 L1000 733 L1025 733 L1050 731 L1075 729 L1100 726 L1125 724 L1150 721 L1175 720 L1200 721 L1225 723 L1250 729 L1275 736 L1300 747 L1325 760 L1350 774 L1375 789 L1400 805 L1425 820 L1450 833 L1475 844 L1500 851 L1525 855 L1550 855 L1575 851 L1600 844 L1625 834 L1650 822 L1675 808 L1700 793 L1725 780 L1750 767 L1775 756 L1800 747 L1825 740 L1850 735 L1875 733 L1900 732 L1925 732 L1950 733 L1975 733 L2000 733"/><path d="M0 768 L25 766 L50 763 L75 760 L100 757 L125 755 L150 754 L175 755 L200 758 L225 765 L250 774 L275 785 L300 798 L325 813 L350 829 L375 844 L400 858 L425 869 L450 878 L475 883 L500 884 L525 881 L550 874 L575 864 L600 852 L625 838 L650 823 L675 809 L700 796 L725 784 L750 775 L775 768 L800 764 L825 762 L850 762 L875 763 L900 765 L925 767 L950 768 L975 768 L1000 768 L1025 766 L1050 763 L1075 760 L1100 757 L1125 755 L1150 754 L1175 755 L1200 758 L1225 765 L1250 774 L1275 785 L1300 798 L1325 813 L1350 829 L1375 844 L1400 858 L1425 869 L1450 878 L1475 883 L1500 884 L1525 881 L1550 874 L1575 864 L1600 852 L1625 838 L1650 823 L1675 809 L1700 796 L1725 784 L1750 775 L1775 768 L1800 764 L1825 762 L1850 762 L1875 763 L1900 765 L1925 767 L1950 768 L1975 768 L2000 768"/></g></svg>
+      <div class="faq-inner section-shell">
+      <div class="faq-heading">
+        <p class="eyebrow">A few useful answers</p>
+        <h2 id="faq-title" aria-label="Frequently asked questions"><span aria-hidden="true">F</span><span aria-hidden="true">A</span><span aria-hidden="true">Q</span></h2>
       </div>
-      <div class="home-faq-list" role="list">
-        <details class="home-faq-item"><summary><span class="home-faq-number">01</span><span class="home-faq-question">WHAT KIND OF PROJECTS?</span><span class="home-faq-toggle" aria-hidden="true"></span></summary><div class="home-faq-answer"><div class="home-faq-answer-inner"><p>I work on cloud infrastructure, AWS environments, automation, deployment workflows, and operational systems that need to be reliable and maintainable.</p></div></div></details>
-        <details class="home-faq-item"><summary><span class="home-faq-number">02</span><span class="home-faq-question">HOW DOES THE COLLABORATION WORK?</span><span class="home-faq-toggle" aria-hidden="true"></span></summary><div class="home-faq-answer"><div class="home-faq-answer-inner"><p>We start by clarifying the system, requirements, access and constraints. From there, we agree the scope, timeline, costs and deliverables before work begins.</p></div></div></details>
-        <details class="home-faq-item"><summary><span class="home-faq-number">03</span><span class="home-faq-question">WHAT'S YOUR STACK?</span><span class="home-faq-toggle" aria-hidden="true"></span></summary><div class="home-faq-answer"><div class="home-faq-answer-inner"><p>My work centers on AWS and practical infrastructure tooling, including compute, storage, networking, IAM, monitoring, deployment workflows and automation.</p></div></div></details>
-        <details class="home-faq-item"><summary><span class="home-faq-number">04</span><span class="home-faq-question">HOW LONG DO PROJECTS TAKE?</span><span class="home-faq-toggle" aria-hidden="true"></span></summary><div class="home-faq-answer"><div class="home-faq-answer-inner"><p>It depends on the scope and complexity. Smaller infrastructure or automation tasks can move quickly, while larger environments are planned and delivered in clear stages.</p></div></div></details>
-        <details class="home-faq-item"><summary><span class="home-faq-number">05</span><span class="home-faq-question">DO YOU WORK SOLO OR WITH TEAMS?</span><span class="home-faq-toggle" aria-hidden="true"></span></summary><div class="home-faq-answer"><div class="home-faq-answer-inner"><p>Both. I can work independently on defined infrastructure and automation work or collaborate with an existing engineering, product or operations team.</p></div></div></details>
-        <details class="home-faq-item"><summary><span class="home-faq-number">06</span><span class="home-faq-question">NDA?</span><span class="home-faq-toggle" aria-hidden="true"></span></summary><div class="home-faq-answer"><div class="home-faq-answer-inner"><p>Yes. I can work under a mutual NDA when a project requires confidentiality. Client information, systems, architecture and other sensitive project details are treated as confidential.</p></div></div></details>
-        <details class="home-faq-item"><summary><span class="home-faq-number">07</span><span class="home-faq-question">AVAILABLE?</span><span class="home-faq-toggle" aria-hidden="true"></span></summary><div class="home-faq-answer"><div class="home-faq-answer-inner"><p>Availability depends on the scope and timing of the project. Send a brief overview of what you need, and I'll confirm whether I can take it on and what the next step would be.</p></div></div></details>
-        <details class="home-faq-item"><summary><span class="home-faq-number">08</span><span class="home-faq-question">HOW DO WE GET STARTED?</span><span class="home-faq-toggle" aria-hidden="true"></span></summary><div class="home-faq-answer"><div class="home-faq-answer-inner"><p>Start by telling me what you're trying to build, fix, automate or improve. We'll clarify the requirements, scope the work and decide on the right next step.</p><a class="home-faq-cta" href="contact.html">START A CONVERSATION <span aria-hidden="true">→</span></a></div></div></details>
+      <div class="faq-list">
+        <details><summary><span class="faq-number">01</span><span>WHAT KIND OF PROJECTS?</span><span class="faq-mark" aria-hidden="true"></span></summary><div class="answer"><p>I work on cloud infrastructure, AWS environments, automation, deployment workflows, and operational systems that need to be reliable and maintainable.</p></div></details>
+        <details><summary><span class="faq-number">02</span><span>HOW DOES THE COLLABORATION WORK?</span><span class="faq-mark" aria-hidden="true"></span></summary><div class="answer"><p>We start by clarifying the system, requirements, access and constraints. From there, we agree the scope, timeline, costs and deliverables before work begins.</p></div></details>
+        <details><summary><span class="faq-number">03</span><span>WHAT’S YOUR STACK?</span><span class="faq-mark" aria-hidden="true"></span></summary><div class="answer"><p>My work centers on AWS and practical infrastructure tooling, including compute, storage, networking, IAM, monitoring, deployment workflows and automation.</p></div></details>
+        <details><summary><span class="faq-number">04</span><span>HOW LONG DO PROJECTS TAKE?</span><span class="faq-mark" aria-hidden="true"></span></summary><div class="answer"><p>It depends on the scope and complexity. Smaller infrastructure or automation tasks can move quickly, while larger environments are planned and delivered in clear stages.</p></div></details>
+        <details><summary><span class="faq-number">05</span><span>DO YOU WORK SOLO OR WITH TEAMS?</span><span class="faq-mark" aria-hidden="true"></span></summary><div class="answer"><p>Both. I can work independently on defined infrastructure and automation work or collaborate with an existing engineering, product or operations team.</p></div></details>
+        <details><summary><span class="faq-number">06</span><span>NDA?</span><span class="faq-mark" aria-hidden="true"></span></summary><div class="answer"><p>Yes. I can work under a mutual NDA when a project requires confidentiality. Client information, systems, architecture and other sensitive project details are treated as confidential.</p></div></details>
+        <details><summary><span class="faq-number">07</span><span>AVAILABLE?</span><span class="faq-mark" aria-hidden="true"></span></summary><div class="answer"><p>Availability depends on the scope and timing of the project. Send a brief overview of what you need, and I’ll confirm whether I can take it on and what the next step would be.</p></div></details>
+        <details><summary><span class="faq-number">08</span><span>HOW DO WE GET STARTED?</span><span class="faq-mark" aria-hidden="true"></span></summary><div class="answer"><p>Start by telling me what you’re trying to build, fix, automate or improve. We’ll clarify the requirements, scope the work and decide on the right next step.</p><a class="text-link" href="mailto:taiwophilip@consultant.com?subject=Portfolio%20project%20enquiry">START A CONVERSATION <span aria-hidden="true">↗</span></a></div></details>
       </div>
-    </div>
-  </section>
-</main>
+      </div>
+    </section>
+  </main>
 
-<footer class="ascii-footer">
-  <div class="footer-revealer" aria-hidden="true"></div>
-  <div class="footer-images" aria-hidden="true">
-    <div class="footer-hand-img left"><canvas class="ascii-hand" aria-hidden="true"></canvas></div>
-    <div class="footer-hand-img right"><canvas class="ascii-hand" aria-hidden="true"></canvas></div>
-  </div>
-  <div class="footer-content">
-    <nav class="footer-links" aria-label="Footer navigation"><a href="work.html">Work</a><a href="project.html">AWS case study</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a></nav>
-    <a class="linkedin-link footer-linkedin" href="https://www.linkedin.com/in/taiwo-philips-3166b140a?utm_source=share_via&utm_content=profile&utm_medium=member_ios" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">in</span> Connect on LinkedIn ↗</a>
-    <div class="footer-text"><p>Cloud infrastructure and workflow automation for business systems. Abuja, Nigeria.</p></div>
-  </div>
-  <div class="footer-header" aria-label="I AUTOMATE WHAT COSTS YOU TIME"><h1><span>I AUTOMATE</span><span>WHAT COSTS YOU TIME</span></h1></div>
-</footer>
-
-</body></html>
+  <footer class="site-footer" data-footer>
+    <div class="footer-hand" data-footer-hand aria-hidden="true"><canvas></canvas></div>
+    <div class="footer-hand" data-footer-hand aria-hidden="true"><canvas></canvas></div>
+    <section class="footer-top" aria-label="Links and location">
+      <nav aria-label="Footer navigation">
+        <a href="work.html">Work</a><a href="project.html">AWS Case Study</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a>
+      </nav>
+      <a class="footer-linkedin" href="https://www.linkedin.com/in/taiwo-philips-3166b140a" target="_blank" rel="noopener noreferrer"><b aria-hidden="true">in</b> Connect on LinkedIn <span aria-hidden="true">↗</span></a>
+      <p class="footer-text">Cloud infrastructure and workflow automation for business systems. Abuja, Nigeria.</p>
+    </section>
+    <h2 aria-label="I automate what costs you time"><span class="footer-line" aria-hidden="true">I AUTOMATE</span><span class="footer-line" aria-hidden="true">WHAT COSTS YOU TIME</span></h2>
+  </footer>
+  <script src="js/way-i-work.js" defer></script>
+  <script src="js/way-i-work-scroll.js" defer></script>
+  <script src="js/portal.js" defer></script>
+  <script src="js/theme.js" defer></script>
+  <script src="js/faq.js" defer></script>
+  <script src="js/footer.js" defer></script>
+  <script src="js/hero-name.js" defer></script>
+  <script type="module" src="js/living-infrastructure.js"></script>
+</body>
+</html>

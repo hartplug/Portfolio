@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HARTPLUG — Taiwo Philip</title>
+  <meta name="description" content="Step into the HARTPLUG office. Cloud infrastructure and workflow automation by Taiwo Philip.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <meta name="theme-color" content="#08080c">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" id="fonts" media="print" onload="this.media='all';this.dataset.ready=1" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+  <link rel="canonical" href="../">
+  <link rel="stylesheet" href="intro.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <link rel="modulepreload" href="vendor/three.module.min.js">
+  <link rel="modulepreload" href="vendor/CSS3DRenderer.js">
+  <link rel="modulepreload" href="office.js">
+  <script type="module" src="intro.js"></script>
+</head>
+<body>
+  <!-- The portfolio's address lives here and nowhere else. Change this one link to point the intro somewhere new. -->
+  <a class="skip" id="portfolio" href="../">Skip intro</a>
+
+  <div class="stage" aria-hidden="true"><div id="monitor-layer"></div><canvas id="office"></canvas></div>
+
+  <main>
+    <section class="boot" id="boot" aria-label="Start">
+      <div class="boot-inner">
+        <h1>HARTPLUG</h1>
+        <p class="boot-sub">Taiwo Philip · Abuja, Nigeria</p>
+        <ul class="boot-log" id="log" aria-hidden="true"></ul>
+        <p class="boot-status" id="status" role="status"></p>
+        <button class="start" id="start" type="button" hidden>Start</button>
+        <noscript><p class="boot-sub">The 3D office needs JavaScript. <a href="../">Open the portfolio</a></p></noscript>
+      </div>
+    </section>
+    <button class="enter" id="enter" type="button" hidden><span class="enter-dot" aria-hidden="true"></span><span id="enter-text">Click the screen to enter</span></button>
+  </main>
+  <div class="fade" id="fade" aria-hidden="true"></div>
+</body>
+</html>

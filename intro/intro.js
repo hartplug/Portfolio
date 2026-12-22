@@ -1,0 +1,165 @@
+/* HARTPLUG intro: boot, camera move into the office, live portfolio on the monitor, zoom in, hand over to the real site.
+   It never touches the portfolio. It only knows the address in the "Skip intro" link. */
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement, url = $("portfolio").href, log = $("log"), boot = $("boot"), start = $("start"), enter = $("enter"), canvas = $("office");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const lite = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 600; // phones: drawn screen, no second page running
+const returning = location.hash === "#desk"; // back button from the portfolio
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const say = (text) => { $("status").textContent = text; };
+const state = (s) => { root.dataset.state = s; };
+const line = (name) => { const li = document.createElement("li"), b = document.createElement("b"); li.append(name, b); b.textContent = "…"; log.append(li); return (done) => { b.textContent = done; }; };
+const leave = async (instant) => {
+  history.replaceState(null, "", "#desk"); // so Back returns to the desk, not the boot screen
+  if (!instant) { root.classList.add("is-fading"); await wait(calm ? 30 : 460); }
+  location.assign(url);
+};
+
+state("boot");
+run().catch((error) => { // no WebGL, or something failed: the portfolio is always one click away
+  console.warn("3D office unavailable:", error);
+  state("fallback"); boot.classList.remove("is-off"); enter.hidden = true;
+  say("The 3D office can't run in this browser."); start.textContent = "Open the portfolio"; start.hidden = false;
+  start.onclick = () => location.assign(url); start.focus({ preventScroll: true });
+});
+
+async function run() {
+  const pace = returning || calm ? 0 : 110;
+  const engine = line("Display");
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, buildReflections, SCREEN }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js")]);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  let dpr = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75);
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  engine("ready"); await wait(pace);
+
+  const type = line("Lettering");
+  const sheet = $("fonts"), styled = sheet.dataset.ready ? null : new Promise((r) => sheet.addEventListener("load", r, { once: true }));
+  await Promise.race([Promise.resolve(styled).then(() => Promise.all(['700 100px "Space Grotesk"', '500 40px "DM Mono"'].map((f) => document.fonts.load(f)))).catch(() => {}), wait(1500)]);
+  type("ready"); await wait(pace);
+
+  const office = line("Office"); await wait(30);
+  // The monitor takes the shape of the visitor's window, so the zoomed-in screen matches the real page exactly.
+  const aspect = lite ? 1.6 : Math.min(1.95, Math.max(1.35, innerWidth / innerHeight)), screenW = SCREEN.h * aspect;
+  const world = buildOffice({ screenW, lite }), { scene, screen } = world;
+  scene.environment = buildReflections(renderer);
+  renderer.shadowMap.needsUpdate = true;
+  office("built"); await wait(pace);
+
+  const camera = new THREE.PerspectiveCamera(35, 1, .02, 40), look = new THREE.Vector3(), middle = new THREE.Vector3(0, SCREEN.y, SCREEN.z);
+  const css = lite ? null : new CSS3DRenderer({ element: $("monitor-layer") }), cssScene = new THREE.Scene();
+  const from = new THREE.Vector3(), aim = new THREE.Vector3(), desk = new THREE.Vector3(), half = () => Math.tan(camera.fov * Math.PI / 360);
+  let path, aims;
+  let site = null;
+  if (lite) { screen.material.dispose(); screen.material = new THREE.MeshBasicMaterial({ map: welcome(THREE), toneMapped: false }); } else {
+    const link = line("Portfolio link");
+    const holder = document.createElement("div"), frame = document.createElement("iframe");
+    holder.className = "site"; holder.style.width = `${Math.round(innerHeight * aspect)}px`; holder.style.height = `${innerHeight}px`;
+    frame.title = "Portfolio preview"; frame.tabIndex = -1; frame.setAttribute("inert", ""); frame.referrerPolicy = "no-referrer";
+    const loaded = new Promise((r) => frame.addEventListener("load", () => r(true), { once: true }));
+    frame.src = url; holder.append(frame);
+    site = new CSS3DObject(holder); site.position.copy(middle); site.scale.setScalar(SCREEN.h / innerHeight); cssScene.add(site);
+    const box = holder; // CSS3DObject sets pointer-events itself; the canvas on top does the clicking
+    box.style.pointerEvents = "none";
+    size(); css.render(cssScene, camera); // attach the frame so it starts loading
+    link("connecting"); loaded.then(() => link("live")); // Start never waits for this: the camera move gives it time
+  }
+
+  /* Camera */
+  function size() {
+    const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); css?.setSize(w, h);
+    const z = Math.max(2.12, (screenW * 1.16 / 2) / (half() * camera.aspect)), far = Math.max(1, Math.pow(1.45 / camera.aspect, .5)); // tall windows start further back
+    scene.fog.near = 12 * far; scene.fog.far = 26 * far;
+    desk.set(0, SCREEN.y + .16, SCREEN.z + z);
+    path = new THREE.CatmullRomCurve3([[5.6, 6.6, 8.4], [4.3, 3.7, 6.7], [1.9, 2, 4.2]].map((p) => new THREE.Vector3(...p).multiplyScalar(far)).concat(desk.clone()), false, "centripetal");
+    aims = new THREE.CatmullRomCurve3([[0, .5, .2], [0, .75, 0], [0, 1.02, -.1], [0, SCREEN.y + .02, SCREEN.z]].map((p) => new THREE.Vector3(...p)));
+  }
+  size(); addEventListener("resize", size);
+
+  let mode = "wait", clock = 0, glide = 0, px = 0, py = 0, sx = 0, sy = 0, hot = false, pull = 0;
+  const startPos = new THREE.Vector3(), startAim = new THREE.Vector3(), endPos = new THREE.Vector3();
+  const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, smooth = (t) => t * t * t * (t * (6 * t - 15) + 10);
+
+  const arrive = () => {
+    mode = "desk"; state("desk"); enter.hidden = false; say("");
+    $("enter-text").textContent = lite ? "Tap the screen to enter" : "Click the screen to enter";
+    enter.focus({ preventScroll: true });
+  };
+  const begin = () => {
+    boot.classList.add("is-off"); boot.inert = true; clock = 0;
+    if (calm || returning) { glide = 1; arrive(); } else { mode = "fly"; state("fly"); }
+  };
+  const go = () => {
+    if (mode !== "desk") return;
+    if (calm) { mode = "gone"; leave(false); return; }
+    mode = "enter"; state("enter"); root.classList.add("is-entering"); clock = 0; hot = false; canvas.classList.remove("is-hot");
+    startPos.copy(camera.position); startAim.copy(look);
+    try { site.element.firstChild.contentDocument.querySelector(".li-states button").click(); } catch { /* the monitor returns to the first formation, which is how the real page opens */ }
+    const d = Math.min(SCREEN.h / 2 / half(), screenW / 2 / (half() * camera.aspect)); // the screen exactly fills the window
+    endPos.set(0, SCREEN.y, SCREEN.z + d);
+  };
+
+  /* Pointer */
+  const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
+  const onScreen = (e) => { spot.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(spot, camera); return ray.intersectObject(world.monitor, true).length > 0; };
+  addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5;
+    hot = mode === "desk" && e.target === canvas && onScreen(e); canvas.classList.toggle("is-hot", hot); enter.classList.toggle("is-hot", hot);
+  }, { passive: true });
+  canvas.addEventListener("click", (e) => { if (mode === "fly") pull = 1; else if (onScreen(e)) go(); });
+  enter.addEventListener("click", go);
+  addEventListener("keydown", (e) => { if (mode === "fly" && (e.key === "Enter" || e.key === " " || e.key === "Escape")) { e.preventDefault(); pull = 1; } });
+
+  /* Frame loop */
+  let last = performance.now(), slow = 0, count = 0, drawn = 0;
+  const frame = (now) => {
+    requestAnimationFrame(frame);
+    const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
+    if (document.hidden || mode === "gone") return;
+    if (mode === "wait" && drawn++ > 5) return; // hidden behind the start screen: no need to keep drawing
+    if (mode !== "wait" && raw < .2 && dpr > 1) { count++; slow += raw > .024 && !(raw > .031 && raw < .036) ? 1 : 0; // a steady 30 a second is a power-saving cap, not a slow machine
+      if (count === 90) { if (slow > 45) { dpr = Math.max(1, dpr - .4); size(); } count = slow = 0; } } // ease off on slower machines
+    clock += dt;
+    sx += (px - sx) * Math.min(1, dt * 3); sy += (py - sy) * Math.min(1, dt * 3);
+    if (mode === "fly") {
+      glide = Math.min(1, glide + dt / (pull ? 1.4 : 6.4));
+      const t = smooth(glide); path.getPoint(t, from); aims.getPoint(t, aim);
+      if (glide === 1) arrive();
+    } else if (mode === "desk") { from.copy(desk); aims.getPoint(1, aim); } else if (mode === "wait") { path.getPoint(0, from); aims.getPoint(0, aim); }
+    if (mode === "enter") {
+      const t = Math.min(1, clock / 1.7), k = ease(t);
+      camera.position.lerpVectors(startPos, endPos, k); look.lerpVectors(startAim, middle, Math.min(1, k * 1.15));
+      if (t === 1) { mode = "gone"; const exact = site && Math.abs(innerWidth / innerHeight - aspect) < .01; setTimeout(() => leave(exact), 60); }
+    } else {
+      const s = calm ? 0 : mode === "desk" ? 1 : glide * glide;
+      camera.position.set(from.x + sx * .34 * s, from.y - sy * .16 * s, from.z); look.set(aim.x + sx * .05 * s, aim.y, aim.z);
+    }
+    camera.lookAt(look);
+    world.rim.material.opacity += ((hot ? .5 : .2) - world.rim.material.opacity) * Math.min(1, dt * 8);
+    if (!calm) world.animate(now / 1000); world.face(camera);
+    renderer.render(scene, camera); css?.render(cssScene, camera);
+  };
+  renderer.compile(scene, camera); requestAnimationFrame(frame);
+
+  /* Coming back with the Back button */
+  addEventListener("pageshow", (e) => { if (!e.persisted) return; root.classList.remove("is-fading", "is-entering"); glide = 1; last = performance.now(); size(); arrive(); });
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (mode !== "gone") { mode = "gone"; leave(false); } });
+
+  state("ready");
+  if (returning) { begin(); return; }
+  await wait(pace); say(calm ? "Ready." : "Ready when you are.");
+  start.hidden = false; start.onclick = begin; start.focus({ preventScroll: true });
+}
+
+/* The drawn screen shown on phones */
+function welcome(THREE) {
+  const c = document.createElement("canvas"); c.width = 1280; c.height = 800; const g = c.getContext("2d");
+  g.fillStyle = "#0b0b10"; g.fillRect(0, 0, 1280, 800);
+  const d = g.createRadialGradient(640, 860, 40, 640, 860, 760); d.addColorStop(0, "rgba(240,128,60,.42)"); d.addColorStop(1, "rgba(240,128,60,0)"); g.fillStyle = d; g.fillRect(0, 0, 1280, 800);
+  g.textAlign = "center"; g.fillStyle = "#ece6d9"; g.font = '700 132px "Space Grotesk", sans-serif'; g.letterSpacing = "14px"; g.fillText("HARTPLUG", 647, 380);
+  g.letterSpacing = "0px"; g.fillStyle = "#cbbfa9"; g.font = '500 40px "DM Mono", monospace'; g.fillText("See deeper. Operate smarter.", 640, 462);
+  g.strokeStyle = "#f0803c"; g.lineWidth = 3; g.strokeRect(470, 550, 340, 92); g.fillStyle = "#f0803c"; g.fillText("Tap to enter", 640, 609);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
