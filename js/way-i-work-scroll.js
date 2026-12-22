@@ -16,13 +16,12 @@
   let on = false, zone = -1, now = 0, frame = 0, last = 0, route = "";
   const lit = section.querySelectorAll(".stage-route-lit"), selectors = section.querySelector(".stage-selectors");
 
-  // The full-screen studio picture: a framed window that opens to the whole screen, then moves slowly closer.
+  // The studio picture fills the screen throughout. The camera starts beside the desk, glides to the monitors, then moves slowly closer.
   const full = section.querySelector("[data-studio-full]"), fullIn = section.querySelector("[data-studio-in]"), dim = section.querySelector("[data-studio-dim]");
   const showPicture = (at, p, rise) => {
-    const open = ease(0, .17, p), small = wide.matches ? .56 : .8, k = small + (1 - small) * open;
-    full.style.transform = `translate3d(${wide.matches ? (17 * (1 - open)).toFixed(2) : 0}%, ${wide.matches ? 0 : (-3 * (1 - open)).toFixed(2)}%, 0) scale(${k.toFixed(4)})`;
-    full.style.borderRadius = `${(26 * (1 - open)).toFixed(1)}px`;
-    fullIn.style.transform = `translate3d(${((wide.matches ? 1.5 : 0) + (.5 - at) * 1.4).toFixed(3)}%, 0, 0) scale(${(1.2 - .14 * open + .035 * ease(.17, 1, p)).toFixed(4)})`;
+    const side = 1 - ease(0, .19, p), big = wide.matches;
+    full.style.transform = big ? "none" : `scale(${(1 + .42 * side).toFixed(4)})`; // on phones it also covers the space the text panel needs later
+    fullIn.style.transform = `translate3d(${((big ? 1.5 + 8 * side : 0) + (.5 - at) * 1.4).toFixed(3)}%, 0, 0) scale(${(1.06 + (big ? .14 : 0) * side + .035 * ease(.17, 1, p)).toFixed(4)})`;
     dim.style.opacity = (.62 * rise).toFixed(3);
   };
 
@@ -53,7 +52,9 @@
       nodes: wide.matches ? -70 + 40 * arrive + 30 * travel : 0,
       near: -200 + 760 * p,
     };
-    const shown = { wall: .25 * arrive + .75 * travel, art: arrive, monitors: arrive };
+    const cards = ease(.09, .17, p); // the three stage cards and their line arrive after the title
+    const shown = { wall: .25 * arrive + .75 * travel, art: arrive, monitors: arrive, nodes: wide.matches ? cards : cards * (1 - rise) };
+    section.classList.toggle("is-title", cards < .5);
     const lift = wide.matches ? -.075 * innerHeight * rise : 0; // keeps the monitors above the portal
     layers.forEach((el) => {
       const k = el.dataset.depth, flat = k === "nodes" || k === "far" || k === "near";
@@ -61,7 +62,7 @@
       el.style.transform = `translate3d(${shift}px, ${(k === "far" || k === "near" ? 0 : lift).toFixed(1)}px, ${z[k].toFixed(1)}px)` + (flat ? "" : ` rotateY(${(turn * near).toFixed(2)}deg)`);
       if (k in shown) el.style.opacity = shown[k].toFixed(3);
     });
-    const gone = ease(.11, .17, p);
+    const gone = ease(.07, .13, p);
     intro.style.opacity = (1 - gone).toFixed(3);
     intro.style.transform = `translateY(${(-18 * gone).toFixed(1)}px)`;
     intro.style.visibility = gone === 1 ? "hidden" : "";
@@ -112,7 +113,7 @@
       if (on) { stars(); zone = -1; now = target(); draw(now); }
       else {
         cancelAnimationFrame(frame); frame = 0;
-        section.classList.remove("is-portal");
+        section.classList.remove("is-portal", "is-title");
         route = "";
         [...layers, intro, card, ...lit, ...(full ? [full, fullIn, dim] : [])].forEach((el) => el.removeAttribute("style"));
         experience.dispatchEvent(new CustomEvent("way-work:set", { detail: { stage: "build", open: true } }));
@@ -137,7 +138,7 @@
   portal.addEventListener("focusin", () => { if (on && target() < .88) goTo(.95); });
   experience.querySelectorAll("[data-stage-trigger]").forEach((control) => control.addEventListener("focus", () => {
     const stop = { understand: .29, build: .54, refine: .79 }[control.dataset.stageTrigger];
-    if (on && section.classList.contains("is-portal") && control.matches(":focus-visible")) goTo(stop * SCENE);
+    if (on && (section.classList.contains("is-portal") || section.classList.contains("is-title")) && control.matches(":focus-visible")) goTo(stop * SCENE);
   }));
   const land = () => { if (on && location.hash === "#connection-portal") { goTo(.95, "instant"); now = target(); draw(now); } };
   // Unpack the drawing before the visitor gets here, and only run the moving dot while the section is close.

@@ -1,7 +1,7 @@
 /* "Inside the way I work" on the home page: the studio fills the whole screen. Also "How I work" on work.html. Pictures from night-desk/wide.
    Only used with the scroll scene (.is-immersive); otherwise way-i-work.css shows the smaller desk. */
 .studio-full { display: none; }
-.is-immersive .studio-full { position: absolute; inset: 0; display: block; overflow: hidden; background: #0b0806; pointer-events: none; will-change: transform; }
+.is-immersive .studio-full { position: absolute; inset: 0; display: block; overflow: hidden; background: #0d0e10; pointer-events: none; will-change: transform; }
 .studio-full-in { position: absolute; inset: 0; transform-origin: 52% 46%; will-change: transform; }
 .studio-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 18% 50%; }
 .shot-understand, .shot-refine { opacity: 0; transition: opacity .6s; }
@@ -26,3 +26,24 @@
   .is-immersive .studio-full ~ .way-work-experience .stage-selectors { grid-row: 2; }
 }
 @media (min-width: 1200px) and (max-width: 1360px) { .is-immersive .studio-full ~ .way-work-experience .stage-info-panel { bottom: 1%; } }
+
+/* Home page: the room is the background of the whole section, and the title sits on the wall instead of in a box. */
+#way-of-work .studio-full { transform-origin: 50% 0; }
+#way-of-work .studio-shade { background: linear-gradient(rgb(var(--base)), rgb(var(--base) / .35) 12%, transparent 28%), linear-gradient(0deg, rgb(var(--base)), rgb(var(--base) / .4) 10%, transparent 26%), linear-gradient(90deg, rgb(var(--base) / .3), transparent 34%); }
+#way-of-work.is-title .stage-control { pointer-events: none; }
+#way-of-work.is-immersive .process-heading { bottom: 34svh; left: max(56px, 5.56vw); width: min(440px, 27vw); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-shadow: 0 2px 30px rgb(0 0 0 / .6); }
+#way-of-work.is-immersive .process-heading h2 { font: italic 400 clamp(60px, min(6.1vw, 11.5svh), 100px)/.92 var(--serif); letter-spacing: -.02em; text-transform: none; text-wrap: balance; }
+#way-of-work.is-immersive .process-heading p { max-width: 24ch; margin-top: 22px; color: #e4dfd5; font-size: clamp(17px, 1.4vw, 21px); line-height: 1.45; }
+#way-of-work.is-immersive .work-enter { min-height: 48px; margin-top: 26px; padding: 0 24px; background: rgb(12 9 7 / .62); text-shadow: none; }
+#way-of-work.is-immersive .work-enter:hover { background: #e6d5a8; color: #14120e; }
+@media (max-width: 1199px) {
+  #way-of-work .studio-shade { background: linear-gradient(rgb(var(--base)), rgb(var(--base) / .4) 14%, transparent 30%), linear-gradient(0deg, rgb(var(--base)), transparent 38%); }
+  #way-of-work.is-immersive .process-heading { bottom: 34px; left: 50%; width: min(680px, 100% - 40px); }
+  #way-of-work.is-immersive .process-heading h2 { font-size: clamp(50px, 14vw, 92px); }
+  #way-of-work.is-immersive .process-heading p { max-width: none; margin-top: 14px; }
+  #way-of-work.is-immersive .work-enter { margin-top: 18px; }
+}
+
+/* The charcoal wall is calm enough for a brighter line and clearer cards. */
+.is-immersive .studio-full ~ .way-work-experience .stage-route-lit:not(.stage-route-glow) { stroke-width: 2.6; }
+.is-immersive .studio-full ~ .way-work-experience .stage-route-glow { stroke-width: 12; stroke-opacity: .2; }
