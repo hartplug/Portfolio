@@ -19,7 +19,7 @@
 .hero-copy { position: absolute; z-index: 2; left: max(32px, calc(50% - 640px)); top: calc(50% - 26px); width: min(46%, 620px); transform: translateY(-50%); pointer-events: none; }
 .hero-copy a { pointer-events: auto; }
 .hero-tagline { margin: 0 0 22px; color: var(--gold); font: 500 14px/1.4 var(--sans); letter-spacing: .1em; }
-.hero h1 { margin: 0; font: 700 clamp(52px, 6.9vw, 108px)/.9 "Archivo", "Helvetica Neue", Arial, sans-serif; font-stretch: 125%; letter-spacing: -.035em; }
+.hero h1 { margin: 0; font: 600 clamp(56px, 7.2vw, 112px)/1 "Plus Jakarta Sans", "Inter", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.025em; }
 .hero h1 { position: relative; --shine: 255 214 160; }
 .hero h1 > span { display: block; width: max-content; text-shadow: 0 0 .5em rgb(var(--shine) / .16); }
 .hero h1 > span:last-child { color: var(--gold); --shine: 240 176 84; }
@@ -81,7 +81,7 @@
   .li-scrim { background: linear-gradient(0deg, var(--obsidian) 34%, rgb(var(--base) / .7) 52%, transparent 68%); }
   .hero-copy { top: auto; bottom: 92px; left: 20px; right: 20px; width: auto; transform: none; }
   .hero-tagline { margin-bottom: 12px; }
-  .hero h1 { font-size: clamp(46px, 14.4vw, 104px); }
+  .hero h1 { font-size: clamp(50px, 16vw, 112px); }
   .hero-promise { margin-top: 16px; font-size: clamp(20px, 6.2vw, 38px); }
   .hero-description { margin-top: 10px; font-size: 15px; line-height: 1.5; }
   .hero-actions { margin-top: 18px; gap: 10px; }
