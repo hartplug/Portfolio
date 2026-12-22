@@ -20,7 +20,7 @@
 /* Studio mark, from the owner's own scene (working files: logo-studio/). Circuit lines, then the copper symbol; a
    brighter copy of the symbol shows only through a moving band: that is the light sweep. */
 .site-footer > .foot-seal { --band: linear-gradient(115deg, transparent 42%, #000 50%, transparent 58%); display: grid; grid-template-columns: auto; gap: 0; width: auto; justify-content: center; justify-items: center; align-self: center; padding: 0; border: 0; }
-.foot-mark { position: relative; display: block; width: clamp(340px, 29vw, 430px); aspect-ratio: 580 / 248; background: url("images/studio-circuit.svg") center / contain no-repeat; }
+.foot-mark { position: relative; display: block; width: clamp(276px, 21.5vw, 316px); aspect-ratio: 580 / 248; background: url("images/studio-circuit.svg") center / contain no-repeat; }
 .foot-mark::before, .foot-mark::after { position: absolute; top: 2.4%; left: 17.9%; width: 64.3%; aspect-ratio: 746 / 474; background: url("images/studio-symbol.webp") center / contain no-repeat; content: ""; }
 .foot-mark::before { filter: drop-shadow(0 0 4px rgb(255 138 53 / .38)) drop-shadow(0 9px 9px rgb(0 0 0 / .6)); }
 .foot-mark::after { filter: brightness(1.75) saturate(.9); -webkit-mask: var(--band) 100% 0 / 300% 100% no-repeat; mask: var(--band) 100% 0 / 300% 100% no-repeat; }
@@ -32,6 +32,28 @@
 @media (forced-colors: active) { .site-footer .foot-seal .foot-name { background: none; color: CanvasText; } }
 @media (prefers-reduced-motion: no-preference) { .is-in .foot-mark::after { animation: seal-sweep 1.8s cubic-bezier(.4, 0, .2, 1) .9s; } }
 @keyframes seal-sweep { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+
+/* The mark in 3D (js/studio-mark.js): stacked copies give the symbol real thickness. Under the mouse it lifts, floats and
+   turns towards the pointer, light slides over the copper and pulses run along the circuit lines into the plug. */
+.foot-mark.is-3d { perspective: 600px; }
+.foot-mark.is-3d::before, .foot-mark.is-3d::after { display: none; }
+.fm-body, .fm-shadow { position: absolute; top: 2.4%; left: 17.9%; width: 64.3%; aspect-ratio: 746 / 474; pointer-events: none; }
+.fm-body { transform-style: preserve-3d; }
+.fm-body > i, .fm-shadow { background: url("images/studio-symbol.webp") center / contain no-repeat; }
+.fm-body > i { position: absolute; inset: 0; backface-visibility: hidden; }
+.fm-depth { filter: brightness(.5) saturate(1.4); }
+.fm-shadow { filter: brightness(0) blur(5px); opacity: .62; transform: translateY(6px); }
+.fm-body > .fm-shine { background: radial-gradient(circle at var(--sx, 50%) var(--sy, 0%), rgb(255 246 228 / .78), rgb(255 214 162 / .34) 20%, transparent 44%); opacity: 0; -webkit-mask: url("images/studio-symbol.webp") center / contain no-repeat; mask: url("images/studio-symbol.webp") center / contain no-repeat; }
+.fm-sweep { filter: brightness(1.75) saturate(.9); -webkit-mask: var(--band) 100% 0 / 300% 100% no-repeat; mask: var(--band) 100% 0 / 300% 100% no-repeat; }
+.foot-mark.is-live :is(.fm-body, .fm-shadow) { will-change: transform; }
+.fm-pulse { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 0; transition: opacity .5s; pointer-events: none; }
+.fm-pulse path { fill: none; stroke: #ffc488; stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: 12 200; stroke-dashoffset: 14; }
+.is-live .fm-pulse { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-live .fm-pulse path { animation: fm-run 1.7s linear infinite; animation-delay: calc(var(--n) * -.37s); }
+  .is-in .fm-sweep { animation: seal-sweep 1.8s cubic-bezier(.4, 0, .2, 1) .9s; }
+}
+@keyframes fm-run { to { stroke-dashoffset: -102; } }
 @media (prefers-reduced-motion: reduce) { .site-footer :is(.foot-linkedin, .foot-linkedin span, .foot-mark::after) { transition: none; } }
 
 .site-footer h2 { display: grid; justify-items: center; margin: 0; font: 800 min(168px, calc((100vw - 56px) / 7.85))/.88 "Barlow Condensed", Impact, sans-serif; letter-spacing: -.025em; text-transform: uppercase; white-space: nowrap; }
@@ -52,7 +74,7 @@
   .site-footer { min-height: min(100vh, 720px); min-height: min(100svh, 720px); }
   .site-footer { padding-top: 76px; gap: 26px; }
   .site-footer > .foot-seal { margin-bottom: 44px; }
-  .foot-mark { width: min(318px, 100vw - 44px); }
+  .foot-mark { width: 252px; }
   .site-footer .foot-seal .foot-name { font-size: 28px; }
   .site-footer .foot-line { font-size: 19px; }
   .footer-hand { --w: 56vw; bottom: 8%; opacity: .5; }
@@ -60,7 +82,7 @@
 @media (max-width: 360px) { /* the smallest phones: keep the hands behind the lettering, not in it */
   .site-footer { gap: 18px; }
   .site-footer .foot-line { font-size: 17px; }
-  .foot-mark { width: 244px; }
+  .foot-mark { width: 212px; }
   .site-footer .foot-seal .foot-name { font-size: 25px; }
   .site-footer .foot-seal .foot-tag { font-size: 10.5px; }
   .site-footer .footer-hand { bottom: 3%; opacity: .32; }
