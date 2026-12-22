@@ -1,0 +1,28 @@
+/* "Inside the way I work" on the home page: the studio fills the whole screen. Pictures from night-desk/wide.
+   Only used with the scroll scene (.is-immersive); otherwise way-i-work.css shows the smaller desk. */
+.studio-full { display: none; }
+.is-immersive .studio-full { position: absolute; inset: 0; display: block; overflow: hidden; background: #0b0806; pointer-events: none; will-change: transform; }
+.studio-full-in { position: absolute; inset: 0; transform-origin: 52% 46%; will-change: transform; }
+.studio-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 18% 50%; }
+.shot-understand, .shot-refine { opacity: 0; transition: opacity .6s; }
+.work-stage:has([data-selected-stage="understand"]) .shot-understand, .work-stage:has([data-selected-stage="refine"]) .shot-refine { opacity: 1; }
+/* Shade so the cards, line and menu stay easy to read; it carries the theme colour. */
+.studio-shade, .studio-dim { position: absolute; inset: 0; }
+.studio-shade { background: linear-gradient(rgb(var(--base) / .55), transparent 24%), linear-gradient(0deg, rgb(var(--base) / .8), transparent 22%), linear-gradient(90deg, rgb(var(--base) / .55), transparent 34%, transparent 70%, rgb(var(--base) / .4)); }
+[data-theme="forest"] .studio-shade { background-color: rgb(14 60 38 / .22); }
+.studio-dim { background: rgb(var(--base)); opacity: 0; }
+.is-immersive .studio-full ~ .way-work-experience :is(.studio-art, .studio-wall, .studio-light, .studio-stars, .studio-grid) { display: none; }
+.is-immersive .studio-full ~ .way-work-experience .stage-route { stroke: rgb(240 236 229 / .46); }
+
+@media (min-width: 1200px) {
+  .is-immersive .studio-full ~ .way-work-experience { width: min(1760px, 100% - 48px, (100svh - 40px) * 1.79); }
+  .is-immersive .process-heading:has(~ .studio-full) { left: max(24px, 50% - min(880px, (50svh - 20px) * 1.79)); }
+  .is-immersive .studio-full ~ .way-work-experience :is(.stage-build, .stage-refine) { left: 80.6%; }
+}
+@media (max-width: 1199px) {
+  .is-immersive .studio-full { bottom: calc(var(--slot) - 6px); }
+  .studio-shade { background: linear-gradient(rgb(var(--base) / .6), transparent 22%), linear-gradient(0deg, rgb(var(--base)), transparent 36%); }
+  .studio-shot { object-position: 50% 40%; }
+  .is-immersive .studio-full ~ .way-work-experience .stage-selectors { grid-row: 2; }
+}
+@media (min-width: 1200px) and (max-width: 1360px) { .is-immersive .studio-full ~ .way-work-experience .stage-info-panel { bottom: 1%; } }

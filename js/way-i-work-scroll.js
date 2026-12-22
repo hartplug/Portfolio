@@ -16,6 +16,16 @@
   let on = false, zone = -1, now = 0, frame = 0, last = 0, route = "";
   const lit = section.querySelectorAll(".stage-route-lit"), selectors = section.querySelector(".stage-selectors");
 
+  // The full-screen studio picture: a framed window that opens to the whole screen, then moves slowly closer.
+  const full = section.querySelector("[data-studio-full]"), fullIn = section.querySelector("[data-studio-in]"), dim = section.querySelector("[data-studio-dim]");
+  const showPicture = (at, p, rise) => {
+    const open = ease(0, .17, p), small = wide.matches ? .56 : .8, k = small + (1 - small) * open;
+    full.style.transform = `translate3d(${wide.matches ? (17 * (1 - open)).toFixed(2) : 0}%, ${wide.matches ? 0 : (-3 * (1 - open)).toFixed(2)}%, 0) scale(${k.toFixed(4)})`;
+    full.style.borderRadius = `${(26 * (1 - open)).toFixed(1)}px`;
+    fullIn.style.transform = `translate3d(${((wide.matches ? 1.5 : 0) + (.5 - at) * 1.4).toFixed(3)}%, 0, 0) scale(${(1.2 - .14 * open + .035 * ease(.17, 1, p)).toFixed(4)})`;
+    dim.style.opacity = (.62 * rise).toFixed(3);
+  };
+
   const clamp = (v) => Math.min(1, Math.max(0, v));
   const ease = (from, to, v) => { const t = clamp((v - from) / (to - from)); return t * t * (3 - 2 * t); };
   const track = () => section.offsetHeight - stage.offsetHeight; // steady while a phone browser's address bar slides
@@ -29,6 +39,7 @@
     card.style.opacity = rise.toFixed(3);
     card.style.transform = rise === 1 ? "none" : `perspective(1100px) translate3d(0, ${(70 * (1 - rise)).toFixed(1)}px, ${(-420 * (1 - rise)).toFixed(1)}px) rotateX(${(-16 * (1 - rise)).toFixed(2)}deg)`;
     section.classList.toggle("is-portal", rise > .5);
+    if (full) showPicture(progress, p, rise);
 
     const arrive = ease(.01, .16, p), travel = ease(.12, .92, p), leave = ease(.92, 1, p);
     const near = wide.matches ? 1 : .55; // smaller movement where there is less room
@@ -94,6 +105,7 @@
   const setup = () => {
     route = "";
     const should = !calm.matches && innerWidth >= 350 && innerHeight >= (wide.matches ? 640 : 600);
+    if (!should) section.querySelectorAll("[data-still]").forEach((img) => { img.src = img.dataset.still; img.removeAttribute("data-still"); }); // the small desk, only when the section stands still
     if (should !== on) {
       on = should;
       section.classList.toggle("is-immersive", on);
@@ -102,7 +114,7 @@
         cancelAnimationFrame(frame); frame = 0;
         section.classList.remove("is-portal");
         route = "";
-        [...layers, intro, card, ...lit].forEach((el) => el.removeAttribute("style"));
+        [...layers, intro, card, ...lit, ...(full ? [full, fullIn, dim] : [])].forEach((el) => el.removeAttribute("style"));
         experience.dispatchEvent(new CustomEvent("way-work:set", { detail: { stage: "build", open: true } }));
       }
     }
@@ -129,7 +141,7 @@
   }));
   const land = () => { if (on && location.hash === "#connection-portal") { goTo(.95, "instant"); now = target(); draw(now); } };
   // Unpack the drawing before the visitor gets here, and only run the moving dot while the section is close.
-  addEventListener("load", () => section.querySelectorAll("img").forEach((img) => { img.loading = "eager"; img.decode?.().catch(() => {}); }), { once: true });
+  addEventListener("load", () => section.querySelectorAll(on && full ? ".studio-shot" : ".desk-shot").forEach((img) => { img.loading = "eager"; img.decode?.().catch(() => {}); }), { once: true });
   new IntersectionObserver(([entry]) => section.classList.toggle("is-near", entry.isIntersecting)).observe(section);
   addEventListener("popstate", land);
   if (document.readyState === "complete") land(); else addEventListener("load", () => setTimeout(land), { once: true });
