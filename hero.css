@@ -18,7 +18,7 @@
 
 .hero-copy { position: absolute; z-index: 2; left: max(32px, calc(50% - 640px)); top: calc(50% - 26px); width: min(46%, 620px); transform: translateY(-50%); pointer-events: none; }
 .hero-copy a { pointer-events: auto; }
-.hero-tagline { margin: 0 0 22px; color: var(--gold); font: 500 14px/1.4 var(--sans); }
+.hero-tagline { margin: 0 0 22px; color: var(--gold); font: 500 14px/1.4 var(--sans); letter-spacing: .1em; }
 .hero h1 { margin: 0; font: 700 clamp(52px, 6.9vw, 108px)/.9 "Archivo", "Helvetica Neue", Arial, sans-serif; font-stretch: 125%; letter-spacing: -.035em; }
 .hero h1 { position: relative; --shine: 255 214 160; }
 .hero h1 > span { display: block; width: max-content; text-shadow: 0 0 .5em rgb(var(--shine) / .16); }
