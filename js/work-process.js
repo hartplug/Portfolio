@@ -5,19 +5,25 @@
   const track = section?.querySelector("[data-work-track]");
   if (!experience || !track) return;
 
-  const art = section.querySelector(".studio-art"), selectors = section.querySelector(".stage-selectors");
+  const full = section.querySelector("[data-studio-full]"), fullIn = section.querySelector("[data-studio-in]"), selectors = section.querySelector(".stage-selectors");
   const lit = section.querySelectorAll(".stage-route-lit");
   const calm = matchMedia("(prefers-reduced-motion: reduce)"), wide = matchMedia("(min-width: 1200px)");
   const stages = [["understand", 0], ["build", .36], ["refine", .7]]; // where each stage opens along the hold
-  let on = false, stage = -1, frame = 0, line = "", desk = "";
+  let on = false, stage = -1, frame = 0, line = "", look = "";
 
   const ease = (from, to, v) => { const t = Math.min(1, Math.max(0, (v - from) / (to - from))); return t * t * (3 - 2 * t); };
   const draw = () => {
     frame = 0;
     if (!on) return;
     const top = track.getBoundingClientRect().top, p = Math.min(1, Math.max(0, -top / (track.offsetHeight - innerHeight)));
-    const size = (.86 + .14 * ease(.75, 0, top / innerHeight)).toFixed(3);
-    if (size !== desk) art.style.setProperty("--desk", desk = size);
+    // The picture arrives as a framed window, fills the screen as the hold begins, then moves slowly closer.
+    const open = 1 - ease(0, .8, top / innerHeight), small = wide.matches ? .72 : .84;
+    const shape = `scale(${(small + (1 - small) * open).toFixed(4)})`, inner = `translate3d(${((wide.matches ? 1.5 : 0) + (.5 - p) * 1.4).toFixed(3)}%, 0, 0) scale(${(1.2 - .14 * open + .035 * p).toFixed(4)})`;
+    if (shape + inner !== look) {
+      look = shape + inner;
+      full.style.transform = shape; full.style.borderRadius = `${(26 * (1 - open)).toFixed(1)}px`;
+      fullIn.style.transform = inner;
+    }
 
     // The line reaches each box as its stage opens: Build sits 72% of the way along the wide layout, halfway on phones.
     const middle = wide.matches ? .72 : .5;
@@ -37,17 +43,18 @@
   const wake = () => { if (on && !frame) frame = requestAnimationFrame(draw); };
 
   const setup = () => {
-    on = !calm.matches && innerWidth >= 350 && innerHeight >= (wide.matches ? 640 : 740);
+    on = !calm.matches && innerWidth >= 350 && innerHeight >= (wide.matches ? 640 : 600);
     section.classList.toggle("is-immersive", on);
-    stage = -1; line = desk = "";
+    stage = -1; line = look = "";
     if (on) return draw();
-    art.style.removeProperty("--desk"); selectors.style.removeProperty("--route");
+    section.querySelectorAll("[data-still]").forEach((img) => { img.src = img.dataset.still; img.removeAttribute("data-still"); }); // the small desk, only when the section stands still
+    full.removeAttribute("style"); fullIn.removeAttribute("style"); selectors.style.removeProperty("--route");
     lit.forEach((el) => el.removeAttribute("style"));
     experience.dispatchEvent(new CustomEvent("way-work:set", { detail: { stage: "understand", open: true } }));
   };
 
   new IntersectionObserver(([entry]) => section.classList.toggle("is-near", entry.isIntersecting)).observe(section);
-  addEventListener("load", () => section.querySelectorAll("img").forEach((img) => { img.loading = "eager"; img.decode?.().catch(() => {}); }), { once: true });
+  addEventListener("load", () => section.querySelectorAll(on ? ".studio-shot" : ".desk-shot").forEach((img) => { img.loading = "eager"; img.decode?.().catch(() => {}); }), { once: true });
   addEventListener("scroll", wake, { passive: true });
   addEventListener("resize", setup);
   calm.addEventListener("change", setup);

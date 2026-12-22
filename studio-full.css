@@ -1,4 +1,4 @@
-/* "Inside the way I work" on the home page: the studio fills the whole screen. Pictures from night-desk/wide.
+/* "Inside the way I work" on the home page: the studio fills the whole screen. Also "How I work" on work.html. Pictures from night-desk/wide.
    Only used with the scroll scene (.is-immersive); otherwise way-i-work.css shows the smaller desk. */
 .studio-full { display: none; }
 .is-immersive .studio-full { position: absolute; inset: 0; display: block; overflow: hidden; background: #0b0806; pointer-events: none; will-change: transform; }

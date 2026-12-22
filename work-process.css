@@ -8,12 +8,13 @@
 .work-process-heading p { margin: 0; color: var(--soft); }
 .work-process.is-immersive .work-track { height: 210vh; height: 210svh; }
 .work-process.is-immersive .work-stage { background: none; }
-.work-process .studio-art { transform: scale(var(--desk, 1)); transform-origin: 50% 60%; }
+/* The studio picture (studio-full.css) fades into the page at the bottom, where the next part scrolls in. */
+.work-process .studio-shade { background: linear-gradient(rgb(var(--base) / .55), transparent 24%), linear-gradient(0deg, rgb(var(--base)), transparent 26%), linear-gradient(90deg, rgb(var(--base) / .55), transparent 34%, transparent 70%, rgb(var(--base) / .4)); }
 .work-end { padding-top: 56px; }
 .work-card .case-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: #e6d5a8; font: 500 15px var(--sans); text-decoration: underline; text-decoration-color: rgb(211 189 138 / .5); text-underline-offset: 6px; }
 .work-card .case-link:hover { color: #fff6e4; }
 /* This page has a strip and the navigation above the scene */
 @media (max-width: 1199px) {
   .work-process.is-immersive .studio-scene { inset: 92px 0 calc(var(--slot) + 34px); }
-  .work-process.is-immersive .studio-art { width: min(100%, 540px, (100svh - var(--slot) - 214px) * 1.099); }
+  .work-process .studio-shade { background: linear-gradient(rgb(var(--base) / .6), transparent 22%), linear-gradient(0deg, rgb(var(--lift)), transparent 36%); }
 }
