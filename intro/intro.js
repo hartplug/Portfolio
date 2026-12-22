@@ -26,7 +26,7 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, buildReflections, SCREEN }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js")]);
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, buildReflections, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js"), import("./brand.js")]);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   let dpr = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
@@ -35,13 +35,16 @@ async function run() {
 
   const type = line("Lettering");
   const sheet = $("fonts"), styled = sheet.dataset.ready ? null : new Promise((r) => sheet.addEventListener("load", r, { once: true }));
-  await Promise.race([Promise.resolve(styled).then(() => Promise.all(['700 100px "Space Grotesk"', '500 40px "DM Mono"'].map((f) => document.fonts.load(f)))).catch(() => {}), wait(1500)]);
+  let late = true;
+  const fonts = Promise.resolve(styled).then(() => Promise.all(['700 100px "Space Grotesk"', '500 40px "DM Mono"', '700 100px Montserrat', '500 40px Montserrat'].map((f) => document.fonts.load(f)))).catch(() => {});
+  await Promise.race([fonts.then(() => { late = false; }), wait(1500)]);
   type("ready"); await wait(pace);
 
   const office = line("Office"); await wait(30);
   // The monitor takes the shape of the visitor's window, so the zoomed-in screen matches the real page exactly.
   const aspect = lite ? 1.6 : Math.min(1.95, Math.max(1.35, innerWidth / innerHeight)), screenW = SCREEN.h * aspect;
-  const world = buildOffice({ screenW, lite }), { scene, screen } = world;
+  const art = await brand.loadStudio(), world = buildOffice({ screenW, lite, art }), { scene, screen } = world;
+  if (late) fonts.then(world.repaint);
   scene.environment = buildReflections(renderer);
   renderer.shadowMap.needsUpdate = true;
   office("built"); await wait(pace);
@@ -51,7 +54,7 @@ async function run() {
   const from = new THREE.Vector3(), aim = new THREE.Vector3(), desk = new THREE.Vector3(), half = () => Math.tan(camera.fov * Math.PI / 360);
   let path, aims;
   let site = null;
-  if (lite) { screen.material.dispose(); screen.material = new THREE.MeshBasicMaterial({ map: welcome(THREE), toneMapped: false }); } else {
+  if (lite) { screen.material.dispose(); screen.material = new THREE.MeshBasicMaterial({ map: welcome(THREE, brand, art), toneMapped: false }); if (late) fonts.then(() => { screen.material.map = welcome(THREE, brand, art); }); } else {
     const link = line("Portfolio link");
     const holder = document.createElement("div"), frame = document.createElement("iframe");
     holder.className = "site"; holder.style.width = `${Math.round(innerHeight * aspect)}px`; holder.style.height = `${innerHeight}px`;
@@ -154,12 +157,12 @@ async function run() {
 }
 
 /* The drawn screen shown on phones */
-function welcome(THREE) {
+function welcome(THREE, { drawCircuit, drawSymbol, drawName, drawTag }, art) {
   const c = document.createElement("canvas"); c.width = 1280; c.height = 800; const g = c.getContext("2d");
   g.fillStyle = "#0b0b10"; g.fillRect(0, 0, 1280, 800);
   const d = g.createRadialGradient(640, 860, 40, 640, 860, 760); d.addColorStop(0, "rgba(240,128,60,.42)"); d.addColorStop(1, "rgba(240,128,60,0)"); g.fillStyle = d; g.fillRect(0, 0, 1280, 800);
-  g.textAlign = "center"; g.fillStyle = "#ece6d9"; g.font = '700 132px "Space Grotesk", sans-serif'; g.letterSpacing = "14px"; g.fillText("HARTPLUG", 647, 380);
-  g.letterSpacing = "0px"; g.fillStyle = "#cbbfa9"; g.font = '500 40px "DM Mono", monospace'; g.fillText("See deeper. Operate smarter.", 640, 462);
+  drawCircuit(g, art, 640, 72, 236, 2); drawSymbol(g, art, 640, 72, 236); drawName(g, 640, 352, 640); drawTag(g, 640, 462, 640, "#d8cbb4");
+  g.textAlign = "center"; g.font = '500 40px "DM Mono", monospace';
   g.strokeStyle = "#f0803c"; g.lineWidth = 3; g.strokeRect(470, 550, 340, 92); g.fillStyle = "#f0803c"; g.fillText("Tap to enter", 640, 609);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }

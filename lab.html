@@ -13,13 +13,15 @@
   <script type="module" crossorigin src="/Portfolio/assets/app-BFlTXSau.js"></script>
   <link rel="stylesheet" crossorigin href="/Portfolio/assets/theme-8mEABCsq.css">
   <link rel="stylesheet" crossorigin href="/Portfolio/assets/lab-editorial-L86wDwg7.css">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css">
 <link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="labs/card.css">
+<link rel="stylesheet" href="cta.css">
 <link rel="stylesheet" href="nav.css">
 <script src="js/footer.js" defer></script>
+<script type="module" src="js/lab-orb-demo.js"></script>
 </head>
 <body>
 <div class="statusbar"><span><i class="dot"></i> LAB // PERSONAL EXPERIMENTS</span><span id="clock">ABUJA · WAT</span></div>
@@ -35,7 +37,7 @@
       <p class="eyebrow"><span>01</span> / FEATURED EXPERIMENT</p>
       <h2 id="observatory-feature-title">Infrastructure<br><em>Observatory</em></h2>
       <p>An interactive AWS environment. Follow a request from the network edge through application and data services.</p>
-      <a class="lab-explore" href="observatory.html">OPEN INTERACTIVE MODEL <span aria-hidden="true">↗</span></a>
+      <a class="cta lab-cta" href="observatory.html"><span>Open interactive model</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
     </div>
     <a class="lab-preview" href="observatory.html" aria-label="Open the interactive Infrastructure Observatory">
       <div class="preview-caption"><span>INFRASTRUCTURE / OVERVIEW</span><span>INTERACTIVE SYSTEM</span></div>
@@ -46,7 +48,7 @@
   <section class="lab-notes wrap" aria-label="More experiments">
     <article class="lab-note">
       <div class="lab-note-index">02 <span>/ GUIDED DISCOVERY STUDIO</span></div>
-      <div class="lab-note-main"><h2>Automation Discovery Studio</h2><p>Map a repetitive workflow, identify its constraints, and prepare an illustrative brief. A deterministic personal lab—not a live AI service or deployed integration.</p><a class="lab-note-link" href="automation-lab.html">OPEN GUIDED STUDIO ↗</a></div>
+      <div class="lab-note-main"><h2>Automation Discovery Studio</h2><p>Map a repetitive workflow, identify its constraints, and prepare an illustrative brief. A deterministic personal lab—not a live AI service or deployed integration.</p><a class="cta lab-cta" href="automation-lab.html"><span>Open guided studio</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a></div>
     </article>
     <article class="lab-note lab-note-orb">
       <div class="lab-note-index">03 <span>/ INTERFACE STUDY</span></div>
@@ -56,10 +58,11 @@
         <button type="button" class="orb-state active" data-state="listening" aria-pressed="true">Listening</button><button type="button" class="orb-state" data-state="reasoning" aria-pressed="false">Reasoning</button><button type="button" class="orb-state" data-state="searching" aria-pressed="false">Searching</button><button type="button" class="orb-state" data-state="done" aria-pressed="false">Done</button>
       </div>
       <p class="lab-orb-disclaimer">INTERFACE PROTOTYPE · NO MICROPHONE OR AI SERVICE CONNECTED</p>
+      <button class="cta lab-cta" type="button" data-orb-demo aria-pressed="false"><span>Play the orb demo</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path data-play d="M8 5.5v13l10-6.5z" fill="currentColor"/><path data-stop d="M7.5 7.5h9v9h-9z" fill="currentColor"/></svg></i></button>
     </article>
     <article class="lab-note lab-note-serverless">
       <div class="lab-note-index">04 <span>/ PERSONAL AWS LAB</span></div>
-      <div class="lab-note-main"><h2>Serverless learning</h2><p>Small hands-on experiments exploring event-driven AWS services and deployment patterns. Learning work, not client delivery.</p><a class="lab-note-link" href="serverless.html">RELATED LAB NOTES ↗</a></div>
+      <div class="lab-note-main"><h2>Serverless learning</h2><p>Small hands-on experiments exploring event-driven AWS services and deployment patterns. Learning work, not client delivery.</p><a class="cta lab-cta" href="serverless.html"><span>Open 3D serverless lab</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a></div>
       <div class="serverless-sketch" aria-hidden="true"><span>EVENT</span><i>→</i><span>FUNCTION</span><i>→</i><span>DATA</span></div>
     </article>
   </section>
@@ -69,13 +72,19 @@
   <footer class="site-footer" data-footer>
     <div class="footer-hand" data-footer-hand aria-hidden="true"><canvas></canvas></div>
     <div class="footer-hand" data-footer-hand aria-hidden="true"><canvas></canvas></div>
-    <section class="footer-top" aria-label="Links and location">
-      <nav aria-label="Footer navigation">
-        <a href="work.html">Work</a><a href="project.html">AWS Case Study</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a>
-      </nav>
-      <a class="footer-linkedin" href="https://www.linkedin.com/in/taiwo-philips-3166b140a" target="_blank" rel="noopener noreferrer"><b aria-hidden="true">in</b> Connect on LinkedIn <span aria-hidden="true">↗</span></a>
-      <p class="footer-text">Cloud infrastructure and workflow automation for business systems. Abuja, Nigeria.</p>
+    <section class="foot-lead" aria-label="About and contact">
+      <p class="foot-line">Cloud infrastructure &amp; workflow automation for business systems.</p>
+      <div class="foot-meta">
+        <span class="foot-place"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 13C3 9.6 1.2 7.4 1.2 5.3a4.8 4.8 0 0 1 9.6 0C10.8 7.4 9 9.6 6 13Z"/><circle cx="6" cy="5.3" r="1.6"/></svg>Abuja, Nigeria</span>
+        <a class="foot-linkedin" href="https://www.linkedin.com/in/taiwo-philips-3166b140a" target="_blank" rel="noopener noreferrer">Connect on LinkedIn <span aria-hidden="true">↗</span></a>
+      </div>
     </section>
+    <div class="foot-seal">
+      <span class="foot-mark" aria-hidden="true"></span>
+      <p class="foot-by">Designed by</p>
+      <p class="foot-name">HARTPLUG</p>
+      <p class="foot-tag">Ideas plugged into reality</p>
+    </div>
     <h2 aria-label="I automate what costs you time"><span class="footer-line" aria-hidden="true">I AUTOMATE</span><span class="footer-line" aria-hidden="true">WHAT COSTS YOU TIME</span></h2>
   </footer>
 <script type="module">

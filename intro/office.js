@@ -1,6 +1,7 @@
 /* The HARTPLUG office. Everything is modelled here in code: no downloaded models, no pictures. Units are metres. */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
+import { MARK, PICTURE, drawMark, drawCircuit, drawName, drawTag } from "./brand.js";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
 
@@ -25,7 +26,7 @@ const wood = (base, dark, seed, repeat) => canvasTexture(1024, 256, (g, w, h) =>
   }
 }, { repeat });
 
-export function buildOffice({ screenW, lite }) {
+export function buildOffice({ screenW, lite, art }) {
   const scene = new THREE.Scene(), rnd = seeded(7);
   scene.background = new THREE.Color("#08080c");
   scene.fog = new THREE.Fog("#08080c", 9, 19);
@@ -83,13 +84,23 @@ export function buildOffice({ screenW, lite }) {
   [[-2.2, 1.5], [2.3, 1.5]].forEach(([x]) => { box(.006, 2.6, .012, mat.brass, x, 1.45, -1.194); box(.006, 2.6, .012, mat.brass, x + .3, 1.45, -1.194); });
 
   /* Sign */
-  const sign = canvasTexture(2048, 320, (g, w) => {
-    g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = '700 168px "Space Grotesk", sans-serif'; g.letterSpacing = "58px";
-    g.shadowColor = "#ff7a2b"; g.shadowBlur = 46; g.fillStyle = "#ffe9d2"; g.fillText("HARTPLUG", w / 2 + 29, 118); g.shadowBlur = 14; g.fillText("HARTPLUG", w / 2 + 29, 118);
-    g.shadowBlur = 0; g.letterSpacing = "9px"; g.font = '500 44px "DM Mono", monospace'; g.fillStyle = "#d9b48a"; g.fillText("See deeper. Operate smarter.", w / 2, 262);
-  });
-  add(new THREE.PlaneGeometry(1.75, .2735), new THREE.MeshBasicMaterial({ map: sign, transparent: true, toneMapped: false, depthWrite: false }), 0, 1.9, -1.125, scene, false).renderOrder = 2;
+  const signH = .56, px = 1024 / signH, signY = 1.85, markH = .272, markTop = 116; // the plane holds the glow, circuit lines and lettering; the symbol itself is solid and stands in front
+  const paintSign = (g, w) => {
+    const h = markH * px, x = w / 2, top = markTop + h + 74; g.clearRect(0, 0, w, 1024); g.save();
+    const shade = (cy, rx, ry, a) => { g.save(); g.translate(x, cy); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgb(10 4 2 / ${a})`); q.addColorStop(.55, `rgb(10 4 2 / ${a * .7})`); q.addColorStop(1, "rgb(10 4 2 / 0)"); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    shade(markTop + h * .52, 820, 340, .62); shade(top + 95, 960, 190, .55); // a soft shadow on the slats, so the copper stands off the warm wood
+    g.shadowColor = "#ff7a2b"; g.shadowBlur = 60; drawMark(g, x, markTop, h, "#ff9a55"); g.shadowBlur = 20; drawMark(g, x, markTop, h, "#ff9a55"); g.shadowBlur = 0; drawCircuit(g, art, x, markTop, h, 2);
+    g.shadowColor = "rgb(8 3 1 / .9)"; g.shadowBlur = 16; g.shadowOffsetY = 7; drawName(g, x, top, 1420); g.shadowColor = "#ff7a2b"; g.shadowBlur = 12; g.shadowOffsetY = 0; const cap = drawName(g, x, top, 1420);
+    g.shadowColor = "rgb(8 3 1 / .9)"; g.shadowBlur = 10; drawTag(g, x, top + cap + 50, 1290, "#efd9c0"); g.restore();
+  }, sign = canvasTexture(2048, 1024, paintSign);
+  add(new THREE.PlaneGeometry(2048 / px, signH), new THREE.MeshBasicMaterial({ map: sign, transparent: true, toneMapped: false, depthWrite: false }), 0, signY, -1.132, scene, false).renderOrder = 2;
+  const outline = (pts, S) => new S(pts.map(([x, y]) => new THREE.Vector2(x, -y))), solid = new THREE.ExtrudeGeometry(MARK.pieces.map((p) => { const s = outline(p.outline, THREE.Shape); s.holes = p.holes.map((q) => outline(q, THREE.Path)); return s; }), { depth: 58, bevelEnabled: false, curveSegments: 1 });
+  const size = markH / MARK.h, topY = signY + signH / 2 - markTop / px; solid.translate(-MARK.w / 2, 0, 0); solid.scale(size, size, size);
+  add(solid, [std("#c98a5f", .36, .55, { emissive: "#c06a35", emissiveIntensity: .4 }), std("#7a3f20", .4, .8, { emissive: "#8a3a12", emissiveIntensity: .5 })], 0, topY, -1.128);
+  if (art.symbol) { // its face: the same copper picture the footer shows
+    const face = new THREE.Texture(art.symbol); face.colorSpace = THREE.SRGBColorSpace; face.anisotropy = 8; face.needsUpdate = true;
+    add(new THREE.PlaneGeometry(PICTURE.w * markH, PICTURE.h * markH), new THREE.MeshBasicMaterial({ map: face, color: new THREE.Color().setScalar(1.18), transparent: true, toneMapped: false, depthWrite: false }), PICTURE.x * markH, topY - (PICTURE.top + PICTURE.h / 2) * markH, -1.128 + 58 * size + .001, scene, false).renderOrder = 3;
+  }
 
   /* Window on the left wall: the city at night */
   const city = canvasTexture(1024, 640, (g, w, h) => {
@@ -106,9 +117,13 @@ export function buildOffice({ screenW, lite }) {
   for (const [h, d, y, z] of [[.05, 2.6, 2.41, 1.1], [.05, 2.6, .83, 1.1], [1.6, .05, 1.62, -.17], [1.6, .05, 1.62, 2.37], [1.6, .025, 1.62, .68], [1.6, .025, 1.62, 1.52]]) box(.06, h, d, mat.black, -3.27, y, z);
 
   /* Rug */
-  const rug = add(new THREE.CircleGeometry(1.75, 72), std("#ffffff", 1, 0, { envMapIntensity: .1, map: canvasTexture(1024, 1024, (g) => {
+  const rug = add(new THREE.CircleGeometry(1.75, 72), std("#ffffff", 1, 0, { envMapIntensity: .1, map: canvasTexture(lite ? 1024 : 2048, lite ? 1024 : 2048, (g, size) => {
+    g.scale(size / 1024, size / 1024); // the pattern is laid out on 1024 units
     const r = seeded(5); g.fillStyle = "#2b2622"; g.fillRect(0, 0, 1024, 1024);
     [[492, 5, "#b3592b"], [470, 2, "#cdb58c"], [330, 2, "#8c6f4e"], [180, 3, "#b3592b"]].forEach(([q, w, c]) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(512, 512, q, 0, 7); g.stroke(); });
+    /* the symbol, woven in front of the desk: the ring stops around it, then dark threads cross it */
+    const mx = 470, my = 640, mh = 172; g.fillStyle = "#2b2622"; g.beginPath(); g.ellipse(mx, my + mh / 2, 158, 100, 0, 0, 7); g.fill();
+    drawMark(g, mx, my, mh, "#7b5335"); g.save(); g.globalAlpha = .3; g.fillStyle = "#2b2622"; for (let y = my; y < my + mh; y += 3) g.fillRect(mx - 150, y, 300, 1); g.restore();
     g.globalAlpha = .1; for (let i = 0; i < 9000; i++) { g.fillStyle = r() < .5 ? "#000" : "#a89478"; g.fillRect(r() * 1024, r() * 1024, 3, 2); }
   }) }), .1, .006, .75, scene, false); rug.rotation.x = -Math.PI / 2;
 
@@ -216,7 +231,8 @@ export function buildOffice({ screenW, lite }) {
     bulbHalo.material.opacity = .42;
   };
   const face = (camera) => { bulbHalo.quaternion.copy(camera.quaternion); };
-  return { scene, screen, monitor, rim, animate, face };
+  const repaint = () => { paintSign(sign.image.getContext("2d"), 2048); sign.needsUpdate = true; }; // for a font that arrives late
+  return { repaint, scene, screen, monitor, rim, animate, face };
 }
 
 /* Soft studio reflections for metal and lacquer */

@@ -12,12 +12,14 @@
   <script type="module" crossorigin src="/Portfolio/assets/theme-BkcT7Kio.js"></script>
   <script type="module" crossorigin src="/Portfolio/assets/app-BFlTXSau.js"></script>
   <link rel="stylesheet" crossorigin href="/Portfolio/assets/theme-8mEABCsq.css">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css">
 <link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="contact.css">
 <link rel="stylesheet" href="nav.css">
 <script src="js/footer.js" defer></script>
+<script src="js/contact.js" defer></script>
 </head>
 <body>
 <div class="statusbar"><span><i class="dot"></i> PROJECT ENQUIRIES // WELCOME</span><span id="clock">ABUJA · WAT</span></div>
@@ -25,23 +27,75 @@
 <main class="page wrap">
   <p class="eyebrow">05 / Contact</p>
   <h1>Let’s talk <em>scope.</em></h1>
-  <p class="lead">For AWS deployments, cloud setup, IAM/cloud operations, or document and workflow automation. Tell me what your business needs; I’ll reply by email to discuss scope and a quote.</p>
-  <section class="contact-card">
-    <a class="button" href="mailto:taiwophilip@consultant.com?subject=Portfolio%20project%20enquiry">Email Philip ↗</a>
-    <p class="note">No phone number is published. No prices are shown on the site; the project fee and any infrastructure costs are confirmed in a quote before work begins.</p>
+  <p class="lead">For AWS deployments, cloud setup, IAM/cloud operations, or document and workflow automation. Tell me what your business needs; I’ll reply to discuss scope and a quote.</p>
+  <section class="cx" aria-label="Project enquiry">
+    <form class="cx-form" data-enquiry novalidate>
+      <fieldset><legend>What do you need?</legend>
+        <div class="cx-chips">
+          <label><input type="checkbox" name="need" value="AWS deployment"><span>AWS deployment</span></label>
+          <label><input type="checkbox" name="need" value="Cloud setup"><span>Cloud setup</span></label>
+          <label><input type="checkbox" name="need" value="IAM and cloud operations"><span>IAM and cloud operations</span></label>
+          <label><input type="checkbox" name="need" value="Document automation"><span>Document automation</span></label>
+          <label><input type="checkbox" name="need" value="Workflow automation"><span>Workflow automation</span></label>
+          <label><input type="checkbox" name="need" value="Not sure yet"><span>Not sure yet</span></label>
+        </div></fieldset>
+      <fieldset><legend>When do you need it?</legend>
+        <div class="cx-chips">
+          <label><input type="radio" name="when" value="As soon as possible"><span>As soon as possible</span></label>
+          <label><input type="radio" name="when" value="In the next month"><span>In the next month</span></label>
+          <label><input type="radio" name="when" value="In 1 to 3 months"><span>In 1 to 3 months</span></label>
+          <label><input type="radio" name="when" value="Just exploring"><span>Just exploring</span></label>
+        </div></fieldset>
+      <label class="cx-field"><span>What’s taking too much time, or not working?</span><textarea name="message" rows="5" maxlength="1000" placeholder="For example: we copy invoice details into a spreadsheet by hand every day."></textarea></label>
+      <div class="cx-pair">
+        <label class="cx-field"><span>Your name</span><input name="name" type="text" maxlength="80" autocomplete="name"></label>
+        <label class="cx-field"><span>Business <small>(optional)</small></span><input name="business" type="text" maxlength="100" autocomplete="organization"></label>
+      </div>
+    </form>
+    <div class="cx-side">
+      <div class="cx-card" aria-hidden="true">
+        <div class="cx-mark"><img src="images/studio-symbol.webp" width="746" height="474" alt=""><p><b>Taiwo Philip</b>Abuja, Nigeria</p></div>
+        <dl>
+          <div><dt>Need</dt><dd data-out="need" class="is-empty">Pick one or more</dd></div>
+          <div><dt>Timing</dt><dd data-out="when" class="is-empty">Not chosen yet</dd></div>
+          <div><dt>Message</dt><dd data-out="message" class="is-empty">Your message appears here as you type.</dd></div>
+          <div><dt>From</dt><dd data-out="from" class="is-empty">Your name</dd></div>
+        </dl>
+      </div>
+      <div class="cx-send">
+        <a class="cx-mail" data-mail href="mailto:taiwophilip@consultant.com?subject=Portfolio%20project%20enquiry"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg>Send by email</a>
+        <a class="cx-wa" data-wa href="https://wa.me/2348107644501" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5 5 16.2A8.7 8.7 0 1 1 8.2 19.3Z"/><path d="M9 8.3c-.5 2.9 3.6 7 6.6 6.5l.7-1.6-2-1.2-1 .9c-1-.4-1.9-1.3-2.3-2.3l.9-1L10.7 7.6Z"/></svg>Send on WhatsApp</a>
+        <button class="cx-copy" type="button" data-copy>Copy the message</button>
+      </div>
+      <p class="cx-status" role="status"></p>
+    </div>
+  </section>
+  <section class="cx-next" aria-labelledby="next-title">
+    <h2 id="next-title">What happens next</h2>
+    <ol>
+      <li><b>You press send</b>Your message opens in your own app, ready to check. This page doesn’t store it.</li>
+      <li><b>We agree the scope</b>I reply to discuss what you need and what should stay as it is.</li>
+      <li><b>You get a quote</b>The project fee and any infrastructure costs are confirmed before work begins.</li>
+    </ol>
   </section>
 </main>
   <div class="ascii-footer" hidden></div> <!-- keeps the older script from adding its cream footer -->
   <footer class="site-footer" data-footer>
     <div class="footer-hand" data-footer-hand aria-hidden="true"><canvas></canvas></div>
     <div class="footer-hand" data-footer-hand aria-hidden="true"><canvas></canvas></div>
-    <section class="footer-top" aria-label="Links and location">
-      <nav aria-label="Footer navigation">
-        <a href="work.html">Work</a><a href="project.html">AWS Case Study</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a>
-      </nav>
-      <a class="footer-linkedin" href="https://www.linkedin.com/in/taiwo-philips-3166b140a" target="_blank" rel="noopener noreferrer"><b aria-hidden="true">in</b> Connect on LinkedIn <span aria-hidden="true">↗</span></a>
-      <p class="footer-text">Cloud infrastructure and workflow automation for business systems. Abuja, Nigeria.</p>
+    <section class="foot-lead" aria-label="About and contact">
+      <p class="foot-line">Cloud infrastructure &amp; workflow automation for business systems.</p>
+      <div class="foot-meta">
+        <span class="foot-place"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 13C3 9.6 1.2 7.4 1.2 5.3a4.8 4.8 0 0 1 9.6 0C10.8 7.4 9 9.6 6 13Z"/><circle cx="6" cy="5.3" r="1.6"/></svg>Abuja, Nigeria</span>
+        <a class="foot-linkedin" href="https://www.linkedin.com/in/taiwo-philips-3166b140a" target="_blank" rel="noopener noreferrer">Connect on LinkedIn <span aria-hidden="true">↗</span></a>
+      </div>
     </section>
+    <div class="foot-seal">
+      <span class="foot-mark" aria-hidden="true"></span>
+      <p class="foot-by">Designed by</p>
+      <p class="foot-name">HARTPLUG</p>
+      <p class="foot-tag">Ideas plugged into reality</p>
+    </div>
     <h2 aria-label="I automate what costs you time"><span class="footer-line" aria-hidden="true">I AUTOMATE</span><span class="footer-line" aria-hidden="true">WHAT COSTS YOU TIME</span></h2>
   </footer>
 </body>

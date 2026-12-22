@@ -42,10 +42,4 @@
 .ascii-footer[hidden] { display: none !important; }
 .site-footer { align-items: stretch; color: var(--ink); font: 400 16px/1.55 var(--sans); letter-spacing: normal; }
 .site-footer .footer-hand { display: block; }
-.site-footer nav a, .site-footer .footer-linkedin { color: var(--ink); }
-.site-footer .footer-linkedin { display: inline-flex; padding: 0 10px; border: 0; }
-.site-footer :is(nav a, .footer-linkedin):hover { color: #f0803c; }
-.site-footer .footer-linkedin:hover { gap: 9px; }
-.site-footer .footer-linkedin span { display: inline; width: auto; height: auto; border: 0; font: inherit; }
-.site-footer .footer-text { padding: 0; overflow: visible; }
 @media (max-width: 620px) { .site-footer { flex-direction: column; } }

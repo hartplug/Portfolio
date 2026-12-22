@@ -1,0 +1,14 @@
+/* The one main button used by all four Lab cards and the Automation Discovery Studio. */
+:root { --cta-a: #f3e4bd; --cta-b: #d3b36b; --cta-ink: #17130a; --cta-glow: 226 190 112; }
+:root[data-theme="forest"] { --cta-a: #e3f2c9; --cta-b: #a5cd82; --cta-ink: #0a1d11; --cta-glow: 165 214 132; }
+.cta.cta.cta { display: inline-flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 58px; padding: 8px 9px 8px 26px; border: 0; border-radius: 999px; background: linear-gradient(180deg, var(--cta-a), var(--cta-b)); color: var(--cta-ink); box-shadow: inset 0 1px rgb(255 255 255 / .6), 0 8px 26px rgb(var(--cta-glow) / .22); font: 600 17px/1.2 "Space Grotesk", Arial, sans-serif; letter-spacing: 0; text-align: left; text-decoration: none; text-transform: none; cursor: pointer; touch-action: manipulation; transition: transform .22s cubic-bezier(.2, .8, .3, 1), box-shadow .22s; }
+.cta i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--cta-ink); color: var(--cta-a); transition: transform .22s cubic-bezier(.2, .8, .3, 1); }
+.cta svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.cta.cta.cta:active { transform: translateY(1px); box-shadow: inset 0 1px rgb(255 255 255 / .6), 0 4px 14px rgb(var(--cta-glow) / .24); }
+.cta.cta.cta:focus-visible { outline: 3px solid var(--cta-a); outline-offset: 4px; }
+@media (hover: hover) { .cta.cta.cta:hover { transform: translateY(-3px); box-shadow: inset 0 1px rgb(255 255 255 / .7), 0 14px 38px rgb(var(--cta-glow) / .42); } .cta:hover i { transform: translateX(2px) scale(1.06); } }
+.lab-cta.lab-cta.lab-cta { width: 300px; max-width: 100%; margin-top: 26px; }
+/* The orb card: the button sits in its own row under the existing content, so the orb and its controls do not move. */
+.lab-note-orb .lab-cta { grid-column: 1 / -1; grid-row: 5; } .lab-cta [data-stop], .lab-cta[aria-pressed="true"] [data-play] { display: none; } .lab-cta[aria-pressed="true"] [data-stop] { display: block; }
+@media (max-width: 620px) { .theme-editorial .lab-notes { grid-template-columns: minmax(0, 1fr); gap: 34px; } .lab-cta.lab-cta.lab-cta { width: 100%; } .lab-note-orb .lab-cta { grid-row: 6; } }
+@media (prefers-reduced-motion: reduce) { .cta.cta.cta, .cta i { transition: none; } .cta.cta.cta:hover, .cta.cta.cta:hover i { transform: none; } }
