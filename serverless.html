@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" class="theme-editorial">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><script>try{if(localStorage.getItem('hartplug-theme')==='forest')document.documentElement.dataset.theme='forest'}catch(e){}</script>
+<script type="importmap">{"imports":{"three":"./intro/vendor/three.module.min.js"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Serverless Learning – Interactive Request Explorer</title>
 <meta name="description" content="Simulated, browser‑only exploration of a serverless request flow (API Gateway → Lambda → DynamoDB / S3 → SNS → CloudWatch).">
@@ -11,7 +12,10 @@
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css">
 <link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="labs/labs.css">
+<link rel="stylesheet" href="labs/serverless-page.css">
 <link rel="stylesheet" href="nav.css">
+<script type="module" crossorigin src="/Portfolio/assets/theme-BkcT7Kio.js"></script>
 <script src="js/footer.js" defer></script>
 </head>
 <body>
@@ -21,33 +25,16 @@
        dependency, preserving the verified zero-console-error behaviour). -->
   <div class="statusbar"><span><i class="dot" aria-hidden="true"></i> LAB // SERVERLESS LEARNING</span><span id="clock">ABUJA · WAT</span></div>
   <nav class="nav" id="site-nav" aria-label="Primary navigation"><a class="brand" href="./" aria-label="P.TAIWO, home">P<span>.</span>TAIWO</a><div class="navlinks"><a href="./">Home</a><a href="work.html">Work</a><a href="lab.html" aria-current="true">Lab</a><a href="contact.html">Contact</a></div></nav>
-  <header>
-    <h1>Serverless Learning Lab</h1>
+  <header class="sl-head">
+    <a class="sl-back" href="lab.html">← Back to Lab</a>
+    <h1>Serverless Learning <em>Lab</em></h1>
     <p class="disclaimer">This simulation runs entirely in the browser – no AWS resources are touched.</p>
   </header>
-  <section class="controls">
-    <label for="scenarioSelect">Scenario:</label>
-    <select id="scenarioSelect" aria-label="Scenario selector">
-      <option value="basic">Basic API‑Gateway → Lambda → DynamoDB</option>
-      <option value="full">Full stack (API‑Gateway, Lambda, DynamoDB, S3, SNS, CloudWatch)</option>
-      <option value="analytics">Analytics (API‑Gateway, Lambda, DynamoDB, S3, CloudWatch, Athena)</option>
-      <option value="ml">ML Pipeline (API‑Gateway, Lambda, DynamoDB, S3, SageMaker, CloudWatch)</option>
-      <option value="event">Event‑Driven (API‑Gateway, Lambda, DynamoDB, S3, SNS, EventBridge)</option>
-      <option value="ci-cd">CI‑CD (API‑Gateway, Lambda, DynamoDB, S3, CodeBuild, CloudWatch)</option>
-      <option value="edge">Edge (API‑Gateway, Lambda@Edge, CloudFront, S3, CloudWatch)</option>
-    </select>
-    <!-- Milestone 2: separate execution-scenario selector (Phase 1 selector above unchanged) -->
-    <label for="execScenarioSelect">Execution:</label>
-    <select id="execScenarioSelect" aria-label="Execution scenario selector"></select>
-    <button id="runButton" type="button">Run</button>
-    <!-- P3.1: Pause/Resume toggle — enabled only while a run is active and paused
-         before the terminal event; disabled once final:status is emitted. -->
-    <button id="pauseResumeButton" type="button" disabled>Pause</button>
-    <!-- P3.2: Cancel — enabled only while a run is active and before the terminal
-         event; disabled once final:status is emitted. -->
-    <button id="cancelButton" type="button" disabled>Cancel</button>
-    <span id="finalStatus" class="final-status" aria-live="polite"></span>
-  </section>
+  <main class="lab3d" id="serverless" aria-label="Interactive serverless simulation">
+    <div class="lab-bar"><select class="lab-select" data-scenario aria-label="Scenario"></select><button class="lab-go" type="button" data-run>Run</button><button class="lab-ghost" type="button" data-pause disabled>Pause</button><button class="lab-ghost" type="button" data-cancel disabled>Cancel</button><span class="lab-badge" data-badge></span><p class="lab-caption" data-caption role="status"></p></div>
+    <div class="lab-stage"><div class="lab-view"><div class="lab-poster" aria-hidden="true"></div><canvas tabindex="0" aria-label="3D model. Arrow keys turn it, plus and minus zoom, 0 resets."></canvas><div class="lab-labels" data-labels></div>
+      <div class="lab-tools"><button type="button" data-in aria-label="Zoom in">+</button><button type="button" data-out aria-label="Zoom out">−</button><button type="button" data-reset>Reset view</button></div><p class="lab-hint">Drag to orbit, right-drag to pan, pinch or Ctrl + scroll to zoom</p><p class="lab-plain">The 3D view is not available on this device. Everything else works.</p></div>
+      <aside class="lab-panel" data-panel id="serviceInspector"></aside></div>
   <!-- P3.8: static connection-trace legend (additive). Explains the five
        connection states the Journey Tracer paints on the architecture lines
        during a run. Standalone strip — outside the lab grid so the existing
@@ -60,15 +47,9 @@
     <span class="trace-legend-item"><span class="trace-swatch trace-swatch-skipped" aria-hidden="true"></span>Skipped — leg never ran</span>
     <span class="trace-legend-item"><span class="trace-swatch trace-swatch-pending" aria-hidden="true"></span>Pending — default line</span>
   </p>
-  <main class="lab">
-    <canvas id="sceneCanvas"></canvas>
-    <aside class="inspector" id="serviceInspector">
-      <h2>Service Inspector</h2>
-      <p>Select a node to view details.</p>
-    </aside>
-    <section class="console" id="execConsole">
+    <section class="console sl-console" id="execConsole">
       <h2>Execution Console</h2>
-      <textarea readonly placeholder="Console output will appear here…"></textarea>
+      <textarea readonly aria-label="Execution console" placeholder="Console output will appear here…"></textarea>
     </section>
   </main>
   <!-- P3.9: Observability Explorer (additive). Three teaching planes for the
@@ -140,14 +121,8 @@
     </section>
     <h2 aria-label="I automate what costs you time"><span class="footer-line" aria-hidden="true">I AUTOMATE</span><span class="footer-line" aria-hidden="true">WHAT COSTS YOU TIME</span></h2>
   </footer>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js"
-      }
-    }
-  </script>
-  <script type="module" src="js/serverless-explorer.js"></script>
+  <!-- The 3D lab starts, pauses and cancels the request engine through its public controls; the tools below only listen to it. -->
+  <script type="module">import { mountServerless } from "./labs/js/serverless3d.js"; mountServerless(document.querySelector("#serverless"));</script>
   <!-- P3.9: Observability Explorer — read-only engine observer; renders the
        telemetry ledger, service diagnostics and operational read. -->
   <script type="module" src="js/observability-explorer.js"></script>
