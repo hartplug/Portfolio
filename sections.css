@@ -1,9 +1,9 @@
 /* Services, Selected work, About (home) and the AWS case study. Drawings are inline SVG; js/sections.js reveals them and pauses them off screen. */
 .pf-section { position: relative; padding-block: clamp(84px, 10vw, 140px) 0; }
 #about { padding-bottom: clamp(84px, 10vw, 140px); }
-.pf-section, .pf-case { --gold: #d3bd8a; --glow: 211 189 138; }
-[data-theme="forest"] :is(.pf-section, .pf-case) { --gold: #b9d49a; --glow: 165 214 132; }
-.pf-section :is(ul, ol), .pf-case .pf-parts { margin: 0; padding: 0; list-style: none; }
+.pf-section, .pf-case, .pf-me, .pf-on-work { --gold: #d3bd8a; --glow: 211 189 138; }
+[data-theme="forest"] :is(.pf-section, .pf-case, .pf-me, .pf-on-work) { --gold: #b9d49a; --glow: 165 214 132; }
+.pf-section :is(ul, ol), .pf-me :is(ul, ol), .pf-case .pf-parts { margin: 0; padding: 0; list-style: none; }
 .pf-head > p { margin: 0 0 14px; color: var(--soft); font: 400 15px var(--sans); }
 .pf-head h2 { max-width: 16ch; margin: 0; font: italic 400 clamp(46px, 6vw, 88px)/.98 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
 .pf-kind { margin: 0 0 12px; color: var(--gold); font: 500 14px var(--sans); }
@@ -11,15 +11,15 @@
 .pf-link span { transition: translate .25s; } .pf-link:hover span { translate: 5px 0; }
 
 .pf-services { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: clamp(34px, 4vw, 56px) !important; }
-.pf-service, .pf-feature, .pf-pair article { position: relative; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(155deg, rgb(var(--glass-a) / .55), rgb(var(--glass-b) / .85) 46%, rgb(var(--glass-c) / .95)); box-shadow: inset 0 1px rgb(255 255 255 / .06); transition: border-color .3s, box-shadow .3s; }
+.pf-service, .pf-feature { position: relative; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(155deg, rgb(var(--glass-a) / .55), rgb(var(--glass-b) / .85) 46%, rgb(var(--glass-c) / .95)); box-shadow: inset 0 1px rgb(255 255 255 / .06); transition: border-color .3s, box-shadow .3s; }
 .pf-service { display: grid; grid-template-columns: minmax(0, 1fr) 200px; grid-template-rows: auto auto 1fr; column-gap: 20px; padding: 30px; }
 .pf-service .pf-art { grid-area: 1 / 2 / 3 / 3; width: 100%; align-self: start; }
-.pf-service h3, .pf-feature h3, .pf-pair h3 { margin: 0; font: 600 clamp(21px, 1.9vw, 27px)/1.2 var(--sans); letter-spacing: -.015em; text-wrap: balance; }
+.pf-service h3, .pf-feature h3 { margin: 0; font: 600 clamp(21px, 1.9vw, 27px)/1.2 var(--sans); letter-spacing: -.015em; text-wrap: balance; }
 .pf-service p { margin: 12px 0 0; color: var(--soft); font-size: 17px; line-height: 1.5; }
 .pf-service ul { grid-column: 1 / -1; align-self: end; display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
 .pf-service ul li { display: inline-flex; gap: 9px; align-items: center; font-size: 15px; }
 .pf-service ul li::before { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); content: ""; }
-@media (hover: hover) { :is(.pf-service, .pf-feature, .pf-pair article):hover { border-color: rgb(var(--glow) / .5); box-shadow: inset 0 1px rgb(255 255 255 / .1), 0 18px 60px rgb(var(--glow) / .09); } }
+@media (hover: hover) { :is(.pf-service, .pf-feature):hover { border-color: rgb(var(--glow) / .5); box-shadow: inset 0 1px rgb(255 255 255 / .1), 0 18px 60px rgb(var(--glow) / .09); } }
 
 /* drawings */
 .pf-art, .pf-arch svg { display: block; overflow: visible; }
@@ -39,9 +39,7 @@
 
 .pf-feature { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); gap: clamp(26px, 4vw, 60px); align-items: center; margin-top: clamp(34px, 4vw, 56px); padding: clamp(24px, 3.4vw, 48px); }
 .pf-feature h3 { font-size: clamp(27px, 2.7vw, 38px); line-height: 1.1; }
-.pf-feature div > p:not(.pf-kind), .pf-pair article > p:not(.pf-kind) { margin: 14px 0 16px; color: var(--soft); font-size: 17px; line-height: 1.55; }
-.pf-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
-.pf-pair article { padding: 30px; }
+.pf-feature div > p:not(.pf-kind) { margin: 14px 0 16px; color: var(--soft); font-size: 17px; line-height: 1.55; }
 
 .pf-about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 110px); align-items: start; }
 .pf-say { max-width: 44ch; margin: 24px 0 0; color: var(--ink); font-size: clamp(18px, 1.45vw, 21px); line-height: 1.55; }
@@ -72,6 +70,22 @@
 .pf-quote figcaption { display: flex; gap: 14px; align-items: center; margin-top: 28px; color: var(--gold); font: 500 18px var(--sans); }
 .pf-quote figcaption::before { width: 38px; height: 2px; border-radius: 2px; background: var(--gold); content: ""; }
 
+/* about.html */
+.pf-me .pf-about { margin-top: 18px; }
+.pf-me .pf-block { margin: clamp(76px, 9vw, 130px) 0 0; padding: 0; border: 0; }
+.pf-me .pf-end { margin-top: clamp(76px, 9vw, 120px); padding-top: 36px; border-top: 1px solid var(--line); }
+.page.pf-me .pf-end h2 { margin: 0 0 14px; font: 600 clamp(24px, 2.4vw, 34px)/1.2 var(--sans); letter-spacing: -.015em; text-transform: none; }
+
+.page.pf-me .pf-head h2 { max-width: none; margin: 0; color: inherit; font: italic 400 clamp(44px, 5.4vw, 78px)/1 var(--serif); letter-spacing: -.015em; text-transform: none; }
+
+/* work.html: the client project and the client's words */
+.pf-on-work .pf-feature { margin: 34px 0 20px; }
+.pf-on-work :is(.pf-feature, .work-card) h2 { margin: 0; color: inherit; font: 600 clamp(27px, 2.7vw, 38px)/1.1 var(--sans); letter-spacing: -.015em; text-transform: none; text-wrap: balance; }
+.pf-on-work .pf-feature div > .eyebrow { margin: 0 0 14px; color: var(--dim); font: 400 14px var(--sans); }
+.pf-on-work .pf-feature div > .pf-private { font-size: 15px; }
+.pf-on-work .pf-full-quote { margin: clamp(76px, 9vw, 130px) 0 0; padding: 0; border: 0; }
+.pf-on-work .pf-quote { margin: 0; }
+
 /* case study */
 .pf-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 40px 0 0; padding: 24px 0; border-block: 1px solid var(--line); font-family: var(--sans); }
 .pf-facts dt { color: var(--gold); font-size: 15px; } .pf-facts dd { margin: 6px 0 0; font-size: 17px; line-height: 1.45; }
@@ -90,15 +104,15 @@
   .pf-feature, .pf-about { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
-  .pf-services, .pf-pair, .pf-parts { grid-template-columns: minmax(0, 1fr); } .pf-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .pf-service, .pf-pair article, .pf-feature { padding: 24px 20px; }
+  .pf-services, .pf-parts { grid-template-columns: minmax(0, 1fr); } .pf-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .pf-service, .pf-feature { padding: 24px 20px; }
   .pf-arch .pf-arch-wide { display: none; } .pf-arch .pf-arch-tall { display: block; max-width: 380px; margin-inline: auto; }
   .pf-arch .pf-node text { font-size: 18px; } .pf-arch .pf-node .pf-sub { font-size: 14.5px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .pf-js .pf-rise { opacity: 0; translate: 0 34px; transition: opacity .8s ease, translate .9s cubic-bezier(.2, .8, .3, 1), border-color .3s, box-shadow .3s; }
   .pf-js .pf-rise.is-in { opacity: 1; translate: 0 0; }
-  .pf-js .pf-service:nth-child(even), .pf-js .pf-pair article:nth-child(even) { transition-delay: .1s, .1s, 0s, 0s; }
+  .pf-js .pf-service:nth-child(even) { transition-delay: .1s, .1s, 0s, 0s; }
   .pf-live .pf-flow { animation: pf-flow 3.2s calc(var(--k) * .45s) cubic-bezier(.5, .1, .5, .9) infinite; }
   .pf-live .pf-ring { animation: pf-ring 4s calc(var(--k, 0) * 2s) ease-out infinite; }
   .pf-live path.pf-solid[style] { animation: pf-float 4s calc(var(--k) * .35s) ease-in-out infinite; }

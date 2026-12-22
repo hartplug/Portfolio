@@ -12,14 +12,16 @@
   <script type="module" crossorigin src="/Portfolio/assets/theme-BkcT7Kio.js"></script>
   <script type="module" crossorigin src="/Portfolio/assets/app-BFlTXSau.js"></script>
   <link rel="stylesheet" crossorigin href="/Portfolio/assets/theme-8mEABCsq.css">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Montserrat:wght@400;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css?v=35">
 <link rel="stylesheet" href="way-i-work.css">
 <link rel="stylesheet" href="pages.css">
 <link rel="stylesheet" href="studio-full.css?v=40">
 <link rel="stylesheet" href="work-process.css?v=40">
-<link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="sections.css?v=52">
+<link rel="stylesheet" href="nav.css?v=51">
+<script src="js/sections.js?v=45" defer></script>
 <script src="js/footer.js" defer></script>
 <script src="js/studio-mark.js?v=35" defer></script>
 <script src="js/way-i-work.js" defer></script>
@@ -27,20 +29,16 @@
 </head>
 <body>
 <div class="statusbar"><span><i class="dot"></i> AWS CLOUD &amp; IT // DEPLOYMENTS · OPERATIONS · AUTOMATION</span><span id="clock">ABUJA · WAT</span></div>
-<nav class="nav" id="site-nav" aria-label="Primary navigation"><a class="brand" href="./" aria-label="P.TAIWO, home">P<span>.</span>TAIWO</a><div class="navlinks"><a href="./">Home</a><a href="work.html" aria-current="page">Work</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a></div></nav>
+<nav class="nav" id="site-nav" aria-label="Primary navigation"><a class="brand" href="./" aria-label="P.TAIWO, home">P<span>.</span>TAIWO</a><div class="navlinks"><a href="./">Home</a><a href="work.html" aria-current="page">Work</a><a href="about.html">About</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a></div></nav>
 <main class="page">
-<div class="wrap">
+<div class="wrap pf-on-work">
   <p class="eyebrow">02 / Selected work</p>
   <h1>Built for <em>real systems.</em></h1>
   <p class="lead">Client work, automation and personal experiments.</p>
-  <section class="work-card">
-    <p class="eyebrow">01 / Client project</p>
-    <h2>AWS environment for a small-business application</h2>
-    <p>Configured EC2 and RDS, S3 for static website hosting and document storage, VPC networking, IAM policies, deployment, basic backups and CloudWatch monitoring.</p>
-    <p class="tags">EC2 · RDS · S3 · VPC · IAM · CloudWatch</p>
-    <p class="note">The client’s name is kept private.</p>
-    <a class="case-link" href="project.html">Read the AWS case study →</a>
-  </section>
+  <article class="pf-feature pf-rise">
+          <div><p class="eyebrow">01 / Client project</p><h2>From an unreliable setup to AWS</h2><p>A small business needed its application on something dependable. I set up the servers, database, storage, access rules, backups and monitoring.</p><p class="pf-private">The client’s name is kept private.</p><a class="pf-link" href="project.html">Read the case study <span aria-hidden="true">→</span></a></div>
+          <div class="pf-arch" role="img" aria-label="Simplified diagram: visitors reach an application on EC2 inside a private network, with an RDS database, S3 for files and documents, backups, IAM access rules and CloudWatch monitoring."><svg class="pf-arch-wide" viewBox="0 0 760 400" aria-hidden="true" focusable="false"><rect class="pf-zone" x="210" y="20" width="530" height="150" rx="18"/><text class="pf-zone-name" x="226" y="45">Private network (VPC)</text><path class="pf-wire" d="M144 105H250"/><path class="pf-flow" pathLength="100" style="--k:0" d="M144 105H250"/><path class="pf-wire" d="M390 105H560"/><path class="pf-flow" pathLength="100" style="--k:1" d="M390 105H560"/><path class="pf-wire" d="M70 140V265H242"/><path class="pf-flow" pathLength="100" style="--k:2" d="M70 140V265H242"/><path class="pf-wire" d="M320 140V230"/><path class="pf-flow" pathLength="100" style="--k:3" d="M320 140V230"/><path class="pf-wire" d="M635 140V230"/><path class="pf-flow" pathLength="100" style="--k:4" d="M635 140V230"/><g class="pf-node"><rect x="2" y="70" width="142" height="70" rx="12"/><text x="73.0" y="102.0">Visitors</text><text class="pf-sub" x="73.0" y="122.0">website and app</text></g><g class="pf-node"><rect x="250" y="70" width="140" height="70" rx="12"/><text x="320.0" y="102.0">EC2</text><text class="pf-sub" x="320.0" y="122.0">the application</text></g><g class="pf-node"><rect x="560" y="70" width="150" height="70" rx="12"/><text x="635.0" y="102.0">RDS</text><text class="pf-sub" x="635.0" y="122.0">the database</text></g><g class="pf-node"><rect x="242" y="230" width="156" height="70" rx="12"/><text x="320.0" y="262.0">S3</text><text class="pf-sub" x="320.0" y="282.0">files, documents</text></g><g class="pf-node"><rect x="560" y="230" width="150" height="70" rx="12"/><text x="635.0" y="262.0">Backups</text><text class="pf-sub" x="635.0" y="282.0">basic, for recovery</text></g><g class="pf-node"><rect x="10" y="330" width="365" height="54" rx="12"/><text x="192.5" y="354.0">IAM</text><text class="pf-sub" x="192.5" y="374.0">who can access what</text></g><g class="pf-node"><rect x="385" y="330" width="365" height="54" rx="12"/><text x="567.5" y="354.0">CloudWatch</text><text class="pf-sub" x="567.5" y="374.0">monitoring</text></g></svg><svg class="pf-arch-tall" viewBox="0 0 340 496" aria-hidden="true" focusable="false"><rect class="pf-zone" x="10" y="96" width="320" height="138" rx="18"/><text class="pf-zone-name" x="168" y="121">Private network (VPC)</text><path class="pf-wire" d="M85 70V140"/><path class="pf-flow" pathLength="100" style="--k:0" d="M85 70V140"/><path class="pf-wire" d="M155 175H185"/><path class="pf-flow" pathLength="100" style="--k:1" d="M155 175H185"/><path class="pf-wire" d="M85 210V276"/><path class="pf-flow" pathLength="100" style="--k:3" d="M85 210V276"/><path class="pf-wire" d="M255 210V276"/><path class="pf-flow" pathLength="100" style="--k:4" d="M255 210V276"/><g class="pf-node"><rect x="20" y="8" width="300" height="62" rx="12"/><text x="170.0" y="36.0">Visitors</text><text class="pf-sub" x="170.0" y="56.0">website and app</text></g><g class="pf-node"><rect x="25" y="140" width="130" height="70" rx="12"/><text x="90.0" y="172.0">EC2</text><text class="pf-sub" x="90.0" y="192.0">the application</text></g><g class="pf-node"><rect x="185" y="140" width="130" height="70" rx="12"/><text x="250.0" y="172.0">RDS</text><text class="pf-sub" x="250.0" y="192.0">the database</text></g><g class="pf-node"><rect x="25" y="276" width="130" height="70" rx="12"/><text x="90.0" y="308.0">S3</text><text class="pf-sub" x="90.0" y="328.0">files, documents</text></g><g class="pf-node"><rect x="185" y="276" width="130" height="70" rx="12"/><text x="250.0" y="308.0">Backups</text><text class="pf-sub" x="250.0" y="328.0">for recovery</text></g><g class="pf-node"><rect x="10" y="370" width="320" height="52" rx="12"/><text x="170.0" y="393.0">IAM</text><text class="pf-sub" x="170.0" y="413.0">who can access what</text></g><g class="pf-node"><rect x="10" y="432" width="320" height="52" rx="12"/><text x="170.0" y="455.0">CloudWatch</text><text class="pf-sub" x="170.0" y="475.0">monitoring</text></g></svg></div>
+        </article>
   <section class="work-card">
     <p class="eyebrow">02 / Workflow automation</p>
     <h2>Student essay evaluation workflow</h2>
@@ -52,6 +50,15 @@
     <h2>Serverless AWS experiments</h2>
     <p>A 3D lab I built to learn and explain event-driven AWS services. Send a request and watch what each service does.</p>
     <a class="case-link" href="serverless.html">Open the serverless lab →</a>
+  </section>
+  <section class="pf-full-quote" id="client-words" aria-label="What a client says">
+      <figure class="pf-quote">
+        <blockquote>
+          <p class="pf-lead" data-pf-words>“Taiwo helped us streamline our cloud infrastructure and automate several processes that were previously time-consuming and difficult to manage.</p>
+          <p>He was professional, thoughtful in his approach, and focused on delivering practical solutions. The entire experience was smooth, and I appreciated his ability to turn technical challenges into simple, effective systems.”</p>
+        </blockquote>
+        <figcaption>A client, name kept private</figcaption>
+      </figure>
   </section>
 </div>
   <section class="process work-process" data-work-process aria-labelledby="process-title">

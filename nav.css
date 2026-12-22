@@ -31,8 +31,10 @@ html:not([data-theme="forest"]) #site-nav .theme-swatches i:first-child, html[da
   #site-nav .navlinks a { padding: 0 8px; letter-spacing: .03em; }
   #site-nav .theme-toggle-label { position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip-path: inset(50%); }
 }
+@media (max-width: 420px) { #site-nav { gap: 2px; } #site-nav .navlinks a { padding: 0 6px; } #site-nav .theme-toggle { padding: 0 7px; } } /* five links */
 @media (max-width: 374px) {
   #site-nav { padding-left: 9px; }
   #site-nav :is(.brand, .navlinks a) { letter-spacing: 0; }
-  #site-nav .navlinks a { padding: 0 6px; }
+  #site-nav .navlinks a { padding: 0 4.5px; }
 }
+@media (max-width: 344px) { #site-nav .navlinks a:first-child { display: none; } } /* P.TAIWO is the way home here */
