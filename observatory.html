@@ -14,10 +14,16 @@
   <link rel="stylesheet" crossorigin href="/Portfolio/assets/theme-8mEABCsq.css">
   <link rel="stylesheet" crossorigin href="/Portfolio/assets/observatory-CpbmdcZh.css">
   <link rel="stylesheet" crossorigin href="/Portfolio/assets/home-luxe-D5AzCokm.css">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="footer.css">
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="nav.css">
+<script src="js/footer.js" defer></script>
 </head>
 <body class="observatory-page">
 <div class="statusbar"><span>INFRASTRUCTURE OBSERVATORY</span><span id="clock">ABUJA · WAT</span></div>
-<nav class="nav" aria-label="Primary navigation"><a class="brand" href="./">P<span>.</span>TAIWO</a><div class="navlinks"><a href="./">Home</a><a href="work.html">Work</a><a aria-current="page" href="lab.html">Lab</a><a href="contact.html">Contact</a></div></nav>
+<nav class="nav" id="site-nav" aria-label="Primary navigation"><a class="brand" href="./" aria-label="P.TAIWO, home">P<span>.</span>TAIWO</a><div class="navlinks"><a href="./">Home</a><a href="work.html">Work</a><a href="lab.html" aria-current="true">Lab</a><a href="contact.html">Contact</a></div></nav>
 <main class="observatory-main">
   <header class="observatory-heading wrap">
     <a class="observatory-back" href="lab.html">← BACK TO LAB</a>
@@ -69,4 +75,17 @@
   </section>
   <footer class="observatory-foot wrap"><span>EXPLORE THE SYSTEM LAYERS</span><a href="lab.html">RETURN TO LAB ↗</a></footer>
 </main>
+  <div class="ascii-footer" hidden></div> <!-- keeps the older script from adding its cream footer -->
+  <footer class="site-footer" data-footer>
+    <div class="footer-hand" data-footer-hand aria-hidden="true"><canvas></canvas></div>
+    <div class="footer-hand" data-footer-hand aria-hidden="true"><canvas></canvas></div>
+    <section class="footer-top" aria-label="Links and location">
+      <nav aria-label="Footer navigation">
+        <a href="work.html">Work</a><a href="project.html">AWS Case Study</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a>
+      </nav>
+      <a class="footer-linkedin" href="https://www.linkedin.com/in/taiwo-philips-3166b140a" target="_blank" rel="noopener noreferrer"><b aria-hidden="true">in</b> Connect on LinkedIn <span aria-hidden="true">↗</span></a>
+      <p class="footer-text">Cloud infrastructure and workflow automation for business systems. Abuja, Nigeria.</p>
+    </section>
+    <h2 aria-label="I automate what costs you time"><span class="footer-line" aria-hidden="true">I AUTOMATE</span><span class="footer-line" aria-hidden="true">WHAT COSTS YOU TIME</span></h2>
+  </footer>
 </body></html>

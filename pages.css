@@ -1,0 +1,51 @@
+/* Work, AWS case study, Lab, Contact and the lab tools' frames: the home page's Obsidian and Forest colours.
+   Loaded after the older stylesheets and themes.css. The repeated :root outranks their theme rules. */
+:root:root:root:root {
+  color-scheme: dark;
+  --bg: rgb(var(--base)); --bg-raised: rgb(var(--lift)); --panel: rgb(var(--lift));
+  --ink: #f0eee7; --mute: var(--soft); --faint: var(--dim); --line: rgb(240 236 229 / .15);
+  --red: #d3bd8a; --cyan: #c9b47d; /* the old red and blue accents become the home page's gold */
+  --serif: "Instrument Serif", Georgia, serif; --sans: "Space Grotesk", "Inter", Arial, sans-serif; --mono: "DM Mono", "SFMono-Regular", Consolas, monospace;
+  background: var(--bg); color: var(--ink);
+}
+:root:root:root:root[data-theme="forest"] { --line: rgb(214 236 214 / .17); }
+:root:root:root body { background: var(--bg); color: var(--ink); }
+
+/* The strip across the top */
+:root:root:root .statusbar { border-bottom-color: var(--line); background: rgb(var(--base) / .96); -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--dim); }
+:root:root:root .statusbar .dot { background: #d3bd8a; box-shadow: 0 0 10px rgb(211 189 138 / .6); }
+
+/* Page backgrounds and panels */
+:root:root:root :is(.lab-page, .automation-page), :root:root:root.observatory-page, :root:root:root .observatory-page { background: radial-gradient(ellipse at 77% 22%, rgb(211 189 138 / .045), transparent 36%), var(--bg); }
+.page .eyebrow { color: var(--dim); }
+:is(.work-card, .contact-card) { border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(155deg, rgb(var(--glass-a) / .5), rgb(var(--glass-b) / .8) 46%, rgb(var(--glass-c) / .9)); box-shadow: inset 0 1px rgb(255 255 255 / .06); }
+:is(.work-card, .contact-card) p { color: var(--soft); }
+:is(.work-card, .contact-card) .eyebrow, :is(.work-card, .contact-card) .note { color: var(--dim); }
+.work-card .tags { color: #d3bd8a; }
+.stack-list li { border-left-color: #d3bd8a; background: rgb(240 236 229 / .04); color: var(--soft); }
+.page .button { display: inline-flex; align-items: center; min-height: 48px; margin-top: 10px; padding: 0 22px; border: 1px solid #e9dcc4; border-radius: 999px; background: #e9dcc4; color: #14120e; font: 500 15px var(--sans); text-decoration: none; transition: background-color .2s; }
+.page .button:hover { background: #fff6e4; }
+:root:root:root .lab-preview { background: radial-gradient(ellipse at 49% 46%, rgb(211 189 138 / .09), transparent 53%), linear-gradient(145deg, rgb(var(--lift)), rgb(var(--base)) 70%, rgb(var(--lift))); }
+
+/* The panel that wipes across between pages was bright red */
+:root:root:root .page-cover div { background: rgb(var(--base)); }
+
+/* Small labels that were too faint to read on the dark background */
+:root:root:root :is(.lab-intro .eyebrow span, .lab-footer-line span, .lab-note:not(.lab-note-orb) .lab-note-index span, .automation-page .eyebrow span, .automation-footer-line span, .automation-disclaimer span) { color: var(--dim); }
+
+/* The AI Status Orb card keeps its own original values: the themes must not restyle it. */
+.lab-note-orb { color-scheme: normal; --bg: #f0ece4; --bg-raised: #e9e3d9; --panel: #f7f3ec; --line: rgba(23, 24, 25, .15); --ink: #171819; --mute: #545c60; --faint: #686d6f; --red: #dc1723; --cyan: #008ca8; --sans: "Inter", system-ui, sans-serif; --mono: "DM Mono", "Geist Mono", monospace; color: var(--ink); font-family: var(--sans); }
+[data-theme="forest"] .lab-note-orb { --bg: #0F2216; --bg-raised: #14261B; --panel: #1A3123; --line: rgba(232, 220, 196, .16); --ink: #F0E6D6; --mute: #B8AE94; --faint: #9A8F78; }
+
+/* The home page's footer. The older script adds its own cream footer to any page without one,
+   so a hidden placeholder stays in the markup to stop it. */
+.ascii-footer[hidden] { display: none !important; }
+.site-footer { align-items: stretch; color: var(--ink); font: 400 16px/1.55 var(--sans); letter-spacing: normal; }
+.site-footer .footer-hand { display: block; }
+.site-footer nav a, .site-footer .footer-linkedin { color: var(--ink); }
+.site-footer .footer-linkedin { display: inline-flex; padding: 0 10px; border: 0; }
+.site-footer :is(nav a, .footer-linkedin):hover { color: #f0803c; }
+.site-footer .footer-linkedin:hover { gap: 9px; }
+.site-footer .footer-linkedin span { display: inline; width: auto; height: auto; border: 0; font: inherit; }
+.site-footer .footer-text { padding: 0; overflow: visible; }
+@media (max-width: 620px) { .site-footer { flex-direction: column; } }

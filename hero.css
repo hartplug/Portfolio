@@ -7,8 +7,6 @@
   position: relative; background: var(--obsidian); color: var(--ivory);
 }
 .site-header-over { position: absolute; z-index: 5; inset: 0 0 auto; border-bottom-color: rgb(240 236 229 / .12); }
-.site-header-over nav { gap: clamp(0px, 1.2vw, 18px); }
-.site-header-over nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 10px; font-size: 13px; letter-spacing: .02em; color: #c9c5bb; }
 .site-status { margin: 0; color: var(--dim); font: 12px var(--mono); }
 .site-status span { margin-left: 10px; color: var(--ink); }
 

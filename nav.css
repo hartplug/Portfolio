@@ -1,0 +1,38 @@
+/* The one navigation bar, used on every page: small, top right, always in view.
+   #site-nav outranks the older pages' own bar styles, so it looks the same everywhere. */
+#site-nav { position: fixed; z-index: 1000; top: calc(18px + env(safe-area-inset-top)); left: auto; right: max(32px, calc(50% - 640px)); transform: none; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 12px; width: max-content; max-width: calc(100% - 20px); height: 38px; min-height: 0; padding: 0 5px 0 14px; border: 1px solid rgb(240 236 229 / .13); border-radius: 11px; background: rgb(15 15 20 / .9); box-shadow: 0 6px 18px rgb(0 0 0 / .22); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.statusbar ~ #site-nav { top: calc(42px + env(safe-area-inset-top)); }
+[data-theme="forest"] #site-nav { background: rgb(18 42 28 / .92); }
+#site-nav::before { content: none; }
+#site-nav :is(.brand, .navlinks a) { position: relative; display: inline-flex; align-items: center; height: 36px; min-height: 0; margin: 0; border: 0; font: 500 11px/1 "Space Grotesk", Arial, sans-serif; letter-spacing: .05em; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
+#site-nav :is(.brand, .navlinks a)::after { position: absolute; inset: -4px 0; width: auto; height: auto; background: none; content: ""; } /* a full-size tap area */
+#site-nav .brand { color: #f0ece5; }
+#site-nav .brand span { margin: 0; color: inherit; font: inherit; transform: none; }
+#site-nav .navlinks { display: flex; align-items: center; gap: 0; }
+#site-nav .navlinks a { padding: 0 9px; color: #aaa69d; font-weight: 400; isolation: isolate; transition: color .2s; }
+#site-nav .navlinks a::before { position: absolute; z-index: -1; inset: 6px 0; border-radius: 6px; content: ""; }
+#site-nav .navlinks a:hover { color: #f0ece5; }
+#site-nav .navlinks a[aria-current] { color: #f1e4ca; }
+#site-nav .navlinks a[aria-current]::before { background: rgb(233 220 196 / .13); }
+#site-nav .theme-toggle { position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; height: 28px; min-height: 0; margin: 0; padding: 0 9px; border: 0; border-radius: 7px; background: none; color: #aaa69d; font: 400 9px/1 "Space Grotesk", Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+#site-nav .theme-toggle::after { position: absolute; inset: -8px 0; content: ""; }
+#site-nav .theme-toggle:hover { background: rgb(240 236 229 / .07); color: #f0ece5; }
+#site-nav .theme-swatches { display: flex; gap: 4px; }
+#site-nav .theme-swatches i { width: 8px; height: 8px; border-radius: 50%; background: #08080c; box-shadow: 0 0 0 1px rgb(240 236 229 / .35); }
+#site-nav .theme-swatches i + i { background: #3f8f63; }
+html:not([data-theme="forest"]) #site-nav .theme-swatches i:first-child, html[data-theme="forest"] #site-nav .theme-swatches i:last-child { box-shadow: 0 0 0 1.5px #f0ece5; }
+#site-nav .theme-toggle-label { display: inline; min-width: 7ch; text-align: left; }
+#site-nav :focus-visible { outline: 2px solid #e59a69; outline-offset: 1px; }
+#connection-portal { scroll-margin-top: 84px; }
+@media (max-width: 1100px) { #site-nav { right: 20px; } }
+@media (max-width: 699px) {
+  #site-nav { top: calc(12px + env(safe-area-inset-top)); right: 12px; gap: 4px; padding: 0 3px 0 11px; }
+  .statusbar ~ #site-nav { top: calc(40px + env(safe-area-inset-top)); }
+  #site-nav .navlinks a { padding: 0 8px; letter-spacing: .03em; }
+  #site-nav .theme-toggle-label { position: absolute; width: 1px; height: 1px; min-width: 0; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 374px) {
+  #site-nav { padding-left: 9px; }
+  #site-nav :is(.brand, .navlinks a) { letter-spacing: 0; }
+  #site-nav .navlinks a { padding: 0 6px; }
+}
