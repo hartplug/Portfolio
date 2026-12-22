@@ -1,0 +1,108 @@
+/* Services, Selected work, About (home) and the AWS case study. Drawings are inline SVG; js/sections.js reveals them and pauses them off screen. */
+.pf-section { position: relative; padding-block: clamp(84px, 10vw, 140px) 0; }
+#about { padding-bottom: clamp(84px, 10vw, 140px); }
+.pf-section, .pf-case { --gold: #d3bd8a; --glow: 211 189 138; }
+[data-theme="forest"] :is(.pf-section, .pf-case) { --gold: #b9d49a; --glow: 165 214 132; }
+.pf-section :is(ul, ol), .pf-case .pf-parts { margin: 0; padding: 0; list-style: none; }
+.pf-head > p { margin: 0 0 14px; color: var(--soft); font: 400 15px var(--sans); }
+.pf-head h2 { max-width: 16ch; margin: 0; font: italic 400 clamp(46px, 6vw, 88px)/.98 var(--serif); letter-spacing: -.015em; text-wrap: balance; }
+.pf-kind { margin: 0 0 12px; color: var(--gold); font: 500 14px var(--sans); }
+.pf-link { display: inline-flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); font: 500 16px var(--sans); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 6px; }
+.pf-link span { transition: translate .25s; } .pf-link:hover span { translate: 5px 0; }
+
+.pf-services { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: clamp(34px, 4vw, 56px) !important; }
+.pf-service, .pf-feature, .pf-pair article { position: relative; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(155deg, rgb(var(--glass-a) / .55), rgb(var(--glass-b) / .85) 46%, rgb(var(--glass-c) / .95)); box-shadow: inset 0 1px rgb(255 255 255 / .06); transition: border-color .3s, box-shadow .3s; }
+.pf-service { display: grid; grid-template-columns: minmax(0, 1fr) 200px; grid-template-rows: auto auto 1fr; column-gap: 20px; padding: 30px; }
+.pf-service .pf-art { grid-area: 1 / 2 / 3 / 3; width: 100%; align-self: start; }
+.pf-service h3, .pf-feature h3, .pf-pair h3 { margin: 0; font: 600 clamp(21px, 1.9vw, 27px)/1.2 var(--sans); letter-spacing: -.015em; text-wrap: balance; }
+.pf-service p { margin: 12px 0 0; color: var(--soft); font-size: 17px; line-height: 1.5; }
+.pf-service ul { grid-column: 1 / -1; align-self: end; display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.pf-service ul li { display: inline-flex; gap: 9px; align-items: center; font-size: 15px; }
+.pf-service ul li::before { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); content: ""; }
+@media (hover: hover) { :is(.pf-service, .pf-feature, .pf-pair article):hover { border-color: rgb(var(--glow) / .5); box-shadow: inset 0 1px rgb(255 255 255 / .1), 0 18px 60px rgb(var(--glow) / .09); } }
+
+/* drawings */
+.pf-art, .pf-arch svg { display: block; overflow: visible; }
+.pf-wire, .pf-flow, .pf-mark, .pf-ring, .pf-solid { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pf-wire { stroke: rgb(var(--glow) / .3); }
+.pf-flow { stroke: var(--gold); stroke-width: 2.2; stroke-dasharray: 9 91; stroke-dashoffset: 9; opacity: 0; }
+.pf-solid { fill: rgb(var(--glass-b)); stroke: rgb(var(--glow) / .75); }
+.pf-mark { stroke: var(--gold); stroke-width: 2.4; }
+.pf-ring { stroke: rgb(var(--glow) / .6); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.pf-node rect { fill: rgb(var(--glass-b)); stroke: rgb(var(--glow) / .5); }
+.pf-node text { fill: var(--ink); font: 600 18px var(--sans); text-anchor: middle; }
+.pf-node .pf-sub { fill: var(--soft); font-weight: 400; font-size: 15px; }
+.pf-zone { fill: rgb(var(--glow) / .045); stroke: rgb(var(--glow) / .38); stroke-dasharray: 5 6; }
+.pf-zone-name { fill: var(--gold); font: 500 15px var(--sans); }
+.pf-arch svg { width: 100%; height: auto; }
+.pf-arch .pf-arch-tall { display: none; }
+
+.pf-feature { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr); gap: clamp(26px, 4vw, 60px); align-items: center; margin-top: clamp(34px, 4vw, 56px); padding: clamp(24px, 3.4vw, 48px); }
+.pf-feature h3 { font-size: clamp(27px, 2.7vw, 38px); line-height: 1.1; }
+.pf-feature div > p:not(.pf-kind), .pf-pair article > p:not(.pf-kind) { margin: 14px 0 16px; color: var(--soft); font-size: 17px; line-height: 1.55; }
+.pf-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.pf-pair article { padding: 30px; }
+
+.pf-about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 110px); align-items: start; }
+.pf-say { max-width: 44ch; margin: 24px 0 0; color: var(--ink); font-size: clamp(18px, 1.45vw, 21px); line-height: 1.55; }
+.pf-say + .pf-say { margin-top: 14px; color: var(--soft); }
+.pf-about .pf-kind { margin: 34px 0 14px; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 9px; }
+.pf-chips li { padding: 8px 15px; border: 1px solid var(--line); border-radius: 99px; color: var(--soft); font-size: 15px; }
+.pf-course { margin-bottom: 14px; padding: 18px 20px; border: 1px solid rgb(var(--glow) / .38); border-radius: 16px; background: rgb(var(--glow) / .05); }
+.pf-course p { margin: 0; color: var(--soft); font-size: 16px; line-height: 1.5; }
+.pf-course p:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-bottom: 6px; color: var(--ink); font-size: 18px; } .pf-course b { font-weight: 600; } .pf-course span { color: var(--gold); font-size: 15px; }
+.pf-skills { margin: 0; } .pf-skills div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.45; }
+.pf-skills dt { color: var(--soft); } .pf-skills dd { margin: 0; }
+.pf-time { position: relative; padding-left: 34px !important; }
+.pf-time::before, .pf-time::after { position: absolute; top: 10px; bottom: 10px; left: 6px; width: 2px; border-radius: 2px; background: var(--line); content: ""; }
+.pf-time::after { background: linear-gradient(var(--gold), rgb(var(--glow) / .5)); box-shadow: 0 0 14px rgb(var(--glow) / .5); transform: scaleY(var(--far, 1)); transform-origin: 50% 0; }
+.pf-time li { position: relative; padding-bottom: 44px; } .pf-time li:last-child { padding-bottom: 0; }
+.pf-time li::before { position: absolute; z-index: 1; top: 5px; left: -34px; width: 14px; height: 14px; border: 2px solid var(--gold); border-radius: 50%; background: var(--bg); content: ""; }
+.pf-time h3 { margin: 0; font: 600 clamp(20px, 1.7vw, 24px)/1.25 var(--sans); letter-spacing: -.01em; }
+.pf-time li > p:not(.pf-when) { max-width: 46ch; margin: 8px 0 0; color: var(--soft); font-size: 17px; line-height: 1.55; }
+.pf-when { margin: 0 0 6px; color: var(--gold); font: 500 15px var(--sans); }
+
+/* client quote: the first sentence lights up word by word with scrolling */
+.pf-quote { margin-block: 0; }
+.pf-quote blockquote { margin: 0; }
+.pf-quote .pf-lead { max-width: 24ch; margin: 0; font: italic 400 clamp(34px, 4.7vw, 70px)/1.08 var(--serif); letter-spacing: -.012em; text-indent: -.36em; text-wrap: pretty; }
+.pf-quote .pf-lead span { opacity: .3; transition: opacity .45s; } .pf-quote .pf-lead span.is-lit { opacity: 1; }
+.pf-quote blockquote p:not(.pf-lead) { max-width: 58ch; margin: 30px 0 0; color: var(--soft); font-size: clamp(17px, 1.35vw, 20px); line-height: 1.6; }
+.pf-quote figcaption { display: flex; gap: 14px; align-items: center; margin-top: 28px; color: var(--gold); font: 500 18px var(--sans); }
+.pf-quote figcaption::before { width: 38px; height: 2px; border-radius: 2px; background: var(--gold); content: ""; }
+
+/* case study */
+.pf-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 40px 0 0; padding: 24px 0; border-block: 1px solid var(--line); font-family: var(--sans); }
+.pf-facts dt { color: var(--gold); font-size: 15px; } .pf-facts dd { margin: 6px 0 0; font-size: 17px; line-height: 1.45; }
+.page.pf-case h1 { text-wrap: balance; }
+.pf-case .pf-block { margin: 0; padding: clamp(40px, 5vw, 64px) 0 0; border: 0; }
+.pf-case .pf-block h2 { margin: 0 0 16px; }
+.pf-case .pf-block > p { max-width: 62ch; margin: 0; color: var(--soft); font: 400 18px/1.6 var(--sans); }
+.pf-case .pf-arch { padding: clamp(16px, 3vw, 40px); border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(155deg, rgb(var(--glass-a) / .4), rgb(var(--glass-c) / .9)); }
+.pf-case .pf-block > .pf-caption { margin-top: 14px; font-size: 15px; }
+.pf-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; font-family: var(--sans); }
+.pf-parts li { padding: 18px 0; border-top: 1px solid var(--line); } .pf-parts b { display: block; font-size: 18px; font-weight: 600; } .pf-parts span { color: var(--soft); font-size: 17px; line-height: 1.5; }
+.pf-case .button { margin-top: 48px; }
+
+@media (max-width: 1100px) {
+  .pf-service { grid-template-columns: minmax(0, 1fr); } .pf-service .pf-art { grid-area: auto; width: 170px; margin-bottom: 20px; }
+  .pf-feature, .pf-about { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .pf-services, .pf-pair, .pf-parts { grid-template-columns: minmax(0, 1fr); } .pf-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .pf-service, .pf-pair article, .pf-feature { padding: 24px 20px; }
+  .pf-arch .pf-arch-wide { display: none; } .pf-arch .pf-arch-tall { display: block; max-width: 380px; margin-inline: auto; }
+  .pf-arch .pf-node text { font-size: 18px; } .pf-arch .pf-node .pf-sub { font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pf-js .pf-rise { opacity: 0; translate: 0 34px; transition: opacity .8s ease, translate .9s cubic-bezier(.2, .8, .3, 1), border-color .3s, box-shadow .3s; }
+  .pf-js .pf-rise.is-in { opacity: 1; translate: 0 0; }
+  .pf-js .pf-service:nth-child(even), .pf-js .pf-pair article:nth-child(even) { transition-delay: .1s, .1s, 0s, 0s; }
+  .pf-live .pf-flow { animation: pf-flow 3.2s calc(var(--k) * .45s) cubic-bezier(.5, .1, .5, .9) infinite; }
+  .pf-live .pf-ring { animation: pf-ring 4s calc(var(--k, 0) * 2s) ease-out infinite; }
+  .pf-live path.pf-solid[style] { animation: pf-float 4s calc(var(--k) * .35s) ease-in-out infinite; }
+}
+@keyframes pf-flow { 0% { stroke-dashoffset: 9; opacity: 0; } 12% { opacity: 1; } 60% { opacity: 1; } 72%, 100% { stroke-dashoffset: -91; opacity: 0; } }
+@keyframes pf-ring { 0% { scale: .72; opacity: 0; } 25% { opacity: .8; } 100% { scale: 1.12; opacity: 0; } }
+@keyframes pf-float { 50% { translate: 0 -5px; } }
