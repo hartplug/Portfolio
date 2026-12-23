@@ -132,3 +132,65 @@
 .pf-resume .button:hover svg { transform: translateY(2px); }
 .pf-resume span { color: var(--soft); font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .pf-resume svg { transition: none; } .pf-resume .button:hover svg { transform: none; } }
+
+/* service symbols (About). Complete when still; they only move on screen, and not for visitors who ask for less motion. */
+.sv { background: radial-gradient(closest-side, rgb(var(--glow) / .2), transparent); }
+.sv :is(path, rect, circle) { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sv .sv-body { fill: rgb(var(--glass-b)); stroke: rgb(var(--glow) / .6); }
+.sv .sv-thin { stroke: rgb(var(--glow) / .16); stroke-width: 1; }
+.sv .sv-line { stroke: rgb(var(--glow) / .75); }
+.sv .sv-dash { stroke: rgb(var(--glow) / .45); stroke-dasharray: 3 7; }
+.sv .sv-gear { stroke: rgb(var(--glow) / .3); stroke-width: 3; stroke-dasharray: 2 4.28; }
+.sv .pf-mark { stroke: var(--gold); stroke-width: 2.4; }
+.sv :is(.sv-led, .sv-dot) { fill: var(--gold); stroke: rgb(var(--glow) / .25); stroke-width: 4; }
+.sv .sv-lit { stroke: var(--gold); stroke-width: 2; opacity: .35; }
+.sv .sv-halo { stroke: rgb(var(--glow) / .22); stroke-width: 9; }
+.sv .sv-run { stroke: var(--gold); stroke-width: 2.4; stroke-dasharray: 14 200; stroke-dashoffset: 14; opacity: 0; }
+.sv .sv-wide { stroke: rgb(var(--glow) / .25); stroke-width: 8; }
+.sv .sv-drop { stroke: var(--gold); stroke-width: 2.4; stroke-dasharray: 3 5; opacity: .5; }
+.sv .sv-beam { fill: rgb(var(--glow) / .16); }
+.sv .sv-edge { stroke: var(--gold); stroke-width: 2; }
+.sv .sv-shot { stroke: rgb(var(--glow) / .8); stroke-dasharray: 16 200; stroke-dashoffset: 16; opacity: 0; }
+.sv .sv-hit { stroke: var(--gold); stroke-width: 3; opacity: 0; }
+.sv .sv-bar { stroke: var(--gold); stroke-width: 4; transform-box: fill-box; transform-origin: 50% 100%; }
+.sv .sv-ping { stroke: var(--gold); opacity: 0; }
+.sv .sv-type { stroke: rgb(var(--glow) / .7); stroke-width: 3; stroke-dasharray: 100 200; }
+.sv .sv-tile { fill: rgb(var(--glow) / .28); }
+.sv .sv-press { fill: var(--gold); }
+.sv .sv-cursor { fill: var(--ink); stroke: rgb(var(--glass-b)); }
+.sv :is(.sv-spin, .sv-beat, .sv-ping) { transform-box: fill-box; transform-origin: center; }
+@media (hover: hover) { .pf-service:hover .sv { background: radial-gradient(closest-side, rgb(var(--glow) / .3), transparent); } }
+@media (prefers-reduced-motion: no-preference) {
+  .pf-live .sv-lit { animation: sv-lit 4.8s calc(var(--k) * .6s) ease-in-out infinite both; }
+  .pf-live .sv-led { animation: sv-led 1.8s calc(var(--k) * .4s) ease-in-out infinite; }
+  .pf-live .sv-drop { animation: sv-drop .8s linear infinite, sv-lit 4.8s calc(var(--k) * .6s) ease-in-out infinite both; }
+  .pf-live .sv-run { animation: sv-run 3s calc(var(--k) * 1s) cubic-bezier(.4, .1, .6, .9) infinite; }
+  .pf-live .sv-doc { animation: sv-doc 4.5s calc(var(--k) * 1.5s) ease-in-out infinite both; }
+  .pf-live .sv-spin { animation: sv-spin 18s linear infinite; }
+  .pf-live .sv-beat { animation: sv-beat 2.4s ease-in-out infinite; }
+  .pf-live .sv-scan { animation: sv-scan 3.6s ease-in-out infinite; }
+  .pf-live .sv-shot { animation: sv-shot 4.8s calc(var(--k) * 1.6s) linear infinite; }
+  .pf-live .sv-hit { animation: sv-hit 4.8s calc(var(--k) * 1.6s) ease-out infinite; }
+  .pf-live .sv-bar { animation: sv-bar 1.6s calc(var(--k) * .25s) ease-in-out infinite alternate; }
+  .pf-live .sv-ping { animation: sv-ping 3s calc(var(--k, 0) * 1.5s) ease-out infinite; }
+  .pf-live .sv-type { animation: sv-type 6s calc(var(--k) * .4s) ease-out infinite both; }
+  .pf-live .sv-page { animation: sv-page 6s ease-in-out infinite; }
+  .pf-live .sv-cursor { animation: sv-cursor 6s ease-in-out infinite; }
+  .pf-live .sv-tap { animation: sv-tap 6s ease-out infinite; }
+}
+@keyframes sv-lit { 0%, 45%, 100% { opacity: .15; } 15% { opacity: 1; } }
+@keyframes sv-led { 50% { opacity: .25; } }
+@keyframes sv-drop { to { stroke-dashoffset: -8; } }
+@keyframes sv-run { 0% { stroke-dashoffset: 14; opacity: 0; } 10%, 60% { opacity: 1; } 75%, 100% { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes sv-doc { 0% { translate: 0 0; opacity: 0; } 12%, 25% { translate: 0 0; opacity: 1; } 45% { translate: 40px 0; opacity: 1; } 62% { translate: 72px var(--dy); opacity: 1; } 68%, 100% { translate: 76px var(--dy); opacity: 0; } }
+@keyframes sv-spin { to { rotate: 360deg; } }
+@keyframes sv-beat { 50% { scale: 1.1; opacity: .7; } }
+@keyframes sv-scan { 0% { translate: 0 -24px; } 100% { translate: 0 96px; } }
+@keyframes sv-shot { 0% { stroke-dashoffset: 16; opacity: 0; } 5% { opacity: 1; } 20% { stroke-dashoffset: -84; opacity: 1; } 23%, 100% { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes sv-hit { 0%, 18% { opacity: 0; } 22% { opacity: 1; } 42%, 100% { opacity: 0; } }
+@keyframes sv-bar { from { scale: 1 .45; } }
+@keyframes sv-ping { 0% { scale: .9; opacity: .8; } 80%, 100% { scale: 1.9; opacity: 0; } }
+@keyframes sv-type { 0% { stroke-dashoffset: 101; opacity: 0; } 2% { opacity: 1; } 18%, 88% { stroke-dashoffset: 0; opacity: 1; } 96%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes sv-page { 0%, 30% { translate: 0 6px; opacity: .15; } 42%, 92% { translate: 0 0; opacity: 1; } 100% { translate: 0 6px; opacity: .15; } }
+@keyframes sv-cursor { 0%, 35% { translate: -64px -38px; } 58%, 82% { translate: 0 0; } 100% { translate: -64px -38px; } }
+@keyframes sv-tap { 0%, 60% { scale: .4; opacity: 0; } 64% { opacity: .9; } 80%, 100% { scale: 1.8; opacity: 0; } }
