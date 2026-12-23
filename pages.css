@@ -33,6 +33,14 @@
 /* Small labels that were too faint to read on the dark background */
 :root:root:root :is(.lab-intro .eyebrow span, .lab-footer-line span, .lab-note:not(.lab-note-orb) .lab-note-index span, .automation-page .eyebrow span, .automation-footer-line span, .automation-disclaimer span) { color: var(--dim); }
 
+/* Lab, Observatory and Automation Studio: labels and links were 6 to 9px. The AI Status Orb card is left out on purpose. */
+:root:root:root :is(.lab-intro .eyebrow, .lab-feature-copy .eyebrow, .automation-intro .eyebrow, .observatory-heading-title .eyebrow, .lab-note:not(.lab-note-orb) .lab-note-index, .preview-caption, .preview-bottom, .serverless-sketch), :root:root:root :is(.lab-intro .eyebrow, .lab-feature-copy .eyebrow, .automation-intro .eyebrow, .lab-note:not(.lab-note-orb) .lab-note-index, .preview-caption, .preview-bottom, .serverless-sketch) :is(span, i) { font-size: 12px; line-height: 1.5; letter-spacing: .05em; }
+:root:root:root :is(.lab-note:not(.lab-note-orb) .lab-note-main > p, .lab-feature-copy > p:not(.eyebrow), .observatory-lead) { font-size: 15px; line-height: 1.6; }
+:root:root:root :is(.lab-footer-line, .observatory-foot) :is(span, a) { font-size: 13px; line-height: 1.5; letter-spacing: .04em; }
+:root:root:root :is(.lab-footer-line a, .observatory-foot a, .observatory-back) { display: inline-flex; align-items: center; min-height: 44px; }
+:root:root:root .observatory-back { font-size: 13px; letter-spacing: .04em; }
+@media (max-width: 620px) { .lab-preview :is(.preview-caption, .preview-bottom) span + span { display: none; } }
+
 /* The AI Status Orb card keeps its own original values: the themes must not restyle it. */
 .lab-note-orb { color-scheme: normal; --bg: #f0ece4; --bg-raised: #e9e3d9; --panel: #f7f3ec; --line: rgba(23, 24, 25, .15); --ink: #171819; --mute: #545c60; --faint: #686d6f; --red: #dc1723; --cyan: #008ca8; --sans: "Inter", system-ui, sans-serif; --mono: "DM Mono", "Geist Mono", monospace; color: var(--ink); font-family: var(--sans); }
 [data-theme="forest"] .lab-note-orb { --bg: #0F2216; --bg-raised: #14261B; --panel: #1A3123; --line: rgba(232, 220, 196, .16); --ink: #F0E6D6; --mute: #B8AE94; --faint: #9A8F78; }

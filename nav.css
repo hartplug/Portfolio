@@ -1,8 +1,8 @@
 /* The one navigation bar, used on every page: small, top right, always in view.
    #site-nav outranks the older pages' own bar styles, so it looks the same everywhere. */
-#site-nav { position: fixed; z-index: 1000; top: calc(18px + env(safe-area-inset-top)); left: auto; right: max(32px, calc(50% - 640px)); transform: none; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 12px; width: max-content; max-width: calc(100% - 20px); height: 38px; min-height: 0; padding: 0 5px 0 14px; border: 1px solid rgb(240 236 229 / .13); border-radius: 11px; background: rgb(15 15 20 / .9); box-shadow: 0 6px 18px rgb(0 0 0 / .22); -webkit-backdrop-filter: none; backdrop-filter: none; }
+#site-nav { position: fixed; z-index: 1000; top: calc(18px + env(safe-area-inset-top)); left: auto; right: max(32px, calc(50% - 640px)); transform: none; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 12px; width: max-content; max-width: calc(100% - 20px); height: 38px; min-height: 0; padding: 0 5px 0 14px; border: 1px solid rgb(240 236 229 / .13); border-radius: 11px; background: rgb(15 15 20); box-shadow: 0 6px 18px rgb(0 0 0 / .22); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .statusbar ~ #site-nav { top: calc(42px + env(safe-area-inset-top)); }
-[data-theme="forest"] #site-nav { background: rgb(18 42 28 / .92); }
+[data-theme="forest"] #site-nav { background: rgb(18 42 28); }
 #site-nav::before { content: none; }
 #site-nav :is(.brand, .navlinks a) { position: relative; display: inline-flex; align-items: center; height: 36px; min-height: 0; margin: 0; border: 0; font: 500 11px/1 "Space Grotesk", Arial, sans-serif; letter-spacing: .05em; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
 #site-nav :is(.brand, .navlinks a)::after { position: absolute; inset: -4px 0; width: auto; height: auto; background: none; content: ""; } /* a full-size tap area */
@@ -25,7 +25,14 @@ html:not([data-theme="forest"]) #site-nav .theme-swatches i:first-child, html[da
 #site-nav :focus-visible { outline: 2px solid #e59a69; outline-offset: 1px; }
 #connection-portal { scroll-margin-top: 84px; }
 @media (max-width: 1100px) { #site-nav { right: 20px; } }
+/* Phones: the page fades out before it reaches the bar, so no cut-off words show around it. */
 @media (max-width: 699px) {
+  html::before { position: fixed; z-index: 90; inset: 0 0 auto; height: calc(84px + env(safe-area-inset-top)); background: linear-gradient(rgb(var(--base)) 62%, transparent); content: ""; pointer-events: none; }
+  html:has(> body > .statusbar)::before { height: calc(108px + env(safe-area-inset-top)); background: linear-gradient(rgb(var(--base)) 72%, transparent); }
+  html:root body > .statusbar { z-index: 95 !important; box-sizing: border-box; } /* the strip with the clock stays above the fade */
+  html:root body.observatory-page > .statusbar { position: relative; }
+  html:root body > .statusbar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html:root body > .statusbar #clock { flex: none; }
   #site-nav { top: calc(12px + env(safe-area-inset-top)); right: 12px; gap: 4px; padding: 0 3px 0 11px; }
   .statusbar ~ #site-nav { top: calc(40px + env(safe-area-inset-top)); }
   #site-nav .navlinks a { padding: 0 8px; letter-spacing: .03em; }
@@ -33,6 +40,7 @@ html:not([data-theme="forest"]) #site-nav .theme-swatches i:first-child, html[da
 }
 @media (max-width: 420px) { #site-nav { gap: 2px; } #site-nav .navlinks a { padding: 0 6px; } #site-nav .theme-toggle { padding: 0 7px; } } /* five links */
 @media (max-width: 374px) {
+  .hero-actions .hero-button { padding: 0 8px; font-size: 13px; white-space: nowrap; }
   #site-nav { padding-left: 9px; }
   #site-nav :is(.brand, .navlinks a) { letter-spacing: 0; }
   #site-nav .navlinks a { padding: 0 4.5px; }
