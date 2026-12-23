@@ -28,11 +28,17 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=66"), import("./brand.js")]);
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=78"), import("./brand.js")]);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   let dpr = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
-  engine("ready"); await wait(pace);
+  engine("ready");
+  // The monitor takes the shape of the visitor's window, so the zoomed-in screen matches the real page exactly.
+  const aspect = lite ? 1.6 : Math.min(1.95, Math.max(1.35, innerWidth / innerHeight)), screenW = SCREEN.h * aspect;
+  let office = null, percent = 0;
+  const making = brand.loadStudio().then(async (art) => ({ art, world: await buildOffice({ screenW, lite, art, progress: (p) => { percent = p; office?.(p + "%"); } }) })); // starts now, alongside the lettering
+  making.catch(() => {}); // dealt with where it is awaited
+  await wait(pace);
 
   const type = line("Lettering");
   const sheet = $("fonts"), styled = sheet.dataset.ready ? null : new Promise((r) => sheet.addEventListener("load", r, { once: true }));
@@ -41,11 +47,9 @@ async function run() {
   await Promise.race([fonts.then(() => { late = false; }), wait(1500)]);
   type("ready"); await wait(pace);
 
-  const office = line("Office"); await wait(30);
-  // The monitor takes the shape of the visitor's window, so the zoomed-in screen matches the real page exactly.
-  const aspect = lite ? 1.6 : Math.min(1.95, Math.max(1.35, innerWidth / innerHeight)), screenW = SCREEN.h * aspect;
-  const art = await brand.loadStudio(), world = await buildOffice({ screenW, lite, art }), { scene, screen } = world;
-  if (late) fonts.then(world.repaint);
+  office = line("Office"); if (percent) office(percent + "%");
+  const { art, world } = await making, { scene, screen } = world;
+  fonts.then(world.repaint); // the sign may have been painted before its lettering arrived
   world.reflections(renderer);
   office("built"); await wait(pace);
 
@@ -181,7 +185,7 @@ async function run() {
   addEventListener("pageshow", (e) => { if (!e.persisted) return; root.classList.remove("is-fading", "is-entering"); glide = 1; last = performance.now(); awake(); size(); arrive(); });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (mode !== "gone") { mode = "gone"; leave(false); } });
 
-  state("ready");
+  state("ready"); world.finish(renderer).then(() => { root.dataset.surfaces = "full"; });
   if (returning) { begin(); return; }
   await wait(pace); say(calm ? "Ready." : "Ready when you are.");
   start.hidden = false; start.onclick = begin; start.focus({ preventScroll: true });

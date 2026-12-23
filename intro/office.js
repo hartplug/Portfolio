@@ -20,10 +20,16 @@ const seeded = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e37
 
 const HERE = new URL("./room/", import.meta.url), V = "?v=66";
 const picture = (name, { colour = false, repeat = true } = {}) => new Promise((done, fail) => new THREE.TextureLoader().load(new URL(name + ".webp" + V, HERE).href, (t) => { if (colour) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; done(t); }, undefined, () => fail(new Error(name + " did not load"))));
-const bytes = async () => {
-  if (typeof DecompressionStream !== "undefined") { const r = await fetch(new URL("room.bin.gz" + V, HERE)); if (r.ok) { const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); return h[0] === 31 && h[1] === 139 ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : b; } }
-  return (await fetch(new URL("room.bin" + V, HERE))).arrayBuffer();
+const PACKED = 456352; // size of room-first.gz, for the percentage on the start screen
+const counted = async (r, progress) => { // the same as r.arrayBuffer(), but says how far it is
+  if (!progress || !r.body?.getReader) return r.arrayBuffer();
+  const bits = [], reader = r.body.getReader(); let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; bits.push(value); got += value.length; progress(Math.min(99, Math.floor(got / PACKED * 100))); }
+  return new Blob(bits).arrayBuffer();
 };
+const unzip = async (b) => { const h = new Uint8Array(b, 0, 2); return new Uint8Array(h[0] === 31 && h[1] === 139 ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : b); };
+const load = async (name, progress) => { const r = await fetch(new URL(name, HERE)); if (!r.ok) throw new Error("the room did not load"); return counted(r, progress); };
+const zips = typeof DecompressionStream !== "undefined"; // older browsers get the whole room in one plain file
 
 /* Materials: colour, roughness, metalness, surface picture and the size (in metres) one copy of it covers */
 const LOOK = {
@@ -36,22 +42,28 @@ const LOOK = {
   shade: { normal: "powder-n", size: [.2, .2], rough: .8, metal: .1, bump: .1, env: .8, color: "#c2662f" }, shadowline: { rough: 1, env: 0, color: "#050506" },
 };
 
-export async function buildOffice({ screenW, lite, art }) {
+export async function buildOffice({ screenW, lite, art, progress }) {
   const scene = new THREE.Scene(), rnd = (() => { let s = 7; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296; })(), seeded = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 | 0) >>> 0) / 4294967296, m4 = new THREE.Matrix4(), tint = new THREE.Color();
   scene.background = new THREE.Color("#08080c");
   scene.fog = new THREE.Fog("#08080c", 9, 19);
-  const small = (n) => lite && /^(wood|floor|rug|leaf|plaster)/.test(n) ? n + "-s" : n, wanted = new Map(), want = (n, o) => { const k = small(n); if (!wanted.has(k)) wanted.set(k, picture(k, o)); return wanted.get(k); };
-  const [head, bin] = await Promise.all([fetch(new URL("room.json" + V, HERE)).then((r) => r.json()), bytes(), ...Object.values(LOOK).flatMap((l) => [l.map && want(l.map, { colour: true }), l.normal && want(l.normal)]), want("rug", { colour: true, repeat: false }), ...["floor", "back", "left", "desk"].flatMap((n) => [want2("light-" + n), want2("dir-" + n)])]);
+  /* The room opens with small colour pictures and smooth surfaces, so the visitor isn't kept waiting. finish() then puts the full pictures in. */
+  const light = (n) => /^(wood|floor|rug|leaf|plaster)/.test(n) ? n + "-s" : n, final = (n) => lite ? light(n) : n, slots = [];
+  const evenly = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1), towards = {}; evenly.needsUpdate = true;
+  const smooth = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); smooth.wrapS = smooth.wrapT = THREE.RepeatWrapping; smooth.needsUpdate = true;
+  const scaled = (t, s) => { const c = t.clone(); c.repeat.set(1 / s[0], 1 / s[1]); return c; };
+  const small = (n) => /^(wood|floor|rug)$/.test(n) ? n + "-t" : light(n), wanted = new Map(), want = (n, o) => { const k = small(n); if (!wanted.has(k)) wanted.set(k, picture(k, o)); return wanted.get(k); };
+  const [head, bin] = await Promise.all([fetch(new URL("room.json" + V, HERE)).then((r) => r.json()), zips ? load("room-first.gz?v=78", progress).then(unzip) : load("room.bin" + V).then((b) => new Uint8Array(b)), ...Object.values(LOOK).map((l) => l.map && want(l.map, { colour: true })), want("rug", { colour: true, repeat: false }), ...["floor", "back", "left", "desk"].map((n) => want2("light-" + n))]);
   function want2(n) { wanted.set(n, picture(n, { repeat: false })); return wanted.get(n); }
   const pic = {}; for (const [k, p] of wanted) pic[k] = await p;
 
   /* The stored light replaces the usual guess at soft light. Live lamps only add their shine. */
   const shaded = (look, size, { plane = null, baked = true, still = 0 } = {}) => {
-    const m = new THREE.MeshStandardMaterial({ color: look.color || "#ffffff", roughness: look.rough, metalness: look.metal || 0, envMapIntensity: look.env ?? 1, side: look.two ? THREE.DoubleSide : THREE.FrontSide }), scaled = (t, s) => { const c = t.clone(); c.repeat.set(1 / s[0], 1 / s[1]); return c; };
-    if (look.map) m.map = scaled(pic[small(look.map)], size); if (look.normal) { m.normalMap = scaled(pic[small(look.normal)], look.nsize || size); m.normalScale.setScalar(look.bump ?? 1); }
+    const m = new THREE.MeshStandardMaterial({ color: look.color || "#ffffff", roughness: look.rough, metalness: look.metal || 0, envMapIntensity: look.env ?? 1, side: look.two ? THREE.DoubleSide : THREE.FrontSide });
+    if (look.map) { m.map = scaled(pic[small(look.map)], size); if (final(look.map) !== small(look.map)) slots.push({ m, key: "map", name: final(look.map), size }); }
+    if (look.normal) { m.normalMap = scaled(smooth, look.nsize || size); m.normalScale.setScalar(look.bump ?? 1); slots.push({ m, key: "normalMap", name: final(look.normal), size: look.nsize || size }); }
     m.defines = { ...m.defines, ...(plane ? { LIGHT_PICTURE: 1 } : baked ? { LIGHT_POINTS: 1 } : {}) };
     m.onBeforeCompile = (s) => {
-      if (plane) { s.uniforms.uLight = { value: pic["light-" + plane] }; s.uniforms.uDir = { value: pic["dir-" + plane] }; }
+      if (plane) { s.uniforms.uLight = { value: pic["light-" + plane] }; s.uniforms.uDir = towards[plane] ||= { value: evenly }; }
       s.uniforms.uStill = { value: still };
       s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
 #ifdef LIGHT_POINTS
@@ -105,11 +117,13 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   };
 
   /* The room's shapes */
-  const packed = new Uint8Array(bin), from = (T, at, n, k = 1) => { // undo the packing: columns of small steps back into plain numbers
+  const packed = bin, sides = [];
+  if (zips) for (const p of head.parts) for (let i = 0, n = p.count, r = p.light, g = r + n, b = g + n; i < n; i++) { packed[g + i] += packed[r + i]; packed[b + i] += packed[g + i]; } // green was stored as its step from red, blue as its step from green
+  const from = (T, at, n, k = 1, packed = bin) => { // undo the packing: columns of small steps back into plain numbers
     const out = new T(n), rows = n / k, z = T.BYTES_PER_ELEMENT; let o = at; for (let c = 0; c < k; c++, o += rows * z) { let v = 0; for (let i = 0; i < rows; i++) { let d = packed[o + i]; if (z > 1) d |= packed[o + rows + i] << 8; if (z > 2) d |= packed[o + rows * 2 + i] << 16 | packed[o + rows * 3 + i] << 24; v = v + d | 0; out[i * k + c] = v; } } return out; };
   for (const p of head.parts) {
     const g = new THREE.BufferGeometry(), c = p.count, attr = (n, T, at, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(from(T, at, c * k, k), k, norm));
-    attr("position", Uint16Array, p.pos, 4, true); attr("normal", Int8Array, p.nor, 4, true); attr("uv", Int16Array, p.uv, 2, false); attr("aLight", Uint8Array, p.light, 4, true); attr("aDir", Uint8Array, p.dir, 4, true); attr("aTint", Uint8Array, p.col, 4, true);
+    attr("position", Uint16Array, p.pos, 4, true); attr("normal", Int8Array, p.nor, 4, true); attr("uv", Int16Array, p.uv, 2, false); attr("aLight", Uint8Array, p.light, 4, true); if (zips) { g.setAttribute("aDir", new THREE.BufferAttribute(new Uint8Array(c * 4).fill(128), 4, true)); sides.push([g.attributes.aDir, c * 4]); } else attr("aDir", Uint8Array, p.dir, 4, true); attr("aTint", Uint8Array, p.col, 4, true);
     g.setIndex(new THREE.BufferAttribute(from(p.wide ? Uint32Array : Uint16Array, p.idx, p.tris), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, .5, .5), 1);
     const look = LOOK[p.mat], mesh = new THREE.Mesh(g, shaded(look, (look.size || [1, 1]).map((s) => s * 4000))); mesh.position.set(...p.lo); mesh.scale.set(...p.size); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
     scene.add(mesh);
@@ -218,5 +232,16 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   };
   const behind = new THREE.Vector3(), face = (camera) => { bulbHalo.quaternion.copy(camera.quaternion); camera.getWorldDirection(behind); bulbHalo.position.set(-.625, 1.225, -.03).addScaledVector(behind, .15); }; // the glow sits behind the shade
   const repaint = () => { paintSign(sign.image.getContext("2d"), 2048); sign.needsUpdate = true; }; // for a font that arrives late
-  return { repaint, scene, screen, monitor, rim, animate, face, reflections };
+  const finish = async (renderer) => {
+    const put = (key) => Promise.all([...new Set(slots.filter((s) => s.key === key).map((s) => s.name))].map((name) => surface(renderer, name, slots.filter((s) => s.name === name))));
+    const sided = Promise.all([zips && load("room-rest.gz?v=78").then(unzip).then((b) => { let at = 0; for (const [a, n] of sides) { a.array.set(from(Uint8Array, at, n, 4, b)); a.needsUpdate = true; at += n; } }), ...["floor", "back", "left", "desk"].map(async (n) => { const t = await picture("dir-" + n, { repeat: false }); (towards[n] ||= {}).value = t; })]).catch(() => {}); // which way the light comes from: only shows once the surfaces have their grain
+    await put("map"); await sided; await put("normalMap");
+  };
+  const surface = async (renderer, name, mine) => {
+    try {
+      const t = await picture(name, { colour: mine[0].key === "map", repeat: name !== "rug" }); await t.image.decode?.();
+      for (const s of mine) { const next = scaled(t, s.size), old = s.m[s.key]; renderer.initTexture(next); s.m[s.key] = next; old.dispose(); }
+    } catch { /* that surface simply stays as it is */ }
+  };
+  return { repaint, finish, scene, screen, monitor, rim, animate, face, reflections };
 }
