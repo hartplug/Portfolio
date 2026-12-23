@@ -1,20 +1,16 @@
-/* "How I work" on work.html: a shorter form of the home page section (way-i-work.css), without the Enter studio step
-   and the portal. The heading scrolls as normal; the desk then holds for a little over one screen while the
-   three stages open. js/work-process.js switches the hold on; without it this is a normal section. */
-.work-process, .work-process.is-immersive { height: auto; margin-top: clamp(56px, 8vw, 110px); padding-block: clamp(70px, 9vw, 120px) 40px; background: linear-gradient(rgb(var(--base)), rgb(var(--lift)) 30%, rgb(var(--lift)) 78%, rgb(var(--base))); }
-.work-process.is-immersive { padding-bottom: 0; }
-.work-process-heading h2 { margin: 12px 0 14px; color: var(--ink); font: 700 clamp(42px, 6.4vw, 80px)/.93 "Barlow Condensed", Impact, sans-serif; letter-spacing: -.015em; }
-.work-process-heading h2 em { color: #d3bd8a; font-style: normal; }
-.work-process-heading p { margin: 0; color: var(--soft); }
-.work-process.is-immersive .work-track { height: 210vh; height: 210svh; }
-.work-process.is-immersive .work-stage { background: none; }
-/* The studio picture (studio-full.css) fades into the page at the bottom, where the next part scrolls in. */
-.work-process .studio-shade { background: linear-gradient(rgb(var(--base) / .55), transparent 24%), linear-gradient(0deg, rgb(var(--base)), transparent 26%), linear-gradient(90deg, rgb(var(--base) / .55), transparent 34%, transparent 70%, rgb(var(--base) / .4)); }
+/* work.html: "How I work" in short, three steps with stills from the home page studio. The full scene is on the home page only. */
+.page .work-steps { margin-top: clamp(76px, 9vw, 130px); padding-block: 0; border: 0; font-family: var(--sans); }
+.work-steps-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 30px; }
+.page .work-steps h2 { margin: 0; color: var(--ink); font: 700 clamp(42px, 5.4vw, 72px)/.95 "Barlow Condensed", Impact, sans-serif; letter-spacing: -.015em; text-transform: none; }
+.work-steps h2 em { color: #d3bd8a; font-style: normal; }
+.work-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(22px, 2.6vw, 38px); margin: clamp(28px, 3.4vw, 46px) 0 0; padding: 0; list-style: none; }
+.step-shot { overflow: hidden; aspect-ratio: 16 / 10; border: 1px solid var(--line); border-radius: 16px; background: rgb(var(--lift)); }
+.step-shot img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.4); transform-origin: 66% 62%; }
+.work-steps .step-name { margin: 20px 0 0; color: var(--gold, #d3bd8a); font: 500 15px var(--sans); }
+.work-steps .step-name span { margin-right: 6px; color: var(--dim); }
+.page .work-steps h3 { margin: 6px 0 0; color: var(--ink); font: 600 clamp(21px, 1.8vw, 25px)/1.2 var(--sans); letter-spacing: -.015em; text-transform: none; }
+.work-steps li > p:last-child { max-width: 46ch; margin: 10px 0 0; color: var(--soft); font-size: 16px; line-height: 1.55; }
+@media (max-width: 760px) { .work-steps ol { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
 .work-end { padding-top: 56px; }
-.work-card .case-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: #e6d5a8; font: 500 15px var(--sans); text-decoration: underline; text-decoration-color: rgb(211 189 138 / .5); text-underline-offset: 6px; }
-.work-card .case-link:hover { color: #fff6e4; }
-/* This page has a strip and the navigation above the scene */
-@media (max-width: 1199px) {
-  .work-process.is-immersive .studio-scene { inset: 92px 0 calc(var(--slot) + 34px); }
-  .work-process .studio-shade { background: linear-gradient(rgb(var(--base) / .6), transparent 22%), linear-gradient(0deg, rgb(var(--lift)), transparent 36%); }
-}
+:is(.work-card, .work-steps) .case-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: #e6d5a8; font: 500 15px var(--sans); text-decoration: underline; text-decoration-color: rgb(211 189 138 / .5); text-underline-offset: 6px; }
+:is(.work-card, .work-steps) .case-link:hover { color: #fff6e4; }
