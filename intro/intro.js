@@ -28,11 +28,10 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, buildReflections, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js"), import("./brand.js")]);
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=66"), import("./brand.js")]);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   let dpr = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   engine("ready"); await wait(pace);
 
   const type = line("Lettering");
@@ -45,10 +44,9 @@ async function run() {
   const office = line("Office"); await wait(30);
   // The monitor takes the shape of the visitor's window, so the zoomed-in screen matches the real page exactly.
   const aspect = lite ? 1.6 : Math.min(1.95, Math.max(1.35, innerWidth / innerHeight)), screenW = SCREEN.h * aspect;
-  const art = await brand.loadStudio(), world = buildOffice({ screenW, lite, art }), { scene, screen } = world;
+  const art = await brand.loadStudio(), world = await buildOffice({ screenW, lite, art }), { scene, screen } = world;
   if (late) fonts.then(world.repaint);
-  scene.environment = buildReflections(renderer);
-  renderer.shadowMap.needsUpdate = true;
+  world.reflections(renderer);
   office("built"); await wait(pace);
 
   const camera = new THREE.PerspectiveCamera(35, 1, .02, 40), look = new THREE.Vector3(), middle = new THREE.Vector3(0, SCREEN.y, SCREEN.z);
