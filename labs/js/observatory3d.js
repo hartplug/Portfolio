@@ -35,9 +35,9 @@ export function mountObservatory(root, ui = null) {
   const timeline = new Timeline(); let S = null, chosen = null, tier = null, hover = null, stepAt = -1, state = "Ready";
 
   /* ----- panel and step strip: plain page content, so they also work without 3D ----- */
-  const strip = $("[data-steps]");
+  const strip = $("[data-steps]"); strip.replaceChildren(); strip.inert = false; // the page arrives with a still copy, so nothing jumps
   ORDER.forEach((id, i) => { const b = document.createElement("button"); b.type = "button"; b.dataset.node = id; b.innerHTML = `<i>${i + 1}</i><span>${NODES[id].name}</span>`; b.onclick = () => choose(id, true); strip.append(b); });
-  const tiers = $("[data-tiers]");
+  const tiers = $("[data-tiers]"); tiers.replaceChildren(); tiers.inert = false;
   [["all", { name: "All tiers" }], ...Object.entries(TIERS)].forEach(([id, t]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.tier = id; b.textContent = t.name; b.setAttribute("aria-pressed", id === "all"); b.onclick = () => chooseTier(id === "all" ? null : id); tiers.append(b); });
   const status = (id) => { const at = ORDER.indexOf(id); if (stepAt < 0) return ["Healthy", "ok"]; if (at === stepAt) return ["Handling the request", "live"]; return at < stepAt ? ["Done", "ok"] : ["Waiting", "off"]; };
   function draw() {

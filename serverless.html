@@ -22,10 +22,15 @@
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css?v=69">
 <link rel="stylesheet" href="pages.css?v=70">
-<link rel="stylesheet" href="labs/labs.css">
+<link rel="stylesheet" href="labs/labs.css?v=82">
 <link rel="stylesheet" href="labs/serverless-page.css">
 <link rel="stylesheet" href="nav.css?v=70">
 <script type="module" crossorigin src="assets/theme-BkcT7Kio.js"></script>
+<link rel="modulepreload" href="intro/vendor/three.module.min.js">
+<link rel="modulepreload" href="intro/vendor/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="labs/js/studio.js">
+<link rel="modulepreload" href="labs/js/modules.js">
+<link rel="modulepreload" href="labs/js/timeline.js">
 <script src="js/footer.js?v=69" defer></script>
 <script src="js/studio-mark.js?v=64" defer></script>
 </head>
@@ -45,7 +50,7 @@
     <div class="lab-bar"><select class="lab-select" data-scenario aria-label="Scenario"></select><button class="lab-go" type="button" data-run>Run</button><button class="lab-ghost" type="button" data-pause disabled>Pause</button><button class="lab-ghost" type="button" data-cancel disabled>Cancel</button><span class="lab-badge" data-badge></span><p class="lab-caption" data-caption role="status"></p></div>
     <div class="lab-stage"><div class="lab-view"><div class="lab-poster" aria-hidden="true"></div><canvas tabindex="0" aria-label="3D model. Arrow keys turn it, plus and minus zoom, 0 resets."></canvas><div class="lab-labels" data-labels></div>
       <div class="lab-tools"><button type="button" data-in aria-label="Zoom in">+</button><button type="button" data-out aria-label="Zoom out">−</button><button type="button" data-reset>Reset view</button></div><p class="lab-hint">Drag to orbit, right-drag to pan, pinch or Ctrl + scroll to zoom</p><p class="lab-plain">The 3D view is not available on this device. Everything else works.</p></div>
-      <aside class="lab-panel" data-panel id="serviceInspector"></aside></div>
+      <aside class="lab-panel" data-panel id="serviceInspector"><p class="lab-kicker">Graded scenario</p><h2>Successful Request</h2><p>Happy path: the request flows through every mandatory service and returns a 200 to the caller.</p><dl><div><dt>Status</dt><dd>Ready</dd></div></dl><p class="lab-fine">After it finishes, answer the Incident Investigation questions below. They count towards your Learning Path.</p><h3>Services</h3><ul class="lab-list" inert><li><button type="button" data-go="api"><span>API Gateway</span><em>Idle</em></button></li><li><button type="button" data-go="fn"><span>Lambda</span><em>Idle</em></button></li><li><button type="button" data-go="db"><span>DynamoDB</span><em>Idle</em></button></li><li><button type="button" data-go="s3"><span>S3</span><em>Idle</em></button></li><li><button type="button" data-go="client"><span>Response</span><em>Idle</em></button></li><li><button type="button" data-go="sns"><span>SNS</span><em>Idle</em></button></li><li><button type="button" data-go="cw"><span>CloudWatch</span><em>Idle</em></button></li></ul></aside></div>
   <!-- P3.8: static connection-trace legend (additive). Explains the five
        connection states the Journey Tracer paints on the architecture lines
        during a run. Standalone strip — outside the lab grid so the existing

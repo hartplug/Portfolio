@@ -29,8 +29,13 @@
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css?v=69">
 <link rel="stylesheet" href="pages.css?v=70">
-<link rel="stylesheet" href="labs/labs.css">
+<link rel="stylesheet" href="labs/labs.css?v=82">
 <link rel="stylesheet" href="nav.css?v=70">
+<link rel="modulepreload" href="intro/vendor/three.module.min.js">
+<link rel="modulepreload" href="intro/vendor/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="labs/js/studio.js">
+<link rel="modulepreload" href="labs/js/modules.js">
+<link rel="modulepreload" href="labs/js/timeline.js">
 <script src="js/footer.js?v=69" defer></script>
 <script src="js/studio-mark.js?v=64" defer></script>
 </head>
@@ -46,9 +51,10 @@
     <div class="lab-bar"><button class="lab-go" type="button" data-run>Simulate request</button><p class="lab-caption" data-caption role="status">Drag to look around. Select a device to inspect it.</p></div>
     <div class="lab-stage"><div class="lab-view"><div class="lab-poster" aria-hidden="true"></div><canvas tabindex="0" aria-label="3D model. Arrow keys turn it, plus and minus zoom, 0 resets."></canvas><div class="lab-labels" data-labels></div>
       <div class="lab-tools"><button type="button" data-in aria-label="Zoom in">+</button><button type="button" data-out aria-label="Zoom out">−</button><button type="button" data-reset>Reset view</button></div><p class="lab-hint">Drag to orbit, right-drag to pan, pinch or Ctrl + scroll to zoom</p><p class="lab-plain">The 3D view is not available on this device. Everything else works.</p></div>
-      <aside class="lab-panel" data-panel aria-live="polite"></aside></div>
-    <div class="lab-steps" data-steps role="group" aria-label="Request path"></div>
-    <div class="lab-tiers" data-tiers role="group" aria-label="Tiers"></div>
+      <aside class="lab-panel" data-panel aria-live="polite"><p class="lab-kicker">Overview</p><h2>One request, five tiers</h2><p>Select any device to see what it does, or send a request through the whole system.</p><dl><div><dt>Request path</dt><dd>9 stops</dd></div><div><dt>Time in system</dt><dd>69 ms</dd></div><div><dt>Status</dt><dd>Ready</dd></div></dl><p class="lab-fine">A teaching model with example figures. It is not connected to a live AWS account.</p></aside></div>
+    <!-- The first view is written here so nothing moves when the 3D model arrives; observatory3d.js replaces it with working buttons. -->
+    <div class="lab-steps" data-steps role="group" aria-label="Request path" inert><button type="button" data-node="route53" aria-pressed="false"><i>1</i><span>Route 53</span></button><button type="button" data-node="igw" aria-pressed="false"><i>2</i><span>Internet gateway</span></button><button type="button" data-node="alb" aria-pressed="false"><i>3</i><span>Load balancer</span></button><button type="button" data-node="api" aria-pressed="false"><i>4</i><span>API / Ingress</span></button><button type="button" data-node="iam" aria-pressed="false"><i>5</i><span>IAM</span></button><button type="button" data-node="compute" aria-pressed="false"><i>6</i><span>App servers</span></button><button type="button" data-node="containers" aria-pressed="false"><i>7</i><span>Containers</span></button><button type="button" data-node="rds" aria-pressed="false"><i>8</i><span>RDS cluster</span></button><button type="button" data-node="cloudwatch" aria-pressed="false"><i>9</i><span>CloudWatch</span></button></div>
+    <div class="lab-tiers" data-tiers role="group" aria-label="Tiers" inert><button type="button" data-tier="all" aria-pressed="true">All tiers</button><button type="button" data-tier="edge" aria-pressed="false">Network edge</button><button type="button" data-tier="security" aria-pressed="false">Security and ingress</button><button type="button" data-tier="compute" aria-pressed="false">Compute</button><button type="button" data-tier="data" aria-pressed="false">Data</button><button type="button" data-tier="observe" aria-pressed="false">Observability</button></div>
   </section>
   <footer class="observatory-foot wrap"><span>EXPLORE THE SYSTEM LAYERS</span><a href="lab.html">RETURN TO LAB ↗</a></footer>
 </main>
@@ -71,6 +77,6 @@
     </div>
     <h2 aria-label="I automate what costs you time"><span class="footer-line" aria-hidden="true">I AUTOMATE</span><span class="footer-line" aria-hidden="true">WHAT COSTS YOU TIME</span></h2>
   </footer>
-<script type="module">import { mountObservatory } from "./labs/js/observatory3d.js"; mountObservatory(document.querySelector("#observatory"));</script>
+<script type="module">import { mountObservatory } from "./labs/js/observatory3d.js?v=82"; mountObservatory(document.querySelector("#observatory"));</script>
   <script src="js/idle.js?v=43" defer></script>
 </body></html>

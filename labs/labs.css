@@ -45,3 +45,7 @@
 /* the Observatory page: heading, model and closing line share one left edge */
 .observatory-document .observatory-main > :is(.observatory-heading, .observatory-foot) { width: min(1480px, 100% - 40px); max-width: none; margin-inline: auto; padding-inline: 0; }
 .observatory-document .observatory-foot { margin-top: 26px; }
+
+/* Phones: these two lines wrap once more when the web font arrives; keep the space from the start. */
+@media (max-width: 430px) { #observatory .lab-caption { min-height: 3em; } #observatory .lab-kicker + h2 + p { min-height: 4.5em; } }
+@media (min-width: 420px) and (max-width: 620px) { .observatory-heading h1 { white-space: nowrap; } } /* one line in the real font; the stand-in font broke it in two */
