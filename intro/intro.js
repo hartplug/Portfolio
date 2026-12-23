@@ -3,7 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement, url = $("portfolio").href, log = $("log"), boot = $("boot"), start = $("start"), enter = $("enter"), canvas = $("office");
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const lite = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 600; // phones: drawn screen, no second page running
+const lite = matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 600; // phones: a picture of the main page, no second page running
 const resting = location.hash === "#idle"; // sent here by js/idle.js after nobody touched the portfolio for a while
 const returning = resting || location.hash === "#desk"; // or the Back button from the portfolio
 if (resting) root.classList.add("is-resting");
@@ -42,9 +42,8 @@ async function run() {
 
   const type = line("Lettering");
   const sheet = $("fonts"), styled = sheet.dataset.ready ? null : new Promise((r) => sheet.addEventListener("load", r, { once: true }));
-  let late = true;
   const fonts = Promise.resolve(styled).then(() => Promise.all(['700 100px "Space Grotesk"', '500 40px "DM Mono"', '700 100px Montserrat', '500 40px Montserrat'].map((f) => document.fonts.load(f)))).catch(() => {});
-  await Promise.race([fonts.then(() => { late = false; }), wait(1500)]);
+  await Promise.race([fonts, wait(1500)]);
   type("ready"); await wait(pace);
 
   office = line("Office"); if (percent) office(percent + "%");
@@ -58,7 +57,12 @@ async function run() {
   const from = new THREE.Vector3(), aim = new THREE.Vector3(), desk = new THREE.Vector3(), half = () => Math.tan(camera.fov * Math.PI / 360);
   let path, aims;
   let site = null;
-  if (lite) { screen.material.dispose(); screen.material = new THREE.MeshBasicMaterial({ map: welcome(THREE, brand, art), toneMapped: false }); if (late) fonts.then(() => { screen.material.map = welcome(THREE, brand, art); }); } else {
+  if (lite) { // dark until the picture of the main page arrives; the drawn screen steps in only if it can't
+    screen.material.dispose(); screen.material = new THREE.MeshBasicMaterial({ color: "#07090b", toneMapped: false });
+    const show = (map) => { screen.material.map = map; screen.material.color.set("#ffffff"); screen.material.needsUpdate = true; };
+    new THREE.TextureLoader().loadAsync("room/monitor.webp?v=80").then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; show(t); })
+      .catch(() => fonts.then(() => show(welcome(THREE, brand, art))));
+  } else {
     const link = line("Portfolio link");
     const holder = document.createElement("div"), frame = document.createElement("iframe");
     holder.className = "site"; holder.style.width = `${Math.round(innerHeight * aspect)}px`; holder.style.height = `${innerHeight}px`;
@@ -191,7 +195,7 @@ async function run() {
   start.hidden = false; start.onclick = begin; start.focus({ preventScroll: true });
 }
 
-/* The drawn screen shown on phones */
+/* Spare screen for phones, used only when the picture of the main page can't load */
 function welcome(THREE, { drawCircuit, drawSymbol, drawName, drawTag }, art) {
   const c = document.createElement("canvas"); c.width = 1280; c.height = 800; const g = c.getContext("2d");
   g.fillStyle = "#0b0b10"; g.fillRect(0, 0, 1280, 800);
