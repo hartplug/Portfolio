@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <base href="/Portfolio/"> <!-- a wrong address can be any depth, so every link starts from the site's own folder -->
+  <script>document.write('<base href="' + (location.pathname.startsWith("/Portfolio/") ? "/Portfolio/" : "/") + '">')</script> <!-- a wrong address can be any depth, so every link starts from the site's own folder -->
   <meta name="theme-color" content="#08080c">
   <meta name="robots" content="noindex">
   <title>Page not found — Taiwo Philip</title>
