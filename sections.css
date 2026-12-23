@@ -98,6 +98,8 @@
 .pf-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; font-family: var(--sans); }
 .pf-parts li { padding: 18px 0; border-top: 1px solid var(--line); } .pf-parts b { display: block; font-size: 18px; font-weight: 600; } .pf-parts span { color: var(--soft); font-size: 17px; line-height: 1.5; }
 .pf-case .pf-block > p + .pf-parts { margin-top: 28px; }
+.pf-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); counter-reset: step; }
+.pf-steps li { counter-increment: step; } .pf-steps li::before { display: block; margin-bottom: 8px; color: var(--gold); font: 500 15px var(--sans); content: counter(step); }
 .pf-case .button { margin-top: 48px; }
 
 @media (max-width: 1100px) {
@@ -105,7 +107,7 @@
   .pf-feature, .pf-about { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
-  .pf-services, .pf-parts { grid-template-columns: minmax(0, 1fr); } .pf-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .pf-services, .pf-parts, .pf-steps { grid-template-columns: minmax(0, 1fr); } .pf-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .pf-service, .pf-feature { padding: 24px 20px; }
   .pf-arch .pf-arch-wide { display: none; } .pf-arch .pf-arch-tall { display: block; max-width: 380px; margin-inline: auto; }
   .pf-arch .pf-node text { font-size: 18px; } .pf-arch .pf-node .pf-sub { font-size: 14.5px; }
