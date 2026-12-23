@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="footer.css?v=69">
   <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="nav.css?v=70">
+  <link rel="stylesheet" href="journey.css?v=88">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -50,6 +51,7 @@
   </header>
 
   <main id="main">
+    <div class="opening" data-opening>
     <section class="hero" id="top" aria-labelledby="hero-name" data-living-infrastructure>
       <div class="li-track" data-li-track>
         <div class="li-stage" data-li-stage>
@@ -99,6 +101,33 @@
           </div>
           <div class="li-progress" aria-hidden="true"><span data-li-progress></span></div>
           <p class="li-sr" aria-live="polite" data-li-live></p>
+        </div>
+      </div>
+    </section>
+
+    </div>
+
+    <!-- Scroll journey, scene 1: a doorway opens in the hero and the work turns around the symbol. js/journey.js moves it; without it this is a plain grid. -->
+    <section class="ring" id="explore" aria-labelledby="ring-title" data-ring>
+      <div class="ring-stage" data-stage>
+        <i class="ring-edge" data-edge aria-hidden="true"></i>
+        <div class="ring-scene" data-scene>
+          <canvas class="room" data-room aria-hidden="true"></canvas>
+          <h2 class="ring-title" id="ring-title" data-ring-title>Step inside.</h2>
+          <div class="ring-view"><div class="ring-world" data-world>
+          <div class="ring-core" data-core aria-hidden="true"></div>
+          <ol class="ring-cards">
+          <li><a class="poster is-ink" href="about.html" data-name="What I do"><span class="poster-art" aria-hidden="true"><b class="p-big">AWS<br>Automation<br>Security<br>Support<br>Websites</b></span><span class="poster-name">What I do</span></a></li>
+          <li><a class="poster is-ivory" href="project.html" data-name="From an unreliable setup to AWS"><span class="poster-art" aria-hidden="true"><b class="p-big">From<br>shaky<br>to<br>steady.</b><svg class="p-line" viewBox="0 0 300 90" aria-hidden="true"><path d="M0 58l18-26 14 44 16-58 16 62 14-40 12 26 14-14h196"/><circle cx="292" cy="52" r="7"/></svg></span><span class="poster-name">From an unreliable setup to AWS</span></a></li>
+          <li><a class="poster is-shot" href="serverless.html" data-name="Serverless AWS experiments"><span class="poster-art" aria-hidden="true"><img src="images/journey/serverless.webp" width="720" height="747" alt="" loading="lazy" decoding="async"><b class="p-big">Server<br>less.</b></span><span class="poster-name">Serverless AWS experiments</span></a></li>
+          <li><a class="poster is-forest" href="work.html" data-name="Essay evaluation workflow"><span class="poster-art" aria-hidden="true"><svg class="p-ticks" viewBox="0 0 300 270" aria-hidden="true"><path d="M20 30H214"/><path class="t" d="M244 28l11 11 21-23"/><path d="M20 72H182"/><path class="t" d="M244 70l11 11 21-23"/><path d="M20 114H204"/><path class="t" d="M244 112l11 11 21-23"/><path d="M20 156H150"/><path class="d" d="M246 156h28"/><path d="M20 198H196"/><path class="t" d="M244 196l11 11 21-23"/><path d="M20 240H120"/><path class="t" d="M244 238l11 11 21-23"/></svg><b class="p-big">Essays<br>checked<br>by rubric.</b></span><span class="poster-name">Essay evaluation workflow</span></a></li>
+          <li><a class="poster is-full" href="intro/" data-name="Visit the HARTPLUG office"><span class="poster-art" aria-hidden="true"><img src="images/journey/office.webp" width="690" height="920" alt="" loading="lazy" decoding="async"></span><span class="poster-name">Visit the HARTPLUG office</span></a></li>
+          <li><a class="poster is-copper" href="automation-lab.html" data-name="Map your workflow"><span class="poster-art" aria-hidden="true"><svg class="p-route" viewBox="0 0 300 250" aria-hidden="true"><path d="M40 40h150a40 40 0 0 1 0 84H100a40 40 0 0 0 0 84h160"/><g><circle cx="40" cy="40" r="13"/><circle cx="150" cy="40" r="13"/><circle cx="229" cy="82" r="13"/><circle cx="145" cy="124" r="13"/><circle cx="61" cy="166" r="13"/><circle class="e" cx="250" cy="208" r="20"/></g></svg><b class="p-big">Find<br>the slow<br>part.</b></span><span class="poster-name">Map your workflow</span></a></li>
+          <li><a class="poster is-shot" href="observatory.html" data-name="Infrastructure Observatory"><span class="poster-art" aria-hidden="true"><img src="images/journey/observatory.webp" width="720" height="747" alt="" loading="lazy" decoding="async"><b class="p-big">See it<br>run.</b></span><span class="poster-name">Infrastructure Observatory</span></a></li>
+          <li><a class="poster is-gold" href="contact.html" data-name="Start a conversation"><span class="poster-art" aria-hidden="true"><b class="p-big">Let’s<br>talk<br>scope.</b><i class="p-arrow" aria-hidden="true">↗</i></span><span class="poster-name">Start a conversation</span></a></li>
+          </ol>
+          </div></div>
+          <div class="ring-bar" data-ring-bar><p aria-live="polite"><span data-count>1 / 8</span> <span data-now>What I do</span></p><button type="button" data-prev aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-next aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
         </div>
       </div>
     </section>
@@ -166,6 +195,20 @@
       </div>
     </section>
 
+
+    <!-- Scroll journey, scene 2: a flight through the tunnel, then the title stands up. -->
+    <section class="flight" aria-label="Cloud and automation" data-flight>
+      <div class="flight-stage" data-stage>
+        <canvas class="room" data-room aria-hidden="true"></canvas>
+        <div class="flight-view" data-things aria-hidden="true"></div>
+        <div class="flight-ground" aria-hidden="true"><div class="flight-words" data-words>
+          <svg viewBox="0 0 1000 300" preserveAspectRatio="none"><text x="0" y="296" textLength="1000" lengthAdjust="spacingAndGlyphs" font-size="418">CLOUD</text></svg>
+          <svg class="is-and" viewBox="0 0 1000 90" preserveAspectRatio="xMidYMid meet"><text x="500" y="86" text-anchor="middle" font-size="118">&amp;</text></svg>
+          <svg class="is-gold" viewBox="0 0 1000 170" preserveAspectRatio="none"><text x="0" y="166" textLength="1000" lengthAdjust="spacingAndGlyphs" font-size="232">AUTOMATION</text></svg>
+        </div></div>
+      </div>
+    </section>
+
     <section class="faq" id="faq" aria-label="Frequently asked questions">
       <svg class="faq-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g><path d="M0 242 L25 259 L50 274 L75 287 L100 296 L125 301 L150 303 L175 301 L200 296 L225 289 L250 281 L275 271 L300 261 L325 252 L350 243 L375 236 L400 230 L425 225 L450 221 L475 218 L500 214 L525 210 L550 205 L575 199 L600 192 L625 184 L650 175 L675 166 L700 157 L725 149 L750 143 L775 140 L800 139 L825 142 L850 149 L875 159 L900 172 L925 188 L950 205 L975 224 L1000 242 L1025 259 L1050 274 L1075 287 L1100 296 L1125 301 L1150 303 L1175 301 L1200 296 L1225 289 L1250 281 L1275 271 L1300 261 L1325 252 L1350 243 L1375 236 L1400 230 L1425 225 L1450 221 L1475 218 L1500 214 L1525 210 L1550 205 L1575 199 L1600 192 L1625 184 L1650 175 L1675 166 L1700 157 L1725 149 L1750 143 L1775 140 L1800 139 L1825 142 L1850 149 L1875 159 L1900 172 L1925 188 L1950 205 L1975 224 L2000 242"/><path d="M0 300 L25 313 L50 322 L75 328 L100 330 L125 329 L150 324 L175 316 L200 307 L225 297 L250 287 L275 277 L300 268 L325 261 L350 255 L375 251 L400 248 L425 246 L450 244 L475 242 L500 239 L525 235 L550 229 L575 223 L600 215 L625 206 L650 197 L675 188 L700 181 L725 176 L750 174 L775 175 L800 180 L825 189 L850 200 L875 215 L900 232 L925 249 L950 268 L975 285 L1000 300 L1025 313 L1050 322 L1075 328 L1100 330 L1125 329 L1150 324 L1175 316 L1200 307 L1225 297 L1250 287 L1275 277 L1300 268 L1325 261 L1350 255 L1375 251 L1400 248 L1425 246 L1450 244 L1475 242 L1500 239 L1525 235 L1550 229 L1575 223 L1600 215 L1625 206 L1650 197 L1675 188 L1700 181 L1725 176 L1750 174 L1775 175 L1800 180 L1825 189 L1850 200 L1875 215 L1900 232 L1925 249 L1950 268 L1975 285 L2000 300"/><path d="M0 723 L25 710 L50 697 L75 684 L100 672 L125 661 L150 652 L175 644 L200 638 L225 632 L250 627 L275 622 L300 616 L325 611 L350 605 L375 599 L400 593 L425 587 L450 582 L475 579 L500 578 L525 580 L550 585 L575 593 L600 604 L625 619 L650 635 L675 654 L700 674 L725 693 L750 712 L775 728 L800 742 L825 752 L850 759 L875 761 L900 760 L925 755 L950 746 L975 736 L1000 723 L1025 710 L1050 697 L1075 684 L1100 672 L1125 661 L1150 652 L1175 644 L1200 638 L1225 632 L1250 627 L1275 622 L1300 616 L1325 611 L1350 605 L1375 599 L1400 593 L1425 587 L1450 582 L1475 579 L1500 578 L1525 580 L1550 585 L1575 593 L1600 604 L1625 619 L1650 635 L1675 654 L1700 674 L1725 693 L1750 712 L1775 728 L1800 742 L1825 752 L1850 759 L1875 761 L1900 760 L1925 755 L1950 746 L1975 736 L2000 723"/></g><g><path d="M0 398 L25 394 L50 391 L75 389 L100 387 L125 385 L150 383 L175 380 L200 376 L225 371 L250 367 L275 364 L300 361 L325 361 L350 363 L375 368 L400 376 L425 388 L450 402 L475 419 L500 437 L525 457 L550 476 L575 493 L600 508 L625 520 L650 528 L675 532 L700 531 L725 527 L750 518 L775 506 L800 492 L825 477 L850 462 L875 446 L900 433 L925 421 L950 411 L975 403 L1000 398 L1025 394 L1050 391 L1075 389 L1100 387 L1125 385 L1150 383 L1175 380 L1200 376 L1225 371 L1250 367 L1275 364 L1300 361 L1325 361 L1350 363 L1375 368 L1400 376 L1425 388 L1450 402 L1475 419 L1500 437 L1525 457 L1550 476 L1575 493 L1600 508 L1625 520 L1650 528 L1675 532 L1700 531 L1725 527 L1750 518 L1775 506 L1800 492 L1825 477 L1850 462 L1875 446 L1900 433 L1925 421 L1950 411 L1975 403 L2000 398"/><path d="M0 733 L25 733 L50 731 L75 729 L100 726 L125 724 L150 721 L175 720 L200 721 L225 723 L250 729 L275 736 L300 747 L325 760 L350 774 L375 789 L400 805 L425 820 L450 833 L475 844 L500 851 L525 855 L550 855 L575 851 L600 844 L625 834 L650 822 L675 808 L700 793 L725 780 L750 767 L775 756 L800 747 L825 740 L850 735 L875 733 L900 732 L925 732 L950 733 L975 733 L1000 733 L1025 733 L1050 731 L1075 729 L1100 726 L1125 724 L1150 721 L1175 720 L1200 721 L1225 723 L1250 729 L1275 736 L1300 747 L1325 760 L1350 774 L1375 789 L1400 805 L1425 820 L1450 833 L1475 844 L1500 851 L1525 855 L1550 855 L1575 851 L1600 844 L1625 834 L1650 822 L1675 808 L1700 793 L1725 780 L1750 767 L1775 756 L1800 747 L1825 740 L1850 735 L1875 733 L1900 732 L1925 732 L1950 733 L1975 733 L2000 733"/><path d="M0 768 L25 766 L50 763 L75 760 L100 757 L125 755 L150 754 L175 755 L200 758 L225 765 L250 774 L275 785 L300 798 L325 813 L350 829 L375 844 L400 858 L425 869 L450 878 L475 883 L500 884 L525 881 L550 874 L575 864 L600 852 L625 838 L650 823 L675 809 L700 796 L725 784 L750 775 L775 768 L800 764 L825 762 L850 762 L875 763 L900 765 L925 767 L950 768 L975 768 L1000 768 L1025 766 L1050 763 L1075 760 L1100 757 L1125 755 L1150 754 L1175 755 L1200 758 L1225 765 L1250 774 L1275 785 L1300 798 L1325 813 L1350 829 L1375 844 L1400 858 L1425 869 L1450 878 L1475 883 L1500 884 L1525 881 L1550 874 L1575 864 L1600 852 L1625 838 L1650 823 L1675 809 L1700 796 L1725 784 L1750 775 L1775 768 L1800 764 L1825 762 L1850 762 L1875 763 L1900 765 L1925 767 L1950 768 L1975 768 L2000 768"/></g></svg>
       <div class="faq-inner section-shell">
@@ -205,6 +248,8 @@
     </div>
     <h2 aria-label="I automate what costs you time"><span class="footer-line" aria-hidden="true">I AUTOMATE</span><span class="footer-line" aria-hidden="true">WHAT COSTS YOU TIME</span></h2>
   </footer>
+  <script src="js/journey.js?v=88" defer></script>
+  <script src="js/glide.js?v=88" defer></script>
   <script src="js/way-i-work.js" defer></script>
   <script src="js/way-i-work-scroll.js?v=55" defer></script>
   <script src="js/theme.js" defer></script>

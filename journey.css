@@ -1,0 +1,88 @@
+/* Scroll journey on the home page. Plain sections first; html.is-journey (set by js/journey.js) turns them into pinned 3D scenes. */
+.room { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ring, .flight { position: relative; background: rgb(var(--base)); color: #f0ece5; }
+
+/* The cards are posters in the site's own colours. */
+.poster { --ink: #0c0b0d; --paper: #f0ece5; position: relative; display: block; overflow: hidden; aspect-ratio: 3 / 4; border-radius: 6px; background: var(--paper); color: var(--ink); text-decoration: none; container-type: inline-size; }
+.poster-art { position: absolute; inset: 0; }
+.poster-art img { position: absolute; inset: 0 0 auto; width: 100%; height: auto; }
+.poster .p-big { position: absolute; left: 6.5cqw; bottom: 16cqw; font: 800 27cqw/.84 "Barlow Condensed", sans-serif; letter-spacing: -.012em; text-transform: uppercase; }
+.poster-name { position: absolute; left: 7cqw; right: 7cqw; bottom: 5.4cqw; font: 500 max(12px, 4.4cqw)/1.2 var(--sans); }
+.poster.is-ink { --paper: #17161a; --ink: #f0ece5; }
+.is-ink .p-big { top: 7cqw; bottom: auto; font-size: 19.4cqw; line-height: 1; }
+.is-ink .p-big::first-line { color: #f0a765; }
+.is-ivory .p-big { top: 6cqw; bottom: auto; font-size: 25cqw; }
+.p-line { position: absolute; left: 0; right: 0; bottom: 12cqw; width: 100%; height: 22cqw; fill: none; stroke: #c4602a; stroke-width: 5; stroke-linejoin: round; }
+.p-line circle { fill: #c4602a; stroke: none; }
+.poster.is-forest { --paper: #12392a; --ink: #e4efdf; }
+.p-ticks { position: absolute; inset: 3cqw 0 auto; width: 100%; height: 58cqw; fill: none; stroke: rgb(228 239 223 / .34); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.p-ticks .t { stroke: #7ce0a4; } .p-ticks .d { stroke: #f0a765; }
+.is-forest .p-big { font-size: 21cqw; }
+.poster.is-copper { --paper: #d9743a; --ink: #160d08; }
+.p-route { position: absolute; inset: 4cqw 0 auto; width: 100%; height: 56cqw; fill: none; stroke: #160d08; stroke-width: 6; }
+.p-route circle { fill: #d9743a; } .p-route .e { fill: #160d08; }
+.is-copper .p-big { font-size: 21cqw; }
+.poster.is-gold { --paper: #dcc48c; --ink: #15120a; }
+.is-gold .p-big { top: 7cqw; bottom: auto; font-size: 32cqw; }
+.p-arrow { position: absolute; right: 7cqw; bottom: 3cqw; font: 400 24cqw/1 var(--sans); }
+.poster.is-shot { --paper: #232226; --ink: #f0ece5; }
+.poster.is-full { --paper: #0b0a0c; --ink: #f0ece5; }
+.is-full .poster-art::after { position: absolute; inset: 60% 0 0; background: linear-gradient(transparent, #0b0a0c 78%); content: ""; }
+.poster:focus-visible { outline: 3px solid var(--orange-light); outline-offset: 5px; }
+
+/* Still version: a simple grid, no moving parts. */
+html:not(.is-journey) .ring { padding: clamp(80px, 10vw, 130px) max(24px, calc(50% - 640px)); }
+html:not(.is-journey) :is(.ring-edge, .ring-core, .ring-bar, .ring .room, .flight) { display: none; }
+.ring-title { margin: 0 0 36px; font: 400 clamp(38px, 4.6vw, 68px)/1 var(--serif); letter-spacing: -.02em; }
+.ring-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+
+/* The opening: the hero holds still underneath while the doorway grows. */
+.is-journey { overflow-x: clip; }
+.is-journey .opening { height: 200vh; height: 200svh; }
+.is-journey .opening .hero { position: sticky; top: 0; }
+.is-journey .hero::after { position: absolute; z-index: 4; inset: 0; background: rgb(var(--base)); opacity: var(--veil, 0); pointer-events: none; content: ""; }
+.is-journey .site-header-over { position: fixed; }
+.is-journey.is-past-hero .site-header-over { visibility: hidden; }
+.is-journey .ring { z-index: 6; height: 720vh; height: 720svh; margin-top: -200vh; margin-top: -200svh; background: none; pointer-events: none; }
+.is-journey :is(.ring-stage, .flight-stage) { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.is-journey .ring-scene { position: absolute; inset: 0; background: rgb(var(--base)); clip-path: inset(50%); }
+.is-journey .is-open .ring-scene { clip-path: none; pointer-events: auto; }
+.ring-edge { position: absolute; box-shadow: 0 0 0 1.5px #ffcf9a, 0 0 26px 4px rgb(255 150 70 / .75), 0 0 110px 26px rgb(255 130 50 / .34); opacity: 0; }
+.is-journey .ring-title { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: italic 400 clamp(64px, 11vw, 176px)/1 var(--serif); opacity: 0; pointer-events: none; }
+.ring-view { display: contents; }
+.is-journey .ring-view { position: absolute; inset: 0; display: block; perspective: 1300px; }
+.is-journey :is(.ring-world, .ring-cards, .ring-core) { position: absolute; top: 50%; left: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.is-journey .ring-cards { top: 0; left: 0; display: block; }
+.is-journey .ring-cards li { position: absolute; width: var(--card); aspect-ratio: 3 / 4; margin: calc(var(--card) * -.667) 0 0 calc(var(--card) * -.5); transform-style: preserve-3d; will-change: transform; }
+.is-journey .ring-cards .poster { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.is-journey .ring-cards .poster::after { position: absolute; inset: 0; background: rgb(var(--base)); opacity: var(--far, 0); content: ""; }
+.is-journey .ring-cards li::after { position: absolute; inset: 0; border: 1px solid rgb(240 167 101 / .5); border-radius: 6px; background: #100f12 url("images/studio-symbol.webp") center / 44% no-repeat; transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; content: ""; }
+.ring-core i { position: absolute; width: var(--core); aspect-ratio: 746 / 474; margin: calc(var(--core) * -.318) 0 0 calc(var(--core) * -.5); }
+.ring-core .c-side { background: linear-gradient(#a4562a, #54270f); -webkit-mask: url("images/studio-symbol.webp") center / contain no-repeat; mask: url("images/studio-symbol.webp") center / contain no-repeat; }
+.ring-core .c-face { background: url("images/studio-symbol.webp") center / contain no-repeat; }
+.ring-bar { position: absolute; right: max(32px, calc(50% - 640px)); bottom: 28px; left: max(32px, calc(50% - 640px)); display: flex; gap: 10px; align-items: center; }
+.ring-bar p { margin: 0 auto 0 0; font: 500 15px var(--sans); }
+.ring-bar [data-count] { margin-right: 12px; color: #d3bd8a; font: 400 13px var(--mono); }
+.ring-bar button { display: grid; width: 46px; height: 46px; place-items: center; border: 1px solid rgb(240 236 229 / .28); border-radius: 50%; background: rgb(var(--base) / .7); color: inherit; cursor: pointer; }
+.ring-bar button:hover { border-color: #f0a765; color: #f0a765; }
+.ring-bar button:disabled { opacity: .35; cursor: default; }
+.ring-bar button:focus-visible { outline: 2px solid var(--orange-light); outline-offset: 3px; }
+.ring-bar svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The studio rises over the ring; the questions rise over the words. */
+.is-journey #way-of-work { z-index: 7; margin-top: -100vh; margin-top: -100svh; }
+.is-journey .flight { height: 480vh; height: 480svh; }
+.is-journey .faq { z-index: 2; margin-top: -100vh; margin-top: -100svh; background: rgb(var(--base)); }
+.flight-view { position: absolute; inset: 0; perspective: 900px; perspective-origin: 50% 44%; }
+.flight-view > * { position: absolute; top: 44%; left: 50%; width: var(--card); margin: calc(var(--card) * -.667) 0 0 calc(var(--card) * -.5); will-change: transform; }
+.flight-view .f-mark { aspect-ratio: 746 / 474; background: url("images/studio-symbol.webp") center / contain no-repeat; }
+.flight-ground { position: absolute; inset: 0; display: grid; align-items: end; justify-items: center; padding-bottom: max(5vh, 34px); perspective: 760px; perspective-origin: 50% 30%; }
+.flight-words { display: grid; gap: 1.6vh; width: min(92vw, 122vh); transform-origin: 50% 100%; will-change: transform; }
+.flight-words svg { display: block; width: 100%; height: 41vh; overflow: visible; fill: #f0ece5; }
+.flight-words text { font-family: "Barlow Condensed", sans-serif; font-weight: 800; }
+.flight-words .is-and { height: 9vh; fill: #f0a765; }
+.flight-words .is-gold { height: 25vh; fill: #dcc48c; }
+@media (max-width: 800px) {
+  .ring-bar { right: 20px; bottom: 20px; left: 20px; }
+  .flight-words svg { height: 34vh; } .flight-words .is-gold { height: 24vh; } .flight-words .is-and { height: 7vh; }
+}
