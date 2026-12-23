@@ -10,14 +10,45 @@
   const picture = new Image();
   let views = [], raf = 0, seen = false;
 
-  footer.querySelectorAll(".footer-line").forEach((line, row) => {
-    let i = row * 6;
+  // The big line: each letter floats on its own when the pointer touches it, then settles back.
+  const letters = [];
+  footer.querySelectorAll(".footer-line").forEach((line) => {
     line.replaceChildren(...[...line.textContent].map((char) => {
       const el = document.createElement("i");
-      el.textContent = char; el.style.setProperty("--i", i++);
+      el.textContent = char;
+      if (char.trim()) letters.push({ el, lift: 0, until: 0, beat: letters.length * 1.7 });
       return el;
     }));
   });
+  let floating = 0, last = 0, under = null; // under: the letter the mouse is resting on
+  const float = (now) => {
+    const step = Math.min(now - last, 50); last = now;
+    let busy = false;
+    letters.forEach((l) => {
+      const held = l === under || l.until > now;
+      if (!held && !l.lift) return;
+      l.lift += ((held ? 1 : 0) - l.lift) * (1 - Math.exp(-step / (held ? 130 : 420)));
+      if (!held && l.lift < .004) { l.lift = 0; l.el.style.transform = ""; return; }
+      busy = true;
+      const sway = now / 1000 * 2.6 + l.beat;
+      l.el.style.transform = `translate(${(Math.cos(sway * .8) * .012 * l.lift).toFixed(4)}em, ${(-(.12 + Math.sin(sway) * .04) * l.lift).toFixed(4)}em) rotate(${(Math.sin(sway * .7) * 3.2 * l.lift).toFixed(2)}deg)`;
+    });
+    floating = busy ? requestAnimationFrame(float) : 0;
+  };
+  const touch = (event) => {
+    if (calm.matches) return;
+    const { clientX: x, clientY: y } = event, now = performance.now();
+    under = null;
+    letters.forEach((l) => { // measured where the letter rests, so it cannot float away from under the pointer
+      const line = l.el.parentElement, box = line.getBoundingClientRect(), left = box.left + l.el.offsetLeft - line.offsetLeft;
+      if (x >= left && x < left + l.el.offsetWidth && y >= box.top && y < box.bottom) { l.until = now + (event.pointerType === "mouse" ? 500 : 1100); if (event.pointerType === "mouse") under = l; }
+    });
+    if (!floating && letters.some((l) => l.until > now)) { last = now; floating = requestAnimationFrame(float); }
+  };
+  const title = footer.querySelector("h2");
+  title?.addEventListener("pointermove", touch, { passive: true });
+  title?.addEventListener("pointerdown", touch, { passive: true });
+  title?.addEventListener("pointerleave", () => { under = null; });
 
   const build = () => {
     views = hands.map((wrap, side) => {
