@@ -202,3 +202,9 @@
 .pf-words blockquote p { margin: 0; color: var(--soft); font-size: 17px; line-height: 1.65; text-wrap: pretty; }
 .pf-words figcaption { margin-top: auto; padding-top: 22px; color: var(--gold); font: 500 16px var(--sans); }
 @media (max-width: 900px) { .pf-words { grid-template-columns: 1fr; gap: 48px; } .pf-words blockquote p { max-width: 58ch; } }
+
+/* Photo beside the greeting on About */
+.pf-hello { display: flex; align-items: center; gap: clamp(22px, 3vw, 44px); }
+.pf-hello > div { min-width: 0; }
+.pf-face { flex: none; width: clamp(150px, 14vw, 200px); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); outline: 1px solid var(--accent, #d9c08a); outline-offset: 5px; }
+@media (max-width: 640px) { .pf-hello { flex-direction: column; align-items: flex-start; gap: 24px; } .pf-face { width: 124px; margin: 6px 0 0 6px; } }
