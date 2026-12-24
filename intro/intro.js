@@ -28,7 +28,7 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=105"), import("./brand.js")]), meeting = import("./robot.js?v=105").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=108"), import("./brand.js")]), meeting = import("./robot.js?v=108").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   /* Sharpness: light while the camera flies in, then a step sharper at a time for as long as this machine stays just as smooth */
   const full = Math.min(devicePixelRatio || 1, lite ? 1.6 : 2), LEVELS = [...new Set([lite ? 1.2 : 1, 1.25, 1.5, 1.75, 2].map((v) => Math.min(full, v)))].sort((a, b) => a - b);
@@ -51,7 +51,7 @@ async function run() {
   office = line("Office"); if (percent) office(percent + "%");
   const { art, world } = await making, { scene, screen } = world;
   fonts.then(world.repaint); // the sign may have been painted before its lettering arrived
-  { const h = parseFloat(new URLSearchParams(location.search).get("hour")); if (h >= 0) world.sky.at(h); const s = new URLSearchParams(location.search).get("sky"); if (["rain", "storm", "rainbow", "aurora", "meteors", "fireworks", "birds", "balloons"].includes(s)) world.sky.show(s); } // ?hour=21 shows the office at that hour
+  { const h = parseFloat(new URLSearchParams(location.search).get("hour")); if (h >= 0) world.sky.at(h); const s = new URLSearchParams(location.search).get("sky"); if (["rain", "storm", "rainbow", "aurora", "meteors", "fireworks", "birds"].includes(s)) world.sky.show(s); } // ?hour=21 shows the office at that hour
   world.reflections(renderer);
   office("built"); await wait(pace);
 
@@ -157,7 +157,7 @@ async function run() {
   const more = $("sky-next"); let touchedSky = false; const tale = () => world.sky.words() + (world.sky.scene === "clear" && !touchedSky && !calm ? " · Tap the sky" : "");
   more.addEventListener("click", () => { world.sky.next(); awake(); });
   const lookOut = (on) => {
-    if (mode !== "desk" || !!outTo === on) return; chasing = false; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); if (on) { told.textContent = tale(); world.sky.plane.soon(); } more.hidden = !on || calm; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
+    if (mode !== "desk" || !!outTo === on) return; chasing = false; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); const place = $("place"); place.classList.toggle("is-on", on); place.setAttribute("aria-hidden", String(!on)); if (on) { told.textContent = tale(); world.sky.plane.soon(); } more.hidden = !on || calm; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
   };
   /* The robot's offers */
   $("pick-work").addEventListener("click", () => go());
@@ -303,7 +303,7 @@ async function run() {
   addEventListener("pageshow", (e) => { if (!e.persisted) return; root.classList.remove("is-fading", "is-entering"); glide = 1; last = performance.now(); awake(); size(); arrive(); });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (mode !== "gone") { mode = "gone"; leave(false); } });
 
-  state("ready"); world.sky.load().then(() => { if (calm) world.sky.settle(); }); const dressed = world.finish(renderer).then(() => world.warm(renderer)); dressed.then(() => { drawn = 0; }, () => {}); world.room.load(dressed.catch(() => {}), renderer).then(() => { drawn = 0; root.dataset.room = world.room.ready ? "whole" : "open"; }).catch((e) => console.warn("The room stays open at the back:", e)); dressed.then(async () => { root.dataset.surfaces = "full"; while (mode !== "desk") await wait(250); return world.lamp.prepare(renderer, robot?.body || []); }).then(() => { root.dataset.lamp = world.lamp.ready ? "ready" : "fixed"; }).catch((e) => console.warn("The lamp stays lit:", e));
+  state("ready"); world.sky.load().then(() => { if (calm) world.sky.settle(); }); const dressed = world.finish(renderer).then(() => world.warm(renderer)); dressed.then(() => { drawn = 0; }, () => {}); world.room.load(dressed.catch(() => {}), renderer).then(() => { drawn = 0; root.dataset.room = world.room.ready ? "whole" : "open"; }).catch((e) => console.warn("The room stays open at the back:", e)); dressed.then(async () => { root.dataset.surfaces = "full"; while (mode !== "desk") await wait(250); return world.lamp.prepare(renderer, robot?.body || []); }).then(() => world.sky.dress(renderer).then(() => { drawn = 0; root.dataset.city = "ready"; }, (e) => console.warn("The drawn city stays:", e))).then(() => { root.dataset.lamp = world.lamp.ready ? "ready" : "fixed"; }).catch((e) => console.warn("The lamp stays lit:", e));
   if (returning) { begin(); return; }
   await wait(pace); say(calm ? "Ready." : "Ready when you are.");
   start.hidden = false; start.onclick = begin; start.focus({ preventScroll: true });

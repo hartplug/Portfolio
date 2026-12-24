@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
-import { makeSky } from "./sky.js?v=105";
+import { makeSky } from "./sky.js?v=108";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
 
@@ -355,6 +355,10 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
     let at = 0; for (const g of darkSides) { const n = g.aLight.count, a = g.aDark.array; let v = 0; for (let i = 0; i < n; i++) { v = v + b[at + i] & 255; a[i * 4 + 3] = v; } at += n; g.aDark.needsUpdate = true; }
     ["floor", "back", "left", "desk"].forEach((n, i) => { (dayPic[n] ||= {}).value = t[i]; }); sky.loading = true;
   })().catch((e) => console.warn("The room keeps its evening light:", e)));
+  /* the city outside, for a computer or a phone; made ready off to the side so nothing stutters */
+  sky.dress = async (renderer) => { const small = lite || renderer.capabilities.maxTextureSize < 4096;
+    const get = async (n) => { const r = await fetch(new URL(`room/city-${n}${small ? "-s" : ""}.webp?v=108`, import.meta.url)); if (!r.ok) throw new Error("no city"); const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: "premultiply", imageOrientation: "flipY", colorSpaceConversion: "none" }), x = new THREE.Texture(b); x.flipY = false; x.anisotropy = 2; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.needsUpdate = true; renderer.initTexture(x); b.close?.(); return x; };
+    await sky.city(get); try { const [{ makeTraffic }, map, deep] = await Promise.all([import("./traffic.js?v=108"), get("road"), get("deep").catch(() => null)]); sky.live(makeTraffic(THREE, sky.u, { small }), map, deep); } catch (e) { console.warn("The roads stay quiet:", e); } };
   sky.settle = () => { sky.fade(1); paintDay(); };
   const clockTick = () => { if (sky.fixed === undefined) { const d = new Date(); sky.set(d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600, d); } paintDay(); };
   sky.at = (h) => { sky.fixed = h; if (h === undefined) clockTick(); else { sky.set(h); paintDay(); } }; clockTick(); let looked = 0; sky.moved = paintDay; // rain, lightning and the northern lights reach into the room

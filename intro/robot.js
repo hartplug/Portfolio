@@ -3,7 +3,7 @@
    Click him and he stops and stands by; click again and he carries on. With nobody around he simply stands and waits.
    The mug, books and some keys are cut out of the finished room while the page runs, so the room's own shapes stay as they are. */
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
-import { makePortals } from "./portal.js?v=105";
+import { makePortals } from "./portal.js?v=108";
 
 export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: true, ready: false, flip() {} }, gone = () => {}, enter = () => {}, turnTo = () => {}, sky = { hour: 21, night: true, bright: 0, strength: 0 } } = {}) {
   const DESK = .7575, MUG = [.5, DESK, -.02], PILE = [.77, .02], SIDE = [-.785, .2];
@@ -245,7 +245,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
   const insight = () => { if (!left.length) left = [...INSIGHTS].sort(() => Math.random() - .5); return left.pop(); }; // none twice until all are used
   let here2 = false; // the camera has reached the desk
   const dim = () => sky.bright * sky.strength < .9, greeting = () => sky.hour < 4 ? "Hello, night owl!" : sky.hour < 12 ? "Good morning!" : sky.hour < 17 ? "Good afternoon!" : "Good evening!";
-  const outlook = () => any({ rain: ["Rain! I’m glad we’re inside.", "Listen to that rain."], storm: ["Thunder! Hold my hand?", "What a storm!"], rainbow: ["A rainbow! Make a wish."], aurora: ["Northern lights! Wow.", "The sky is dancing!"], meteors: ["A shooting star! Make a wish.", "Did you see that one?"], fireworks: ["Fireworks! What are we celebrating?", "Ooh! Aah!"], birds: ["Where are they flying to?", "Hello, birds!"], balloons: ["I want to ride in one!", "Look, balloons!"] }[sky.scene] || (sky.hour < 5 ? ["So quiet out there.", "The city is asleep."] : sky.hour < 7.5 ? ["Look, the sun is coming up!", "A new day!"] : sky.hour < 12 ? ["What a bright morning!", "Good day to build something."] : sky.hour < 16.5 ? ["The sun is out!", "Lovely afternoon."] : sky.hour < 19.2 ? ["What a sunset!", "Look at those colours."] : ["Look at the city lights!", "Can you see the moon?", "I love the night view."]));
+  const outlook = () => any({ rain: ["Rain! I’m glad we’re inside.", "Listen to that rain."], storm: ["Thunder! Hold my hand?", "What a storm!"], rainbow: ["A rainbow! Make a wish."], aurora: ["Northern lights! Wow.", "The sky is dancing!"], meteors: ["A shooting star! Make a wish.", "Did you see that one?"], fireworks: ["Fireworks! What are we celebrating?", "Ooh! Aah!"], birds: ["Where are they flying to?", "Hello, birds!"], }[sky.scene] || (sky.hour < 5 ? ["So quiet out there.", "The city is asleep."] : sky.hour < 7.5 ? ["Look, the sun is coming up!", "A new day!"] : sky.hour < 12 ? ["What a bright morning!", "Good day to build something.", "That’s Independence Avenue!"] : sky.hour < 16.5 ? ["The sun is out!", "Lovely afternoon.", "Look, Aso Rock!"] : sky.hour < 19.2 ? ["What a sunset!", "Look at those colours."] : ["Look at the city lights!", "Can you see the moon?", "I love the night view."]));
   let byVisitor = false; // the visitor's own choice of light is left alone, unless he needs to read
   function* pull(line) {
     hurry ||= !!line; if (line) say(line, 1.7); yield walk("lamp"); yield turn(0); yield hold(.4, (u) => { pose.lookX = -.9; pose.lookY = -.9; pose.nod = -.12; pose.tilt = .08; arms[0].goal = own(-.27, .66, .06); });
