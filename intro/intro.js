@@ -28,10 +28,12 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=101"), import("./brand.js")]), meeting = import("./robot.js?v=101").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=102"), import("./brand.js")]), meeting = import("./robot.js?v=102").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-  let dpr = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75);
-  renderer.localClippingEnabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+  /* Sharpness: light while the camera flies in, then a step sharper at a time for as long as this machine stays just as smooth */
+  const full = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75), LEVELS = [...new Set([lite ? 1.2 : 1, 1.25, 1.5, 1.75].map((v) => Math.min(full, v)))].sort((a, b) => a - b);
+  let level = 0, dpr = LEVELS[0];
+  renderer.debug.checkShaderErrors = location.hostname === "localhost" && location.search.includes("shaders"); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   engine("ready");
   // The monitor takes the shape of the visitor's window, so the zoomed-in screen matches the real page exactly.
   const aspect = lite ? 1.6 : Math.min(1.95, Math.max(1.35, innerWidth / innerHeight)), screenW = SCREEN.h * aspect;
@@ -68,7 +70,7 @@ async function run() {
   const css = lite ? null : new CSS3DRenderer({ element: $("monitor-layer") }), cssScene = new THREE.Scene();
   const from = new THREE.Vector3(), aim = new THREE.Vector3(), desk = new THREE.Vector3(), FOV = 35, half = () => Math.tan(FOV * Math.PI / 360);
   let path, aims;
-  let site = null;
+  let site = null, monitorRest = 30;
   if (lite) { // dark until the picture of the main page arrives; the drawn screen steps in only if it can't
     screen.material.dispose(); screen.material = new THREE.MeshBasicMaterial({ color: "#07090b", toneMapped: false });
     const show = (map) => { screen.material.map = map; screen.material.color.set("#ffffff"); screen.material.needsUpdate = true; };
@@ -80,6 +82,11 @@ async function run() {
     holder.className = "site"; holder.style.width = `${Math.round(innerHeight * aspect)}px`; holder.style.height = `${innerHeight}px`;
     frame.title = "Portfolio preview"; frame.tabIndex = -1; frame.setAttribute("inert", ""); frame.referrerPolicy = "no-referrer";
     const loaded = new Promise((r) => frame.addEventListener("load", () => r(true), { once: true }));
+    /* The page in the monitor shares this computer with the room: 30 pictures a second at rest, fewer while the camera moves, none while it is out of sight */
+    frame.addEventListener("load", () => { try {
+      const w = frame.contentWindow, draw = w.requestAnimationFrame.bind(w); let id = 0, last = 0, on = false; const jobs = new Map(), run = (t) => { on = false; if (t - last >= monitorRest) { last = t; const now = [...jobs.values()]; jobs.clear(); for (const f of now) try { f.call(w, t); } catch (e) { console.warn(e); } } if (jobs.size && !on) { on = true; draw(run); } };
+      w.requestAnimationFrame = (f) => { jobs.set(++id, f); if (!on) { on = true; draw(run); } return id; }; w.cancelAnimationFrame = (n) => { jobs.delete(n); };
+    } catch { /* it simply runs at its own pace */ } });
     frame.src = url; holder.append(frame);
     site = new CSS3DObject(holder); site.position.copy(middle); site.scale.setScalar(SCREEN.h / innerHeight); cssScene.add(site);
     const box = holder; // CSS3DObject sets pointer-events itself; the canvas on top does the clicking
@@ -185,16 +192,22 @@ async function run() {
   addEventListener("keydown", (e) => { if (mode === "fly" && (e.key === "Enter" || e.key === " " || e.key === "Escape")) { e.preventDefault(); pull = 1; } });
 
   /* Frame loop */
-  let wasLeft = false, last = performance.now(), slow = 0, count = 0, drawn = 0, sharp = 0, eased = false;
+  let wasLeft = false, last = performance.now(), drawn = 0, paces = new Float32Array(60), count = 0, pause = 20, ref = null, trying = true, heavy = 0;
+  const moving = () => mode !== "desk" || Math.abs(yaw - turn) > .02 || chase > .001 && chase < .985 || outside > 0 && outside < 1;
+  const setLevel = (n) => { level = n; dpr = LEVELS[n]; count = 0; pause = 12; size(); };
+  const judge = () => { // compares one second with the last: the display's own pace (60, 120, or a 30 to save power) never counts against it
+    const o = Float32Array.from(paces).sort(), m = o[30], late = o[56];
+    if (!ref) ref = { m, late }; else if (trying) { if (m > ref.m * 1.12 || late > ref.late * 1.3 + .002) { trying = false; setLevel(level - 1); return; } }
+    else { heavy = m > ref.m * 1.35 ? heavy + 1 : 0; if (heavy > 1 && level) { heavy = 0; setLevel(level - 1); } return; }
+    if (level < LEVELS.length - 1) setLevel(level + 1); else trying = false;
+  };
   const frame = (now) => {
     requestAnimationFrame(frame);
     if (mode === "desk" && now - touched > 30000 && now - last < 30) return; // left alone: half the frames, to spare the battery
     const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
     if (document.hidden || mode === "gone") return;
     if (mode === "wait" && drawn++ > 5) return; // hidden behind the start screen: no need to keep drawing
-    /* Ease off on slower machines: a little less sharpness for a smooth picture. A steady 30 a second may only be a power-saving cap, so if less sharpness changes nothing, it is given back. */
-    if (mode !== "wait" && raw < .2 && !eased && (dpr > 1 || sharp) && now - touched < 29000) { count++; slow += raw;
-      if (count === 90) { const each = slow / 90; count = slow = 0; if (each > .0215 && dpr > 1) { sharp ||= dpr; dpr = Math.max(1, dpr - .4); size(); } else { if (sharp && each > .031 && each < .0355) { dpr = sharp; size(); eased = true; } sharp = 0; } } }
+    if (mode === "desk" && raw < .2 && now - touched < 29000) { if (!moving() && (pause -= 1) < 0 && root.dataset.lamp) { paces[count++] = raw; if (count === 60) { count = 0; judge(); } } else if (moving()) { count = 0; pause = Math.max(pause, 12); } }
     clock += dt;
     sx += (px - sx) * Math.min(1, dt * 3); sy += (py - sy) * Math.min(1, dt * 3);
     if (mode === "fly") {
@@ -246,6 +259,7 @@ async function run() {
         if (!facing && Math.abs(yaw - turn) < .05) keyed = false;
       }
     }
+    if (site) monitorRest = mode === "enter" ? 0 : site.element.style.visibility === "hidden" ? 1e9 : mode === "fly" || Math.abs(yaw - turn) > .02 || chase > 0 ? 64 : 30;
     camera.lookAt(look); world.room.see(camera);
     world.rim.material.opacity += ((hot ? .5 : .2) - world.rim.material.opacity) * Math.min(1, dt * 8);
     { const left = wrap(yaw) > .5 && wrap(yaw) < 2.7 || outside > .3; if (left && !wasLeft) world.sky.plane.soon(3); wasLeft = left; if (outTo && world.sky.news) told.textContent = tale(); if (calm) { world.sky.tick(8); world.room.tick(8, .05, true); } else world.animate(now / 1000, left && mode === "desk", false); } world.face(camera);
@@ -253,13 +267,14 @@ async function run() {
     renderer.render(scene, camera); css?.render(cssScene, camera);
   };
   if (location.hostname === "localhost") Object.assign(window, { robot, world, camera, office: { renderer, scene } });
-  renderer.compile(scene, camera); requestAnimationFrame(frame);
+  world.still = async () => { let calmFor = 0; const busy = () => mode === "fly" || mode === "desk" && (chase > 0 && chase < .98 || Math.abs(yaw - turn) > .03); while (calmFor < 2 && mode !== "wait") { if (busy()) { calmFor = 0; await wait(90); } else { calmFor++; await wait(40); } } };
+  world.warm(renderer).then(() => { drawn = 0; }); requestAnimationFrame(frame);
 
   /* Coming back with the Back button */
   addEventListener("pageshow", (e) => { if (!e.persisted) return; root.classList.remove("is-fading", "is-entering"); glide = 1; last = performance.now(); awake(); size(); arrive(); });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (mode !== "gone") { mode = "gone"; leave(false); } });
 
-  state("ready"); world.sky.load().then(() => { if (calm) world.sky.settle(); }); const dressed = world.finish(renderer); world.room.load(dressed.catch(() => {})).then(() => { root.dataset.room = world.room.ready ? "whole" : "open"; }).catch((e) => console.warn("The room stays open at the back:", e)); dressed.then(async () => { root.dataset.surfaces = "full"; while (mode !== "desk") await wait(250); return world.lamp.prepare(renderer, robot?.body || []); }).then(() => { root.dataset.lamp = world.lamp.ready ? "ready" : "fixed"; }).catch((e) => console.warn("The lamp stays lit:", e));
+  state("ready"); world.sky.load().then(() => { if (calm) world.sky.settle(); }); const dressed = world.finish(renderer).then(() => world.warm(renderer)); dressed.then(() => { drawn = 0; }, () => {}); world.room.load(dressed.catch(() => {}), renderer).then(() => { drawn = 0; root.dataset.room = world.room.ready ? "whole" : "open"; }).catch((e) => console.warn("The room stays open at the back:", e)); dressed.then(async () => { root.dataset.surfaces = "full"; while (mode !== "desk") await wait(250); return world.lamp.prepare(renderer, robot?.body || []); }).then(() => { root.dataset.lamp = world.lamp.ready ? "ready" : "fixed"; }).catch((e) => console.warn("The lamp stays lit:", e));
   if (returning) { begin(); return; }
   await wait(pace); say(calm ? "Ready." : "Ready when you are.");
   start.hidden = false; start.onclick = begin; start.focus({ preventScroll: true });

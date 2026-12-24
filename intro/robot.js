@@ -3,7 +3,7 @@
    Click him and he stops and stands by; click again and he carries on. With nobody around he simply stands and waits.
    The mug, books and some keys are cut out of the finished room while the page runs, so the room's own shapes stay as they are. */
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
-import { makePortals } from "./portal.js?v=101";
+import { makePortals } from "./portal.js?v=102";
 
 export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: true, ready: false, flip() {} }, gone = () => {}, enter = () => {}, turnTo = () => {}, sky = { hour: 21, night: true, bright: 0, strength: 0 } } = {}) {
   const DESK = .7575, MUG = [.5, DESK, -.02], PILE = [.77, .02], SIDE = [-.785, .2];
@@ -154,7 +154,9 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
   const route = (a, b) => { const cost = { [a]: 0 }, came = {}, todo = new Set(Object.keys(SPOT)); while (todo.size) { let n = null; for (const k of todo) if (cost[k] !== undefined && (n === null || cost[k] < cost[n])) n = k; if (n === null || n === b) break; todo.delete(n); for (const w of WAYS) if (w.includes(n)) { const o = w[0] === n ? w[1] : w[0], c = cost[n] + far(n, o); if (cost[o] === undefined || c < cost[o]) { cost[o] = c; came[o] = n; } } } const path = []; for (let n = b; n !== a; n = came[n]) path.unshift(n); return path; };
   const floor = (x, z) => { const a = x - .62, b = z - .27, u = a * Math.cos(.25) + b * Math.sin(.25), v = -a * Math.sin(.25) + b * Math.cos(.25); return Math.abs(u) < .085 && Math.abs(v) < .115 ? .0135 : x > -.49 && x < .53 && z > 0 && z < .4 ? .005 : 0; }; // the notebook and the mat are a small step up
 
-  const portal = calm ? null : makePortals(T, scene, { touch }), clip = new T.Plane(V(0, 1, 0), 99); if (!calm) group.traverse((o) => { if (o.material) o.material.clippingPlanes = [clip]; }); // he is cut off cleanly where the ring stands
+  const portal = calm ? null : makePortals(T, scene, { touch }), clip = new T.Plane(V(0, 1, 0), 99), uCut = { value: new T.Vector4(0, 1, 0, 99) }; // he is cut off cleanly where the ring stands
+  const cutHere = (shader) => { shader.uniforms.uCut = uCut; shader.vertexShader = shader.vertexShader.replace("void main() {", "varying vec3 vCut;\nvoid main() {").replace("#include <project_vertex>", "#include <project_vertex>\nvCut = (modelMatrix * vec4(transformed, 1.)).xyz;"); shader.fragmentShader = shader.fragmentShader.replace("void main() {", "varying vec3 vCut; uniform vec4 uCut;\nvoid main() { if (dot(vCut, uCut.xyz) + uCut.w < 0.) discard;"); };
+  if (!calm) group.traverse((o) => { if (o.material) o.material.onBeforeCompile = cutHere; });
   let ground = DESK, away = "", crossing = false;
   let size = .28, tall = false, spot = "homeL", heading = "", x = -.5, z = .3, y = 0, dir = 0, gait = 0, pace = 0, words = "", polite = false, wordsLeft = 0, cheer = 0, love = -1, camera = null, clock = 0, alive = false, here = 0;
   let busy = false, hurry = false, air = 0, grip = null, roll = 0; // busy = holding something; grip = where the visitor's pointer is carrying him
@@ -268,7 +270,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
   const zoneSeen = (n) => { if (!camera) return false; const o = ZONES[n]; spotAt.set(o.x, o.ground + .15, o.z).project(camera); return spotAt.z < 1 && Math.abs(spotAt.x) < .93 && Math.abs(spotAt.y) < .93; };
   const deskSeen = () => { spotAt.set(0, DESK + .2, .2).project(camera); return spotAt.z < 1 && Math.abs(spotAt.x) < .95; };
   const onDesk = (n) => { const [a, b] = SPOT[n], R = tall ? .172 : .2; return { ground: DESK, x: a, z: b, yaw: 0, R, ring: [a, DESK + R + .002, b - .16], eye: [a * .8, DESK + .4, b + .95], look: [a * .9, DESK + .17, b] }; };
-  const cutAt = (p, on) => { if (!on) { clip.normal.set(0, 1, 0); clip.constant = 99; return; } clip.normal.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)); clip.constant = -(clip.normal.x * p.ring[0] + clip.normal.z * p.ring[2]) - .002; };
+  const cutAt = (p, on) => { if (!on) { clip.normal.set(0, 1, 0); clip.constant = 99; uCut.value.set(0, 1, 0, 99); return; } clip.normal.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)); clip.constant = -(clip.normal.x * p.ring[0] + clip.normal.z * p.ring[2]) - .002; uCut.value.set(clip.normal.x, 0, clip.normal.z, clip.constant); };
   function* cast(a, b, line) { // facing the visitor, his hand draws the circle that appears behind him
     yield turn(a.yaw); busy = true; portal.put(0, a); portal.put(1, b); if (line) say(line, 2); const circle = (t, u) => { const w = Math.PI / 2 - u * Math.PI * 4; arms[1].goal = own(.2 + Math.cos(w) * .17, .56 + Math.sin(w) * .2, .26); arms[0].goal = own(-.27, .44, .2); pose.lookX = Math.cos(w) * .5; pose.lookY = -Math.sin(w) * .4; };
     yield hold(1.5, (u, t) => { circle(t, u); pose.lean = -.05; portal.trace(0, u); portal.trace(1, u); }); portal.widen(0); portal.widen(1); yield hold(.55, (u) => { pose.joy = 1; pose.lookX = pose.lookY = 0; hands(own(-.36, .5 + .16 * u, .06), own(.36, .5 + .16 * u, .06)); }); calmDown();
