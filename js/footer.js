@@ -12,10 +12,10 @@
 
   // The big line: each letter floats on its own when the pointer touches it, then settles back.
   const letters = [];
-  footer.querySelectorAll(".footer-line").forEach((line) => {
-    line.replaceChildren(...[...line.textContent].map((char) => {
+  footer.querySelectorAll(".footer-line").forEach((line, row) => {
+    line.replaceChildren(...[...line.textContent].map((char, n) => {
       const el = document.createElement("i");
-      el.textContent = char;
+      el.textContent = char; el.style.setProperty("--n", n + row * 7); // the order in which they rise
       if (char.trim()) letters.push({ el, lift: 0, until: 0, beat: letters.length * 1.7 });
       return el;
     }));
@@ -102,6 +102,13 @@
     });
     if (!raf) raf = requestAnimationFrame(cool);
   }, { passive: true });
+
+  /* The big line comes up out of the ground once it is really in view, and again on every new visit to it. The rise uses `translate`, the floating uses `transform`, so they never disturb each other. */
+  if (title) new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && entry.intersectionRatio >= .45) title.classList.add("is-up");
+    else if (!entry.isIntersecting) title.classList.remove("is-up", "is-settled");
+  }, { threshold: [0, .45] }).observe(title);
+  title?.addEventListener("transitionend", (event) => { if (event.propertyName === "translate" && event.target === letters[letters.length - 1].el && title.classList.contains("is-up")) title.classList.add("is-settled"); }); // from here a floating letter may lean below its line
 
   const arm = () => footer.classList.toggle("is-armed", !calm.matches);
   arm(); calm.addEventListener("change", arm);

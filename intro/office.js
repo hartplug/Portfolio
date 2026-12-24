@@ -3,8 +3,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
-import { makeLamp } from "./lamp.js?v=110";
-import { makeSky } from "./sky.js?v=108";
+import { makeLamp } from "./lamp.js?v=117";
+import { makeSky } from "./sky.js?v=117";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
 
@@ -58,7 +58,7 @@ export async function buildOffice({ screenW, lite, art, progress }) {
   scene.background = new THREE.Color("#08080c");
   scene.fog = new THREE.Fog("#08080c", 9, 19);
   /* The room opens with small colour pictures and smooth surfaces, so the visitor isn't kept waiting. finish() then puts the full pictures in. */
-  const light = (n) => /^(wood|floor|rug|leaf|plaster)/.test(n) ? n + "-s" : n, final = (n) => lite ? light(n) : n, slots = [];
+  const light = (n) => /^(floor|rug|leaf|plaster)/.test(n) ? n + "-s" : n, final = (n) => lite ? light(n) : n, slots = [];
   const evenly = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1), towards = {}; evenly.needsUpdate = true;
   const smooth = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); smooth.wrapS = smooth.wrapT = THREE.RepeatWrapping; smooth.needsUpdate = true;
   const scaled = (t, s) => { const c = t.clone(); c.repeat.set(1 / s[0], 1 / s[1]); return c; };
@@ -291,8 +291,20 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
       for (let q = 0; q < add4.length; q++) { const to = add4[q][0], src = add4[q][1], z2 = add4[q][2]; for (let e = 0; e < z2; e++) { let t = 0; for (let k = 0, m = 0; k < near.length; k += step, m++) t += weigh[m] * src[near[k] * z2 + e]; to[i * z2 + e] = Math.round(t / all); } } }
     for (const n in sum) g.setAttribute(n, new THREE.BufferAttribute(sum[n], o[n].itemSize, o[n].normalized)); const m = new THREE.Mesh(g, old.material); m.position.set(...C); root.add(m);
   };
+  /* For the view from above, every piece is put in order: the room itself, then what hangs on the right wall, on the front wall and on the ceiling, so those can be left out */
+  const parts = [], extras = [[], []]; let seen = "", frontWall = null, paperShade = null;
+  const sorted = (from, at, p) => {
+    const bins = [[], [], []], [x0, y0, z0] = p.lo, [sx, sy1, sz1] = p.size, k = at.length === 0 ? 0 : 1 / 65535;
+    for (let i = 0; i < from.length; i += 3) { let x = 9, y = 9, z = 9; for (let c = 0; c < 3; c++) { const v = from[i + c] * 4; x = Math.min(x, x0 + at[v] * k * sx); y = Math.min(y, y0 + at[v + 1] * k * sy1); z = Math.min(z, z0 + at[v + 2] * k * sz1); } const to = bins[y > 2.6 || z > 4.02 ? 2 : x > 3.2 ? 1 : 0]; to.push(from[i], from[i + 1], from[i + 2]); }
+    const index = new from.constructor(from.length); let n = 0; for (const q of bins) { index.set(q, n); n += q.length; } return { index, all: n, right: bins[0].length + bins[1].length, base: bins[0].length };
+  };
+  const openUp = (how) => { // "" everything, "right" without ceiling and front wall, "base" also without the right wall
+    if (how === seen) return; seen = how; for (const [g, c] of parts) g.setDrawRange(0, c[how || "all"]); leaf.visible = !how; if (frontWall) frontWall.visible = !how; if (paperShade) paperShade.material.color.set(how ? "#c98a55" : "#ffffff");
+    if (!extras[0].length) for (const o of root.children) { if (o === leaf || o === room.door || parts.some(([g]) => g === o.geometry)) continue; if (o.position.y > 2.6 || o.position.z > 4.02 || o === spill) extras[0].push(o); else if (o.position.x > 3.2) extras[1].push(o); }
+    for (const o of extras[0]) o.visible = !how; for (const o of extras[1]) if (o.userData.back === undefined) o.visible = how !== "base" && (o.renderOrder !== 1 || frames[o.userData.frame]?.fade > 0);
+  };
   const room = { root, ready: false, door: null, open(v) { wide = v; }, get ajar() { return ajar; },
-    see(camera) { const p = camera.position, inside = room.ready && p.z < 4.16 && p.y < 2.86 && p.x < 3.26; if (inside !== root.visible) root.visible = inside; if (whole.on.ok) whole.mix.value = inside ? 1 : 0; },
+    see(camera) { const p = camera.position, inside = room.ready && (room.above || p.z < 4.16 && p.y < 2.86 && p.x < 3.26); if (inside !== root.visible) root.visible = inside; if (room.ready) openUp(room.above && !(p.z < 4.16 && p.y < 2.6 && p.x < 3.26) ? p.x > 3.2 ? "base" : "right" : ""); if (whole.on.ok) whole.mix.value = inside ? 1 : 0; },
     async load(settled, renderer) {
       if (!zips) return; // the oldest browsers keep the open room
       const [h, b, ...t] = await Promise.all([fetch(new URL("rest.json?v=94", HERE)).then((r) => r.json()), load("rest.gz?v=94").then(unzip), ...["light-front", "light-right", "light-ceiling", "day-front", "day-right", "day-ceiling", "whole-floor", "whole-dark-floor", "whole-day-floor"].map((n) => picture(n, { repeat: false }))]), breathe = () => new Promise((r) => setTimeout(r, 24));
@@ -301,10 +313,10 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
         const g = new THREE.BufferGeometry(), c = p.count, attr = (n, T, at, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(from(T, at, c * k, k, b), k, norm));
         attr("position", Uint16Array, p.pos, 4, true); attr("normal", Int8Array, p.nor, 4, true); attr("uv", Int16Array, p.uv, 2, false); attr("aLight", Uint8Array, p.light, 4, true); attr("aDir", Uint8Array, p.dir, 4, true); attr("aTint", Uint8Array, p.col, 4, true);
         const on = g.attributes.aLight.array, both = on.slice(); for (let i = 0, v = 0; i < c; i++) { v = v + b[p.day + i] & 255; both[i * 4 + 3] = v; } g.setAttribute("aDark", new THREE.BufferAttribute(both, 4, true)); // the desk lamp barely reaches this half
-        g.setIndex(new THREE.BufferAttribute(from(p.wide ? Uint32Array : Uint16Array, p.idx, p.tris, 1, b), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, .5, .5), 1);
-        const door = p.zone === "door", m = new THREE.Mesh(g, stuff["m:" + p.mat]); m.position.set(...p.lo.map((v, k) => v - (door ? HINGE[k] : 0))); m.scale.set(...p.size); (door ? leaf : root).add(m); if (p.mat === "ceramic") mend(m); await breathe(); await gentle();
+        const order = from(p.wide ? Uint32Array : Uint16Array, p.idx, p.tris, 1, b), cuts = p.zone === "door" ? null : sorted(order, g.attributes.position.array, p); g.setIndex(new THREE.BufferAttribute(cuts ? cuts.index : order, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, .5, .5), 1);
+        const door = p.zone === "door", m = new THREE.Mesh(g, stuff["m:" + p.mat]); m.position.set(...p.lo.map((v, k) => v - (door ? HINGE[k] : 0))); m.scale.set(...p.size); if (cuts) parts.push([g, cuts]); if (p.mat === "shade") paperShade = m; (door ? leaf : root).add(m); if (p.mat === "ceramic") mend(m); await breathe(); await gentle();
       }
-      h.planes.forEach((p, i) => { pic["light-" + p.name] = t[i]; (dayPic[p.name] ||= {}).value = t[i + 3]; const m = flat(p, { ...LOOK.plaster, ...(p.name === "ceiling" ? { color: "#5a5654" } : {}) }, 0, null, p.name === "front" ? [.4227, .5773, 0, .7655] : null, root); m.material.normalMap.dispose(); m.material.normalMap = wall.normalMap; });
+      h.planes.forEach((p, i) => { pic["light-" + p.name] = t[i]; (dayPic[p.name] ||= {}).value = t[i + 3]; const m = flat(p, { ...LOOK.plaster, ...(p.name === "ceiling" ? { color: "#5a5654" } : {}) }, 0, null, p.name === "front" ? [.4227, .5773, 0, .7655] : null, root); m.material.normalMap.dispose(); m.material.normalMap = wall.normalMap; if (p.name === "front") frontWall = m; });
       whole.on.value = t[6]; whole.off.value = t[7]; whole.day.value = t[8]; whole.on.ok = true;
       /* Lamps that glow */
       live(new THREE.PlaneGeometry(2.6, 1.46), plain({ color: "#efe9e2" }), .3, 2.884, 2, 0, Math.PI / 2); for (const [x, z] of [[-2.3, 3.72], [0, 3.72], [2.2, 3.72], [2.86, 1.62], [2.86, 2.98]]) { live(new THREE.CircleGeometry(.05, 28), plain({ color: "#ffe2b8" }), x, 2.877, z, 0, Math.PI / 2); }

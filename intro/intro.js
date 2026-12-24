@@ -28,11 +28,11 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=110"), import("./brand.js")]), meeting = import("./robot.js?v=110").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=117"), import("./brand.js")]), meeting = import("./robot.js?v=117").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   /* Sharpness: light while the camera flies in, then a step sharper at a time for as long as this machine stays just as smooth */
-  const full = Math.min(devicePixelRatio || 1, lite ? 1.6 : 2), LEVELS = [...new Set([lite ? 1.2 : 1, 1.25, 1.5, 1.75, 2].map((v) => Math.min(full, v)))].sort((a, b) => a - b);
-  let level = 0, dpr = LEVELS[0];
+  const full = Math.min(devicePixelRatio || 1, lite ? 2.6 : 2), LEVELS = [...new Set((lite ? [1.25, 1.6, 2, 2.6] : [1, 1.25, 1.5, 1.75, 2]).map((v) => Math.min(full, v)))].sort((a, b) => a - b);
+  let level = lite ? Math.min(1, LEVELS.length - 1) : 0, dpr = LEVELS[level];
   renderer.debug.checkShaderErrors = location.hostname === "localhost" && location.search.includes("shaders"); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   engine("ready");
   // The monitor takes the shape of the visitor's window, so the zoomed-in screen matches the real page exactly.
@@ -55,7 +55,7 @@ async function run() {
   world.reflections(renderer);
   office("built"); await wait(pace);
 
-  const nextShape = () => { try { const all = [...site.element.firstChild.contentDocument.querySelectorAll(".li-states button")], at = all.findIndex((b) => b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-current") === "true"); all[(at + 1) % all.length].click(); } catch { /* phones show a picture on the monitor, so nothing changes there */ } }; // when he presses Enter
+  const nextShape = () => { if (alive) { alive.next(); return; } try { const all = [...site.element.firstChild.contentDocument.querySelectorAll(".li-states button")], at = all.findIndex((b) => b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-current") === "true"); all[(at + 1) % all.length].click(); } catch { /* phones show a picture on the monitor, so nothing changes there */ } }; // when he presses Enter
   /* The robot who lives on the desk. If he can't be made, the office carries on without him. */
   const bubble = $("bubble"), says = $("says"), choices = $("choices"), headAt = new THREE.Vector3(), edge = new THREE.Vector3(); let held = null; let robot = null, chasing = false, chase = 0, speed = 0; const prey = new THREE.Vector3(), spy = new THREE.Vector3();
   try { robot = (await meeting)?.makeRobot(THREE, scene, { calm, touch: lite, sky: world.sky, lamp: world.lamp, gone: world.gone, enter: nextShape, turnTo: (deg, along) => { face(-deg / 180 * Math.PI); chasing = !!along && !!robot?.far; } }); } catch (e) { console.warn("Robot unavailable:", e); }
@@ -76,11 +76,15 @@ async function run() {
   const css = lite ? null : new CSS3DRenderer({ element: $("monitor-layer") }), cssScene = new THREE.Scene();
   const from = new THREE.Vector3(), aim = new THREE.Vector3(), desk = new THREE.Vector3(), FOV = 35, half = () => Math.tan(FOV * Math.PI / 360);
   let path, aims;
-  let site = null, monitorRest = 30;
+  let site = null, alive = null, monitorRest = 30, monitorFirst = Promise.resolve(); // the page in the monitor gets the line to itself before the big pictures of the room are fetched
   if (lite) { // dark until the picture of the main page arrives; the drawn screen steps in only if it can't
     screen.material.dispose(); screen.material = new THREE.MeshBasicMaterial({ color: "#07090b", toneMapped: false });
     const show = (map) => { screen.material.map = map; screen.material.color.set("#ffffff"); screen.material.needsUpdate = true; };
-    new THREE.TextureLoader().loadAsync("room/monitor.webp?v=94").then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; show(t); })
+    const shapes = import("./shapes.js?v=117").catch((e) => { console.warn("The monitor keeps a still picture:", e); return null; });
+    shapes.then(async (kit) => { // the page without its moving shape; the office draws the shape itself, changing just as it does on a computer
+      const t = await new THREE.TextureLoader().loadAsync(kit ? "room/monitor-bare.webp?v=117" : "room/monitor.webp?v=94"); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; show(t);
+      if (kit) { alive = kit.makeShapes(THREE, screenW, SCREEN.h); alive.group.position.set(0, SCREEN.y, SCREEN.z + .002); scene.add(alive.group); if (location.hostname === "localhost") window.shapes = alive; }
+    })
       .catch(() => fonts.then(() => show(welcome(THREE, brand, art))));
   } else {
     const link = line("Portfolio link");
@@ -93,7 +97,9 @@ async function run() {
       const w = frame.contentWindow, draw = w.requestAnimationFrame.bind(w); let id = 0, last = 0, on = false; const jobs = new Map(), run = (t) => { on = false; if (t - last >= monitorRest) { last = t; const now = [...jobs.values()]; jobs.clear(); for (const f of now) try { f.call(w, t); } catch (e) { console.warn(e); } } if (jobs.size && !on) { on = true; draw(run); } };
       w.requestAnimationFrame = (f) => { jobs.set(++id, f); if (!on) { on = true; draw(run); } return id; }; w.cancelAnimationFrame = (n) => { jobs.delete(n); };
     } catch { /* it simply runs at its own pace */ } });
-    frame.src = url; holder.append(frame);
+    const poster = new Image(); poster.className = "site-poster"; poster.alt = ""; poster.crossOrigin = "anonymous"; poster.src = "room/monitor.webp?v=94"; // a picture of the page stands in until the page itself is running
+    monitorFirst = Promise.race([loaded, wait(7000)]); loaded.then(() => wait(1300)).then(() => { poster.classList.add("is-off"); setTimeout(() => poster.remove(), 900); });
+    frame.src = url; holder.append(frame, poster);
     site = new CSS3DObject(holder); site.position.copy(middle); site.scale.setScalar(SCREEN.h / innerHeight); cssScene.add(site);
     const box = holder; // CSS3DObject sets pointer-events itself; the canvas on top does the clicking
     box.style.pointerEvents = "none";
@@ -141,7 +147,7 @@ async function run() {
   const takeOver = () => { if (!spin) return; spin = null; spun = true; $("pick-tour").textContent = "Teleport with me"; turn = yaw; freed = performance.now(); robot.host(false); robot.tell("It’s all yours. Drag to look around!", 3); };
   const alone = () => { takeOver(); robot?.stay(); robot?.hush(); }; // the visitor looks around without him: no more questions
   const turnBy = (dx, dy) => { // dx > 0 looks left
-    alone(); chasing = false; turn += dx; if (!whole()) turn = clamp(turn, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy * (1 - round), -.12, .55); nodTo = clamp(nodTo + dy * round * .9, -.55, .5); $("hint").classList.add("is-off"); awake();
+    alone(); chasing = false; turn += dx; if (!whole()) turn = clamp(turn, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy * 1.7 * (1 - round), -.12, 1.12); nodTo = clamp(nodTo + dy * round * .9, -.55, .5); $("hint").classList.add("is-off"); awake();
   };
   const face = (a) => { chasing = false; turn += wrap(a - turn); nodTo = 0; tilt = 0; awake(); $("hint").classList.add("is-off"); }; // the short way round
   sides.forEach((b, i) => b.addEventListener("click", () => { alone(); if (outTo) lookOut(false); chasing = false; const q = Math.PI / 2, d = i ? -1 : 1; turn = (Math.round(turn / q) + d) * q; nodTo = tilt = 0; keyed = true; $("hint").classList.add("is-off"); awake(); }));
@@ -159,6 +165,12 @@ async function run() {
   const lookOut = (on) => {
     if (mode !== "desk" || !!outTo === on) return; chasing = false; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); const place = $("place"); place.classList.toggle("is-on", on); place.setAttribute("aria-hidden", String(!on)); if (on) { told.textContent = tale(); world.sky.plane.soon(); } more.hidden = !on || calm; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
   };
+  /* Two fingers: spreading them comes closer, pinching steps back */
+  const fingers = new Map(); let gap = 0;
+  const closer = (k) => { takeOver(); backTo = clamp(backTo * k, .5, lite ? 1.5 : 2.3); awake(); };
+  canvas.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch") return; fingers.set(e.pointerId, [e.clientX, e.clientY]); gap = 0; });
+  addEventListener("pointermove", (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size !== 2 || mode !== "desk") return; dragged = true; const [a, b] = [...fingers.values()], d = Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); if (gap) closer(gap / d); gap = d; }, { passive: true });
+  for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => { fingers.delete(e.pointerId); gap = 0; });
   /* The robot's offers */
   $("pick-work").addEventListener("click", () => go());
   $("pick-tour").addEventListener("click", () => { if (calm) { robot.hush(); sides[1].click(); } else if (!spun && whole()) showRoom(); else { toured = true; robot.tour(); } $("hint").classList.add("is-off"); awake(); });
@@ -174,7 +186,7 @@ async function run() {
     mode = "desk"; state("desk"); enter.hidden = false; view.hidden = false; say(""); { const a = parseFloat(new URLSearchParams(location.search).get("look")); if (a) (async () => { while (!whole()) await wait(100); face(-a * Math.PI / 180); if (calm) yaw = turn; })(); } // ?look=180 arrives facing the door
     $("enter-text").textContent = lite ? "Tap the screen to enter" : "Click the screen to enter";
     enter.focus({ preventScroll: true }); if (robot && !robot.alive) setTimeout(() => robot.start(resting ? "" : "back", camera), 300); robot?.arrived();
-    $("hint").textContent = lite ? "Drag to look all around the room" : "Drag to look all around the room"; $("hint").hidden = false; setTimeout(() => $("hint").classList.add("is-off"), 9000); // it sits over the keyboard, where the robot works
+    $("hint").textContent = "Drag to look around or from above"; $("hint").hidden = false; setTimeout(() => $("hint").classList.add("is-off"), 9000); // it sits over the keyboard, where the robot works
   };
   const begin = () => {
     boot.classList.add("is-off"); boot.inert = true; clock = 0;
@@ -185,7 +197,7 @@ async function run() {
     if (calm) { mode = "gone"; leave(false); return; }
     mode = "enter"; state("enter"); root.classList.add("is-entering"); clock = 0; hot = false; $("hint").classList.add("is-off"); canvas.classList.remove("is-hot");
     startPos.copy(camera.position); startAim.copy(look);
-    try { site.element.firstChild.contentDocument.querySelector(".li-states button").click(); } catch { /* the monitor returns to the first formation, which is how the real page opens */ }
+    alive?.first(); try { site?.element.firstChild.contentDocument.querySelector(".li-states button").click(); } catch { /* the monitor returns to the first formation, which is how the real page opens */ }
     const d = Math.min(SCREEN.h / 2 / half(), screenW / 2 / (half() * camera.aspect)); // the screen exactly fills the window
     endPos.set(0, SCREEN.y, SCREEN.z + d);
   };
@@ -198,7 +210,7 @@ async function run() {
   addEventListener("pointermove", (e) => {
     if (drag && drag.id === e.pointerId) {
       if (!dragged && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) { dragged = true; canvas.classList.add("is-dragging"); if (drag.him) drag.held = robot.grab(); }
-      if (dragged && drag.held) { onScreen(e); robot.carry(ray); awake(); } else if (dragged && mode === "desk" && !drag.him) turnBy((e.clientX - drag.x) / innerWidth * (lite ? 2.2 : 2.6), (e.clientY - drag.y) / innerHeight * .9);
+      if (dragged && drag.held) { onScreen(e); robot.carry(ray); awake(); } else if (dragged && mode === "desk" && !drag.him && fingers.size < 2) turnBy((e.clientX - drag.x) / innerWidth * (lite ? 2.2 : 2.6), (e.clientY - drag.y) / innerHeight * .9);
       drag.x = e.clientX; drag.y = e.clientY;
     }
     if (e.pointerType === "touch") return;
@@ -214,7 +226,7 @@ async function run() {
       const l = .72 - round * 1.02; px = nx; py = ny; sx += dx; sy += dy; turn -= dx * l; yaw -= dx * l; tilt += dy * .4 * (1 - round); pitch += dy * .4 * (1 - round);
     }
     drag = null; canvas.classList.remove("is-dragging"); });
-  addEventListener("wheel", (e) => { if (mode !== "desk") return; awake(); backTo = clamp(backTo * Math.exp(clamp(e.deltaY, -60, 60) * .0016), .8, lite ? 1.5 : 2.3); }, { passive: true });
+  addEventListener("wheel", (e) => { if (e.ctrlKey && e.target === canvas) e.preventDefault(); if (mode !== "desk") return; closer(Math.exp(clamp(e.deltaY, -60, 60) * (e.ctrlKey ? .01 : .0016))); }, { passive: false }); // ctrlKey: two fingers on a touchpad
   addEventListener("keydown", (e) => { const k = { ArrowLeft: [.16, 0], ArrowRight: [-.16, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (k && mode === "desk") { e.preventDefault(); if (round > .5) k[1] *= -1; keyed = true; turnBy(...k); } });
   canvas.addEventListener("click", (e) => { if (dragged) { dragged = false; return; } if (mode === "fly") pull = 1; else if (outTo && outside > .6) { onScreen(e); const at = ray.intersectObject(world.pane)[0]; if (at && !calm) { touchedSky = true; world.sky.poke(at.point, camera); told.textContent = tale(); } } else { const what = under(e); if (what === "screen") go(); else if (what?.kind === "window") { lookOut(true); robot?.tap(what); } else if (what?.kind === "door") { waved = -1e9; goodbye(true); } else if (what?.kind === "frame") world.room.turnPage(what.i, calm); else if (mode === "desk") robot?.tap(what); } });
   enter.addEventListener("click", go);
@@ -222,7 +234,7 @@ async function run() {
 
   /* Frame loop */
   let wasLeft = false, last = performance.now(), drawn = 0, paces = new Float32Array(60), count = 0, pause = 20, ref = null, trying = true, heavy = 0;
-  const moving = () => mode !== "desk" || Math.abs(yaw - turn) > .02 || chase > .001 && chase < .985 || outside > 0 && outside < 1;
+  const moving = () => mode !== "desk" || Math.abs(yaw - turn) > .02 || chase > .001 && chase < .985 || Math.abs(tilt - pitch) > .02 || outside > 0 && outside < 1;
   const setLevel = (n) => { level = n; dpr = LEVELS[n]; count = 0; pause = 12; size(); };
   const judge = () => { // compares one second with the last: the display's own pace (60, 120, or a 30 to save power) never counts against it
     const o = Float32Array.from(paces).sort(), m = o[30], late = o[56];
@@ -258,7 +270,9 @@ async function run() {
       ball.setFromVector3(arm.subVectors(from, aim));
       ball.radius *= back; ball.theta += wrap(yaw) + sx * .72 * s + Math.sin(now / 5200) * .26 * drift; ball.theta = clamp(ball.theta, -.75, lite ? .52 : .85); // never behind the chair or the walls
       ball.phi = clamp(ball.phi - pitch + sy * .4 * s - (.05 + Math.sin(now / 7400) * .05) * drift - wide * .06, .35, 1.54);
-      camera.position.setFromSpherical(ball).add(aim); look.copy(aim);
+      const lift = soft(.12, 1, pitch) * (mode === "desk" ? 1 : 0) * (1 - round); // pulled down: the view rises and settles on the desk itself, close enough that the walls never end in the picture
+      if (lift > 0) { aim.y -= .34 * lift; aim.z += .26 * lift; ball.radius *= 1 - .1 * lift; ball.radius = Math.min(ball.radius, Math.max(1.2, (3.75 - aim.y) / Math.cos(ball.phi))); }
+      camera.position.setFromSpherical(ball).add(aim); look.copy(aim); world.room.above = lift > 0;
       if (mode === "desk") camera.position.x = Math.max(-3.05, camera.position.x); // stay on this side of the left wall
       { // from the desk out into the room, and round
         round = mode === "desk" && whole() ? soft(.5, 1.12, Math.abs(wrap(yaw))) : 0; nod += (nodTo - nod) * k; if (round < .02) nodTo = 0;
@@ -293,6 +307,7 @@ async function run() {
     world.rim.material.opacity += ((hot ? .5 : .2) - world.rim.material.opacity) * Math.min(1, dt * 8);
     { const left = wrap(yaw) > .5 && wrap(yaw) < 2.7 || outside > .3; if (left && !wasLeft) world.sky.plane.soon(3); wasLeft = left; if (outTo && world.sky.news) told.textContent = tale(); if (calm) { world.sky.tick(8); world.room.tick(8, .05, true); } else world.animate(now / 1000, left && mode === "desk", false); } world.face(camera);
     beacon.tick(dt, mode === "desk" && !!robot && (robot.pointing || calm && robot.asking || hot && robot.asking)); if (robot) { robot.update(dt, camera); speak(); robot.through(renderer, camera, (c) => world.room.see(c)); }
+    if (alive) { alive.group.visible = front.subVectors(camera.position, middle).z > 0 && !(outside > .7); if (alive.group.visible) alive.tick(dt, renderer, camera, calm); }
     renderer.render(scene, camera); css?.render(cssScene, camera);
   };
   if (location.hostname === "localhost") Object.assign(window, { robot, world, camera, office: { renderer, scene } });
@@ -303,7 +318,7 @@ async function run() {
   addEventListener("pageshow", (e) => { if (!e.persisted) return; root.classList.remove("is-fading", "is-entering"); glide = 1; last = performance.now(); awake(); size(); arrive(); });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (mode !== "gone") { mode = "gone"; leave(false); } });
 
-  state("ready"); world.sky.load().then(() => { if (calm) world.sky.settle(); }); const dressed = world.finish(renderer).then(() => world.warm(renderer)); dressed.then(() => { drawn = 0; }, () => {}); world.room.load(dressed.catch(() => {}), renderer).then(() => { drawn = 0; root.dataset.room = world.room.ready ? "whole" : "open"; }).catch((e) => console.warn("The room stays open at the back:", e)); dressed.then(async () => { root.dataset.surfaces = "full"; while (mode !== "desk") await wait(250); return world.lamp.prepare(renderer, robot?.body || []); }).then(() => world.sky.dress(renderer).then(() => { drawn = 0; root.dataset.city = "ready"; }, (e) => console.warn("The drawn city stays:", e))).then(() => { root.dataset.lamp = world.lamp.ready ? "ready" : "fixed"; }).catch((e) => console.warn("The lamp stays lit:", e));
+  state("ready"); world.sky.load().then(() => { if (calm) world.sky.settle(); }); const dressed = monitorFirst.then(() => world.finish(renderer)).then(() => world.warm(renderer)); dressed.then(() => { drawn = 0; }, () => {}); monitorFirst.then(() => world.room.load(dressed.catch(() => {}), renderer)).then(() => { drawn = 0; root.dataset.room = world.room.ready ? "whole" : "open"; }).catch((e) => console.warn("The room stays open at the back:", e)); dressed.then(async () => { root.dataset.surfaces = "full"; while (mode !== "desk") await wait(250); return world.lamp.prepare(renderer, robot?.body || []); }).then(() => world.sky.dress(renderer).then(() => { drawn = 0; root.dataset.city = "ready"; }, (e) => console.warn("The drawn city stays:", e))).then(() => { root.dataset.lamp = world.lamp.ready ? "ready" : "fixed"; }).catch((e) => console.warn("The lamp stays lit:", e));
   if (returning) { begin(); return; }
   await wait(pace); say(calm ? "Ready." : "Ready when you are.");
   start.hidden = false; start.onclick = begin; start.focus({ preventScroll: true });
