@@ -28,7 +28,7 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=94"), import("./brand.js")]), meeting = import("./robot.js?v=94").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=96"), import("./brand.js")]), meeting = import("./robot.js?v=96").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   let dpr = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
@@ -49,7 +49,7 @@ async function run() {
   office = line("Office"); if (percent) office(percent + "%");
   const { art, world } = await making, { scene, screen } = world;
   fonts.then(world.repaint); // the sign may have been painted before its lettering arrived
-  { const h = parseFloat(new URLSearchParams(location.search).get("hour")); if (h >= 0) world.sky.at(h); } // ?hour=21 shows the office at that hour
+  { const h = parseFloat(new URLSearchParams(location.search).get("hour")); if (h >= 0) world.sky.at(h); const s = new URLSearchParams(location.search).get("sky"); if (["rain", "storm", "rainbow", "aurora", "meteors", "fireworks", "birds", "balloons"].includes(s)) world.sky.show(s); } // ?hour=21 shows the office at that hour
   world.reflections(renderer);
   office("built"); await wait(pace);
 
@@ -123,8 +123,10 @@ async function run() {
   for (const a of card.querySelectorAll("a")) a.href = new URL(a.dataset.page, url).href;
   /* Looking out of the window: the camera glides over to it and back */
   let outside = 0, outTo = 0; const view = $("outside"), seat = new THREE.Vector3(), sight = new THREE.Vector3(), told = $("time");
+  const more = $("sky-next"); let touchedSky = false; const tale = () => world.sky.words() + (world.sky.scene === "clear" && !touchedSky && !calm ? " · Tap the sky" : "");
+  more.addEventListener("click", () => { world.sky.next(); awake(); });
   const lookOut = (on) => {
-    if (mode !== "desk" || !!outTo === on) return; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); if (on) { told.textContent = world.sky.words(); world.sky.plane.soon(); } turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
+    if (mode !== "desk" || !!outTo === on) return; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); if (on) { told.textContent = tale(); world.sky.plane.soon(); } more.hidden = !on || calm; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
   };
   view.addEventListener("click", () => { const on = !outTo; lookOut(on); if (on) robot?.tap({ kind: "window" }); });
   addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (cardOn) { goodbye(false); home.focus({ preventScroll: true }); } else if (outTo) { lookOut(false); view.focus({ preventScroll: true }); } else if (mode === "desk" && round > .5) face(0); });
@@ -178,20 +180,21 @@ async function run() {
     drag = null; canvas.classList.remove("is-dragging"); });
   addEventListener("wheel", (e) => { if (mode !== "desk") return; awake(); backTo = clamp(backTo * Math.exp(clamp(e.deltaY, -60, 60) * .0016), .8, lite ? 1.5 : 2.3); }, { passive: true });
   addEventListener("keydown", (e) => { const k = { ArrowLeft: [.16, 0], ArrowRight: [-.16, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (k && mode === "desk") { e.preventDefault(); if (round > .5) k[1] *= -1; keyed = true; turnBy(...k); } });
-  canvas.addEventListener("click", (e) => { if (dragged) { dragged = false; return; } if (mode === "fly") pull = 1; else { const what = under(e); if (what === "screen") go(); else if (what?.kind === "window") { lookOut(true); robot?.tap(what); } else if (what?.kind === "door") { waved = -1e9; goodbye(true); } else if (what?.kind === "frame") world.room.turnPage(what.i, calm); else if (mode === "desk") robot?.tap(what); } });
+  canvas.addEventListener("click", (e) => { if (dragged) { dragged = false; return; } if (mode === "fly") pull = 1; else if (outTo && outside > .6) { onScreen(e); const at = ray.intersectObject(world.pane)[0]; if (at && !calm) { touchedSky = true; world.sky.poke(at.point, camera); told.textContent = tale(); } } else { const what = under(e); if (what === "screen") go(); else if (what?.kind === "window") { lookOut(true); robot?.tap(what); } else if (what?.kind === "door") { waved = -1e9; goodbye(true); } else if (what?.kind === "frame") world.room.turnPage(what.i, calm); else if (mode === "desk") robot?.tap(what); } });
   enter.addEventListener("click", go);
   addEventListener("keydown", (e) => { if (mode === "fly" && (e.key === "Enter" || e.key === " " || e.key === "Escape")) { e.preventDefault(); pull = 1; } });
 
   /* Frame loop */
-  let wasLeft = false, last = performance.now(), slow = 0, count = 0, drawn = 0;
+  let wasLeft = false, last = performance.now(), slow = 0, count = 0, drawn = 0, sharp = 0, eased = false;
   const frame = (now) => {
     requestAnimationFrame(frame);
     if (mode === "desk" && now - touched > 30000 && now - last < 30) return; // left alone: half the frames, to spare the battery
     const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
     if (document.hidden || mode === "gone") return;
     if (mode === "wait" && drawn++ > 5) return; // hidden behind the start screen: no need to keep drawing
-    if (mode !== "wait" && raw < .2 && dpr > 1) { count++; slow += raw > .024 && !(raw > .031 && raw < .036) ? 1 : 0; // a steady 30 a second is a power-saving cap, not a slow machine
-      if (count === 90) { if (slow > 45) { dpr = Math.max(1, dpr - .4); size(); } count = slow = 0; } } // ease off on slower machines
+    /* Ease off on slower machines: a little less sharpness for a smooth picture. A steady 30 a second may only be a power-saving cap, so if less sharpness changes nothing, it is given back. */
+    if (mode !== "wait" && raw < .2 && !eased && (dpr > 1 || sharp) && now - touched < 29000) { count++; slow += raw;
+      if (count === 90) { const each = slow / 90; count = slow = 0; if (each > .0215 && dpr > 1) { sharp ||= dpr; dpr = Math.max(1, dpr - .4); size(); } else { if (sharp && each > .031 && each < .0355) { dpr = sharp; size(); eased = true; } sharp = 0; } } }
     clock += dt;
     sx += (px - sx) * Math.min(1, dt * 3); sy += (py - sy) * Math.min(1, dt * 3);
     if (mode === "fly") {
@@ -239,7 +242,7 @@ async function run() {
     }
     camera.lookAt(look); world.room.see(camera);
     world.rim.material.opacity += ((hot ? .5 : .2) - world.rim.material.opacity) * Math.min(1, dt * 8);
-    { const left = wrap(yaw) > .5 && wrap(yaw) < 2.7 || outside > .3; if (left && !wasLeft) world.sky.plane.soon(3); wasLeft = left; if (calm) { world.sky.tick(8); world.room.tick(8, .05, true); } else world.animate(now / 1000, left && mode === "desk", false); } world.face(camera);
+    { const left = wrap(yaw) > .5 && wrap(yaw) < 2.7 || outside > .3; if (left && !wasLeft) world.sky.plane.soon(3); wasLeft = left; if (outTo && world.sky.news) told.textContent = tale(); if (calm) { world.sky.tick(8); world.room.tick(8, .05, true); } else world.animate(now / 1000, left && mode === "desk", false); } world.face(camera);
     if (robot) { robot.update(dt, camera); speak(); }
     renderer.render(scene, camera); css?.render(cssScene, camera);
   };

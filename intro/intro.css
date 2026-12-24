@@ -78,3 +78,9 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--night)
 @media (max-height: 520px) { .goodbye { bottom: 12px; padding: 16px 18px; } .goodbye p { margin-bottom: 10px; font-size: 14px; line-height: 1.4; } }
 @media (prefers-reduced-motion: reduce) { .goodbye { transition-duration: .01s; } }
 @media (min-width: 1240px) and (min-height: 521px) { .goodbye { bottom: 50%; left: calc(50% - 400px); transform: translate(-50%, calc(50% + 14px)); } .goodbye.is-on { transform: translate(-50%, 50%); } }
+
+/* Looking out: the visitor can ask for the next bit of weather */
+.sky-next { position: fixed; z-index: 4; bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px)); left: 50%; display: inline-flex; gap: 12px; align-items: center; min-height: 46px; padding: 0 20px; border: 1px solid rgb(236 230 217 / .26); border-radius: 3px; background: rgb(8 8 12 / .84); color: var(--ivory); font: 500 14px var(--mono); white-space: nowrap; cursor: pointer; transform: translateX(-50%); }
+.sky-next[hidden] { display: none; }
+.sky-next:hover { border-color: var(--ember); }
+.is-entering .sky-next { opacity: 0; pointer-events: none; }

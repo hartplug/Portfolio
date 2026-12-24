@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
-import { makeSky } from "./sky.js?v=94";
+import { makeSky } from "./sky.js?v=96";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
 
@@ -329,7 +329,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   })().catch((e) => console.warn("The room keeps its evening light:", e)));
   sky.settle = () => { sky.fade(1); paintDay(); };
   const clockTick = () => { if (sky.fixed === undefined) { const d = new Date(); sky.set(d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600, d); } paintDay(); };
-  sky.at = (h) => { sky.fixed = h; if (h === undefined) clockTick(); else { sky.set(h); paintDay(); } }; clockTick(); let looked = 0;
+  sky.at = (h) => { sky.fixed = h; if (h === undefined) clockTick(); else { sky.set(h); paintDay(); } }; clockTick(); let looked = 0; sky.moved = paintDay; // rain, lightning and the northern lights reach into the room
   const gone = (mug, books, note) => uGone.value.set(mug, books, note).multiplyScalar(lamp.ready ? 1 : 0);
 
   let blink = 0, was = 0;
