@@ -88,7 +88,7 @@ const STAGES = ["Problem", "Current workflow", "Tools & constraints", "Outcomes 
 const FREQUENCY = ["Several times a day", "Daily", "A few times a week", "Weekly", "Less often"];
 const REVIEW = ["Review each item", "Review exceptions", "Approve before final action"];
 const PRIORITY = ["Reduce repeated manual work", "Improve visibility or tracking", "Reduce missed handoffs", "Improve consistency or checks", "Not sure yet"];
-const EMAIL = "taiwophilip@consultant.com", SUBJECT = "Automation workflow enquiry";
+const EMAIL = "taiwophilip44@gmail.com", SUBJECT = "Automation workflow enquiry";
 
 /* One-tap starting points. Every value is an invented example the visitor can edit. */
 const PRESETS = {
