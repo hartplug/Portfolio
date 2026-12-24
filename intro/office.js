@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
+import { makeLamp } from "./lamp.js?v=110";
 import { makeSky } from "./sky.js?v=108";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
@@ -161,11 +162,13 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   if (zips) for (const p of head.parts) for (let i = 0, n = p.count, r = p.light, g = r + n, b = g + n; i < n; i++) { packed[g + i] += packed[r + i]; packed[b + i] += packed[g + i]; } // green was stored as its step from red, blue as its step from green
   const from = (T, at, n, k = 1, packed = bin) => { // undo the packing: columns of small steps back into plain numbers
     const out = new T(n), rows = n / k, z = T.BYTES_PER_ELEMENT; let o = at; for (let c = 0; c < k; c++, o += rows * z) { let v = 0; for (let i = 0; i < rows; i++) { let d = packed[o + i]; if (z > 1) d |= packed[o + rows + i] << 8; if (z > 2) d |= packed[o + rows * 2 + i] << 16 | packed[o + rows * 3 + i] << 24; v = v + d | 0; out[i * k + c] = v; } } return out; };
+  const without = (ix, pos, p) => { const keep = [], mid = (i, k) => (pos.array[ix[i] * 4 + k] + pos.array[ix[i + 1] * 4 + k] + pos.array[ix[i + 2] * 4 + k]) / 3 / 65535 * p.size[k] + p.lo[k]; for (let i = 0; i < ix.length; i += 3) { const x = mid(i, 0), y = mid(i, 1), z = mid(i, 2); if (!(x > -.96 && x < -.5 && y > .756 && y < 1.4 && z > -.24 && z < .1)) keep.push(ix[i], ix[i + 1], ix[i + 2]); } return new ix.constructor(keep); }; // the first, simpler lamp stays out
   for (const p of head.parts) {
     const g = new THREE.BufferGeometry(), c = p.count, attr = (n, T, at, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(from(T, at, c * k, k), k, norm));
     attr("position", Uint16Array, p.pos, 4, true); attr("normal", Int8Array, p.nor, 4, true); attr("uv", Int16Array, p.uv, 2, false); attr("aLight", Uint8Array, p.light, 4, true); if (zips) { g.setAttribute("aDir", new THREE.BufferAttribute(new Uint8Array(c * 4).fill(128), 4, true)); sides.push([g.attributes.aDir, c * 4]); } else attr("aDir", Uint8Array, p.dir, 4, true); attr("aTint", Uint8Array, p.col, 4, true);
     g.setAttribute("aDark", new THREE.BufferAttribute(new Uint8Array(c * 4), 4, true)); darkSides.push(g.attributes);
-    g.setIndex(new THREE.BufferAttribute(from(p.wide ? Uint32Array : Uint16Array, p.idx, p.tris), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, .5, .5), 1);
+    if (p.mat === "shade") continue; // the lamp is modelled in lamp.js
+    g.setIndex(new THREE.BufferAttribute(p.mat === "brass" ? without(from(p.wide ? Uint32Array : Uint16Array, p.idx, p.tris), g.attributes.position, p) : from(p.wide ? Uint32Array : Uint16Array, p.idx, p.tris), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, .5, .5), 1);
     const look = LOOK[p.mat], mesh = new THREE.Mesh(g, stuff["m:" + p.mat] = shaded(look, (look.size || [1, 1]).map((s) => s * 4000))); mesh.position.set(...p.lo); mesh.scale.set(...p.size); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
     scene.add(mesh);
   }
@@ -236,6 +239,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
 
   /* Bulb */
   const top = .7575; const bulb = add(new THREE.SphereGeometry(.026, 24, 16), new THREE.MeshBasicMaterial({ color: "#ffe9c8", toneMapped: false }), -.632, 1.232, -.045);
+  const desk = makeLamp(THREE, { lite }); scene.add(desk.group); bulb.geometry.dispose(); bulb.geometry = desk.bulb; bulb.rotation.z = desk.tilt;
   const bulbHalo = halo(.62, .62, -.63, top + .455, 0, "#ff9a4d", .3);
 
   /* Server lights */
@@ -340,7 +344,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
 
   /* Switching the lamp */
   const bright = new THREE.Color("#ffe9c8"), unlit = new THREE.Color("#4a4036"), mirrors = {}; let since = 9;
-  const level = (v) => { if (v === uLamp.value) return; uLamp.value = v; bulb.material.color.lerpColors(unlit, bright, v); bulbHalo.material.opacity = .3 * v; bulbShine.intensity = 1.1 * v; const m = v > .4 ? mirrors.on : mirrors.off; if (m && scene.environment !== m) scene.environment = m; };
+  const level = (v) => { if (v === uLamp.value) return; uLamp.value = v; bulb.material.color.lerpColors(unlit, bright, v); bulbHalo.material.opacity = .3 * v; bulbShine.intensity = 1.1 * v; desk.light(v); const m = v > .4 ? mirrors.on : mirrors.off; if (m && scene.environment !== m) scene.environment = m; };
   const lamp = { on: true, ready: false,
     flip(instant) { if (!lamp.ready) return false; lamp.on = !lamp.on; since = 0; if (instant) level(lamp.on ? 1 : 0); return true; },
     async prepare(renderer, without) { // fetched once the visitor is already in the room, so it never delays Start
