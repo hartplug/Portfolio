@@ -1,4 +1,4 @@
-/* Two rings of sparks the robot steps through. Each ring is a real window: it shows the place where the other one stands, as it is right now. */
+/* Two rings of sparks the robot steps through. Each ring is a real window: it shows the place where the other one stands, as it is right now, and nothing else: never a ring inside a ring. */
 export function makePortals(T, scene, { touch = false } = {}) {
   const clamp = (v) => Math.min(1, Math.max(0, v)), soft = (t) => t * t * (3 - 2 * t), SIDE = 1.6, COUNT = touch ? 70 : 130;
   const ringShader = {
@@ -10,10 +10,10 @@ export function makePortals(T, scene, { touch = false } = {}) {
         float r = length(p), a = atan(p.y, p.x), turn = fract(.25 - a / 6.2831853), R = mix(.42, 1., uOpen), q = r - R;
         float drawn = uDraw >= 1. ? 1. : smoothstep(uDraw, uDraw - .04, turn), head = uDraw < 1. ? smoothstep(.09, 0., abs(turn - uDraw + .015)) : 0.;
         vec3 col = vec3(0.); float cover = 0.;
-        if (uOpen > .001) { // what can be seen through it, drawn into a slow whirl along the edge
-          float in1 = smoothstep(.0, -.035, q), k = smoothstep(.62, 1., r / R), w = k * k * .2 * sin(uTime * 1.3 + r * 7.) + (1. - uOpen) * 2.6 * (1. - r);
-          vec2 s = mat2(cos(w), sin(w), -sin(w), cos(w)) * p; vec3 far = mix(vec3(.05, .025, .012), texture2D(uView, clamp(.5 + s * .48, .002, .998)).rgb, uHave);
-          far *= 1. - .55 * k; far += vec3(1., .42, .1) * k * k * .5; cover = in1 * smoothstep(0., .25, uOpen); col = far * cover;
+        if (uOpen > .001) { // what can be seen through it, clear and still, like a window; only the last bit by the sparks shimmers in the heat
+          float in1 = smoothstep(.0, -.035, q), k = smoothstep(.8, 1., r / R);
+          vec2 s = p * (1. + k * k * .012 * sin(a * 9. + uTime * 6.)); vec3 far = mix(vec3(.05, .025, .012), texture2D(uView, clamp(.5 + s * .48, .002, .998)).rgb, uHave);
+          far *= 1. - .35 * k; far += vec3(1., .42, .1) * k * k * .28; cover = in1 * smoothstep(0., .25, uOpen); col = far * cover;
         }
         float fire = 0.; for (int i = 0; i < 4; i++) { float f = float(i), wave = .016 * sin(a * (4. + f * 3.) - uTime * (5. + f * 2.3)) + .011 * sin(a * (11. + f * 5.) + uTime * (8. - f)); fire += .0065 / (abs(q - wave) + .0055); }
         float flecks = .55 + .75 * hash(vec2(floor(a * 26. - uTime * 22.), floor(uTime * 14.)));
@@ -48,10 +48,16 @@ export function makePortals(T, scene, { touch = false } = {}) {
   };
   const rings = [make(), make()], corner = new T.Vector2(), full = new T.Vector2(), buffer = new T.Vector2(), at = new T.Vector3(); let clock = 0, warm = 0, turnOf = 0;
   const inView = (v, camera) => { at.copy(v).project(camera); return at.z < 1 && Math.abs(at.x) < 1.15 && Math.abs(at.y) < 1.2; };
+  /* Looking in from the side shows more of the other side, as through any window: the far eye moves with the visitor */
+  const from = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+  const lean = (r, other, camera) => {
+    from.copy(camera.position); r.group.worldToLocal(from); const far = Math.hypot(from.x, from.y, from.z) || 1, x = Math.max(-.5, Math.min(.5, from.x / far * Math.sign(from.z || 1))), y = Math.max(-.3, Math.min(.3, from.y / far)), c = other.cam;
+    c.position.set(...other.eye); at.set(...other.look); side.subVectors(at, c.position); const reach = side.length(); side.normalize().cross(up).normalize(); c.position.addScaledVector(side, x * reach * .42); c.position.y += y * reach * .25; c.lookAt(at); c.updateMatrixWorld();
+  };
   return {
     rings, body: rings.map((r) => r.group), get on() { return rings.some((r) => r.on); },
     /* place = { ring: [x, y, z] of the middle, yaw, R, eye: [x, y, z], look: [x, y, z] }: eye and look are how the other ring sees this place */
-    put(i, place) { const r = rings[i]; r.group.position.set(...place.ring); r.group.rotation.y = place.yaw; r.group.scale.setScalar(place.R); r.cam.position.set(...place.eye); r.cam.lookAt(...place.look); r.cam.updateMatrixWorld(); r.on = true; r.used = false; r.drawTo = r.openTo = r.open = r.draw.value = 0; r.age = 9; r.disc.material.uniforms.uHave.value = 0; r.group.visible = true; r.group.updateMatrixWorld(true); },
+    put(i, place) { const r = rings[i]; r.group.position.set(...place.ring); r.group.rotation.y = place.yaw; r.group.scale.setScalar(place.R); r.cam.position.set(...place.eye); r.cam.lookAt(...place.look); r.cam.updateMatrixWorld(); r.eye = [...place.eye]; r.look = [...place.look]; r.on = true; r.used = false; r.drawTo = r.openTo = r.open = r.draw.value = 0; r.age = 9; r.disc.material.uniforms.uHave.value = 0; r.group.visible = true; r.group.updateMatrixWorld(true); },
     trace(i, k) { rings[i].drawTo = clamp(k); if (rings[i].draw.value < rings[i].drawTo) rings[i].draw.value = rings[i].drawTo; }, widen(i) { rings[i].draw.value = rings[i].drawTo = 1; rings[i].openTo = 1; }, close(i) { rings[i].openTo = 0; rings[i].drawTo = 0; }, off() { for (const r of rings) { r.on = r.group.visible = r.used = false; r.open = r.openTo = r.draw.value = r.drawTo = 0; } },
     pick(ray) { let best = null; rings.forEach((r, i) => { if (!r.on || r.open < .6) return; const h = ray.intersectObject(r.hit)[0]; if (h && (!best || h.distance < best.distance)) best = { kind: "ring" + i, distance: h.distance, point: h.point }; }); return best; },
     update(dt) {
@@ -69,7 +75,7 @@ export function makePortals(T, scene, { touch = false } = {}) {
       for (const i of [turnOf, 1 - turnOf]) {
         const r = rings[i], other = rings[1 - i]; if (!r.on || !other.on || !(r.openTo || r.open > 0) || r.age < (touch ? .08 : .032) || r.picture && r.age < 5 && !inView(r.group.position, camera)) continue;
         const n = Math.min(touch ? 256 : 448, buffer.x, buffer.y) & ~1; if (r.wide !== n) { r.picture?.dispose(); r.picture = new T.FramebufferTexture(n, n); r.picture.minFilter = r.picture.magFilter = T.LinearFilter; r.wide = n; }
-        r.age = 0; r.group.visible = false; const u = r.disc.material.uniforms; see(other.cam); renderer.setViewport(0, 0, n / ratio, n / ratio); renderer.setScissor(0, 0, n / ratio, n / ratio); renderer.setScissorTest(true); renderer.render(scene, other.cam); renderer.copyFramebufferToTexture(corner, r.picture); renderer.setScissorTest(false); renderer.setViewport(0, 0, full.x, full.y); renderer.setScissor(0, 0, full.x, full.y); see(camera); u.uView.value = r.picture; u.uHave.value = 1; r.group.visible = true; break; // one a frame
+        r.age = 0; lean(r, other, camera); const shown = other.group.visible; r.group.visible = other.group.visible = false; const u = r.disc.material.uniforms; see(other.cam); renderer.setViewport(0, 0, n / ratio, n / ratio); renderer.setScissor(0, 0, n / ratio, n / ratio); renderer.setScissorTest(true); renderer.render(scene, other.cam); renderer.copyFramebufferToTexture(corner, r.picture); renderer.setScissorTest(false); renderer.setViewport(0, 0, full.x, full.y); renderer.setScissor(0, 0, full.x, full.y); see(camera); u.uView.value = r.picture; u.uHave.value = 1; r.group.visible = true; other.group.visible = shown; break; // one a frame
       }
     },
   };

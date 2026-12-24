@@ -3,7 +3,7 @@
    Click him and he stops and stands by; click again and he carries on. With nobody around he simply stands and waits.
    The mug, books and some keys are cut out of the finished room while the page runs, so the room's own shapes stay as they are. */
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
-import { makePortals } from "./portal.js?v=102";
+import { makePortals } from "./portal.js?v=105";
 
 export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: true, ready: false, flip() {} }, gone = () => {}, enter = () => {}, turnTo = () => {}, sky = { hour: 21, night: true, bright: 0, strength: 0 } } = {}) {
   const DESK = .7575, MUG = [.5, DESK, -.02], PILE = [.77, .02], SIDE = [-.785, .2];
@@ -174,6 +174,9 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     rig.getWorldPosition(eye); eye.y += .69 * size; eye.project(camera); const dx = (point.x - eye.x) * camera.aspect, dy = point.y - eye.y, k = 1 / Math.max(.35, Math.hypot(dx, dy)); pose.lookX = clamp(dx * k * 1.1, -1, 1); pose.lookY = clamp(-dy * k, -1, 1); pose.yaw = pose.lookX * .5; pose.nod = pose.lookY * .16;
   };
 
+  /* Showing visitors the way: what he offers, where he points, and the tour */
+  let hosting = false, lead = "", asking = false, pointing = 0, tour = null, asked = 0, eyed = ""; const press = touch ? "Tap" : "Click";
+  const toScreen = (t = 0) => { pointing = clock; arms[1].goal = { ...world(tmp.set(-.1 + Math.sin(t * 5) * .025, 1.2 + Math.sin(t * 5) * .02, -.08)), far: true }; }; // his long arm, at the monitor
   let resting = false; // told to stop, or nobody about: he just stands there until he is clicked
   const halt = () => resting || !!next;
 
@@ -277,7 +280,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
   }
   function* cross(a, b, midway) { // in at a, out at b
     yield turn(a.yaw + Math.PI); crossing = true; const inward = [-Math.sin(a.yaw), -Math.cos(a.yaw)], deep = Math.abs((a.ring[0] - a.x) * inward[0] + (a.ring[2] - a.z) * inward[1]) + .1; cutAt(a, true);
-    yield hold(.75, (u, t, dt) => { x = a.x + inward[0] * deep * u; z = a.z + inward[1] * deep * u; gait += dt * 17; pace = 1; pose.lean = .1; }); midway?.(); ground = b.ground; y = 0; dir = b.yaw; const o = [Math.sin(b.yaw), Math.cos(b.yaw)], back = Math.abs((b.x - b.ring[0]) * o[0] + (b.z - b.ring[2]) * o[1]) + .1; cutAt(b, true); x = b.x - o[0] * back; z = b.z - o[1] * back; group.position.set(x, ground, z); yield hold(.22);
+    yield hold(.75, (u, t, dt) => { x = a.x + inward[0] * deep * u; z = a.z + inward[1] * deep * u; gait += dt * 17; pace = 1; pose.lean = .1; }); midway?.(); ground = b.ground; y = 0; dir = b.yaw; const o = [Math.sin(b.yaw), Math.cos(b.yaw)], back = Math.abs((b.x - b.ring[0]) * o[0] + (b.z - b.ring[2]) * o[1]) + .1; cutAt(b, true); x = b.x - o[0] * back; z = b.z - o[1] * back; group.position.set(x, ground, z); yield hold(midway ? .85 : .25); // time for the visitor to get there too
     yield hold(.75, (u, t, dt) => { x = b.x - o[0] * back * (1 - u); z = b.z - o[1] * back * (1 - u); gait += dt * 17; pace = 1; pose.lean = .06; }); cutAt(b, false); crossing = false; pose.lean = 0; pace = 0; x = b.x; z = b.z;
   }
   const PERCH = () => tall ? ["edge", "front"] : ["homeL", "left", "edge", "front", "right"], nearest = (px, pz) => PERCH().sort((a, b) => Math.hypot(SPOT[a][0] - px, SPOT[a][1] - pz) - Math.hypot(SPOT[b][0] - px, SPOT[b][1] - pz))[0];
@@ -326,17 +329,41 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
       yield turn(toCamera); say(any(["What a view from here!", "I could watch this all day."]), 2.2); yield hold(2.6, (u, t) => { pose.sit = 1; pose.joy = 1; pose.talk = t < 1.4 ? .5 : 0; arms[1].goal = WAVE(t); pose.roll = Math.sin(t * 3) * .05; }); pose.sit = 0; yield hold(.35);
     },
   };
-  let wantZone = "", wantSpot = "";
+  let wantZone = "", wantSpot = "", tourDone = false;
+  function* invite(line, sec = 24) { // points at the monitor and waits for an answer; anything the visitor does ends it
+    asked = clock; asking = true; say(line, sec, true); let t = 0, was = "";
+    yield (dt) => {
+      t += dt; const beat = t % 7, show = eyed === "screen" || !eyed && beat < 4.2; if (eyed !== was) { was = eyed; if (eyed === "screen") { cheer = .7; words = `Yes, that’s the one! ${press} it.`; } else words = line; }
+      if (show) { toScreen(t); pose.lookX = .7; pose.lookY = -.45; pose.yaw = .4; pose.joy = t % 7 < 2 ? 1 : 0; } else { arms[1].goal = eyed === "outside" ? null : own(.33, .5 + Math.sin(t * 5) * .03, .16); arms[0].goal = eyed === "outside" ? own(-.42, .62 + Math.sin(t * 6) * .03, .02) : eyed === "tour" ? own(-.33, .66, .08) : null; if (eyed === "outside") { pose.lookX = -.9; pose.yaw = -.5; } else gaze(); pose.joy = eyed ? 1 : 0; pose.hop = eyed === "tour" ? Math.abs(Math.sin(t * 7)) * .07 : 0; }
+      pose.talk = t < 3.2 ? .5 * Math.abs(Math.sin(t * 9)) : 0; return !!next || resting || t > sec; };
+    asking = false; words = ""; eyed = ""; asked = clock; calmDown();
+  }
+  const GUIDE = { // the stops of the tour, and what he tells there
+    sofa: ["This is where ideas start.", "Tell us what costs you time. We love a challenge."], rack: ["Up here it’s all cloud and automation.", "Little lights, big jobs."], ledge: ["", `${press} the window any time to watch the sky.`],
+  };
+  function* guide(n) {
+    const [a, b] = GUIDE[n]; yield turn(toCamera); say(a || outlook() || "Best view in the office!", 2.7); yield hold(2.6, (u, t) => { pose.joy = t < 1.4 ? 1 : 0; pose.talk = t < 1.8 ? .5 * Math.abs(Math.sin(t * 9)) : 0; arms[1].goal = WAVE(t); if (n === "ledge") arms[1].goal = null, arms[0].goal = own(-.3, .66, -.1); });
+    calmDown(); if (halt()) return; say(b, 3.3); yield hold(3.2, (u, t) => { gaze(); pose.talk = t < 2.2 ? .5 * Math.abs(Math.sin(t * 9)) : 0; pose.sit = n === "sofa" ? 1 : 0; hands(own(-.32, .48 + Math.sin(t * 5) * .03, .14), own(.32, .48 - Math.sin(t * 5) * .03, .14)); }); pose.sit = 0; calmDown();
+  }
+  const shut = () => { portal.close(0); portal.close(1); }; // the rings close behind him
   const does = {
+    *host() { // the visitor's view turns through the whole room; he stays at the desk and tells what is going by
+      yield turn(toCamera); let t = 0; yield (dt) => { t += dt; pose.joy = 1; pose.talk = words ? .5 * Math.abs(Math.sin(t * 9)) : 0; pose.tilt = Math.sin(t * 2.4) * .06; hands(own(-.34, .5 + Math.sin(t * 4) * .04, .12), WAVE(t)); return !hosting || !!next; }; calmDown(); if (lead && !next) next = "invite";
+    },
+    *guide() { // the tour: from place to place through his rings
+      say("Follow me!", 1.5); wantZone = tour?.shift() || "sofa"; yield* does.portal();
+    },
+    *invite() { yield walk(any(PERCH().filter((n) => n !== "right" && n !== "front" || tall))); yield turn(toCamera); const own1 = lead; lead = ""; yield* invite(own1 ? own1 : asked && tourDone ? `That’s my office! ${press} the screen to see the work, or any shelf and I’ll meet you there.` : any([`Still here? Lovely! ${press} the screen to see the work.`, "Where would you like to go next?", "Can I show you something?"]), tourDone ? 20 : 14); tourDone = false; },
     *portal() { // only when a place is pressed: through the ring, and the visitor's view goes along
-      let to = wantZone || "shelf"; wantZone = ""; if (!deskSeen()) follow(to); const from = nearest(x, z), a = onDesk(from); yield walk(from); yield* cast(a, ZONES[to], any(["Watch this!", "Shortcut!", "Come with me!"])); follow(to); yield* cross(a, ZONES[to]); let far2 = false;
+      let to = wantZone || "shelf"; wantZone = ""; if (!deskSeen()) follow(to); const from = nearest(x, z), a = onDesk(from); yield walk(from); yield* cast(a, ZONES[to], any(["Watch this!", "Shortcut!", "Come with me!"])); yield* cross(a, ZONES[to], () => follow(to)); shut();
       for (;;) {
-        away = to; hurry = false; yield* brisk(visit[to]()); calmDown(); pose.sit = 0;
+        away = to; hurry = false; yield* brisk(tour ? guide(to) : visit[to]()); calmDown(); pose.sit = 0;
+        if (tour && !next) { const n = tour.shift(); if (n) { next = "portal"; wantZone = n; } else { tour = null; tourDone = true; break; } }
         for (let i = 0; i < 2 && !next && zoneSeen(to); i++) { yield* brisk((function* () { yield turn(toCamera); yield fidget(); calmDown(); yield hold(1.5, gaze); })()); calmDown(); } // no hurry to leave
-        if (next !== "portal" || !wantZone || wantZone === to) break; const n = wantZone; next = wantZone = ""; yield hold(.2); follow(n); yield* cast(ZONES[to], ZONES[n], any(["Next stop!", "On we go!", "Hold on!"])); yield* cross(ZONES[to], ZONES[n], () => { away = n; }); to = n; far2 = true; // straight on to the next place
+        if (next !== "portal" || !wantZone || wantZone === to) break; const n = wantZone; next = wantZone = ""; yield hold(.2); if (!zoneSeen(to)) follow(n); yield* cast(ZONES[to], ZONES[n], any(["Next stop!", "On we go!", "Hold on!"])); yield* cross(ZONES[to], ZONES[n], () => { away = n; follow(n); }); shut(); to = n; // straight on to the next place
       }
-      if (next === "portal") next = ""; if (far2) { portal.put(0, a); portal.widen(0); } calmDown(); if (!next) say(any(["Back to work!", "Time to go."]), 1.6);
-      yield* cross(ZONES[to], a, () => { away = aimAt = ""; }); spot = from; heading = ""; portal.close(1); yield hold(.25); portal.close(0); busy = false; if (next) return; say(any(["Did you miss me?", "Ta-da!", "Home again!"]), 1.7); yield hold(1.7, (u, t) => { pose.joy = 1; pose.talk = .6; pose.hop = Math.abs(Math.sin(t * 6)) * .1; hands(own(-.32, .68, .08), own(.32, .68, .08)); });
+      if (next === "portal") next = ""; calmDown(); yield* cast(ZONES[to], a, next ? "" : any(["Back to work!", "Time to go."]));
+      yield* cross(ZONES[to], a, () => { away = aimAt = ""; }); spot = from; heading = ""; portal.close(1); yield hold(.25); portal.close(0); busy = false; if (tourDone && !next) next = "invite"; if (next) return; say(any(["Did you miss me?", "Ta-da!", "Home again!"]), 1.7); yield hold(1.7, (u, t) => { pose.joy = 1; pose.talk = .6; pose.hop = Math.abs(Math.sin(t * 6)) * .1; hands(own(-.32, .68, .08), own(.32, .68, .08)); });
     },
     *hop() { // the far end of the desk was pressed
       const p = nearest(x, z), q = wantSpot && wantSpot !== p ? wantSpot : p === "right" || p === "front" ? PERCH()[0] : PERCH().at(-1); wantSpot = ""; yield walk(p); const a = onDesk(p), b = onDesk(q); yield* cast(a, b, any(["Why walk?", "Now you see me…"])); yield* cross(a, b); spot = q; heading = ""; portal.close(0); yield hold(.3); portal.close(1); busy = false; if (next) return; say(any(["Over here!", "Here I am!", "Too slow!"]), 1.7); yield hold(1.7, (u, t) => { pose.joy = 1; pose.talk = .6; arms[1].goal = WAVE(t); });
@@ -345,7 +372,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
       let t = 0, second = false; say(`${greeting()} Welcome!`, 2.8, true); yield (dt) => {
         t += dt; const e = near(toCamera() - dir); dir += clamp(e, -dt * 3, dt * 3); const up = clamp((camera.position.y - 1.2) / 4); pose.nod = -.32 * up; pose.lookY = -.7 * up; pose.joy = t % 3.4 < 2.2 ? 1 : 0; pose.talk = .5; pose.hop = Math.abs(Math.sin(t * 5)) * .1; pose.tilt = Math.sin(t * 2.5) * .06;
         arms[1].goal = WAVE(t); arms[0].goal = t % 3.4 < 1.7 ? own(-.335 - Math.sin(t * 9.5) * .075, .58, .12) : null; if (t > 3 && !second) { second = true; say("Come in, come in!", 2.4); } return here2; };
-      calmDown(); love = 0; say("It’s my pleasure having you in my space.", 3.9, true); yield nice(3.8); calmDown(); yield hold(.4, gaze); say(`${touch ? "Tap" : "Click"} me, or anything on my desk!`, 3.6); yield hold(3.6, (u, t) => { gaze(); pose.talk = t < 2 ? .5 * Math.abs(Math.sin(t * 9)) : 0; arms[1].goal = own(.36, .42, .16); }); if (halt()) return; say(`Look around and ${touch ? "tap" : "click"} a shelf or the sofa. I’ll meet you there!`, 4.4); yield hold(3.8, (u, t) => { gaze(); pose.joy = t < 1.2 ? 1 : 0; pose.talk = t < 2.4 ? .5 * Math.abs(Math.sin(t * 9)) : 0; arms[0].goal = own(-.36, .5 + Math.sin(t * 6) * .03, .1); });
+      calmDown(); love = 0; say("It’s my pleasure having you in my space.", 3.1, true); yield nice(3); calmDown(); if (halt()) return; if (outlook()) { yield turn(-Math.PI / 2 + .5); say(outlook(), 2.3); yield hold(2.2, (u, t) => { pose.nod = -.14; pose.lookY = -.3; pose.talk = t < 1.4 ? .5 : 0; pose.tilt = Math.sin(t * 2) * .06; arms[0].goal = null; arms[1].goal = own(.3, .6, .22); }); calmDown(); } if (halt()) return; yield turn(toCamera); yield* invite(`See that screen? ${press} it to go in and see the work. Or shall I show you around first?`);
     },
     *back() { yield hold(.7, (u, t) => { here = ease(0, .4, t); pose.hop = Math.sin(clamp(t / .5) * Math.PI) * .4; }); here = 1; say("Welcome back!", 2, true); yield hold(2.2, (u, t) => { arms[1].goal = WAVE(t); pose.joy = 1; pose.talk = .5; }); },
     *type() {
@@ -431,7 +458,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     *window() { yield walk(tall ? "edge" : "homeL"); yield turn(-1.05); yield hold(1.2, (u) => { pose.nod = -.1; pose.lookY = -.3; pose.yaw = -.35 * ease(0, .4, u); pose.lookX = -.6; arms[0].goal = u > .3 ? own(-.36, .5, .14) : null; }); say(outlook(), 2.4); yield hold(2.4, (u, t) => { pose.nod = -.1; pose.yaw = -.35; pose.lookX = -.5; pose.joy = 1; pose.talk = t < 1.4 ? .45 : 0; pose.tilt = Math.sin(t * 2) * .06; }); calmDown(); yield turn(toCamera); },
     *edge() { yield walk("edge"); yield turn(0); yield hold(1.7, (u, t) => { pose.lean = .3 * ease(0, .3, u); pose.nod = .3; pose.lookY = 1; pose.roll = Math.sin(t * 5) * .05; }); say("Whoa, that’s high!", 1.9); yield hold(1.5, (u, t) => { pose.lean = -.14; pose.nod = 0; pose.lookY = 0; pose.talk = .8; hands(own(-.36, .47 + Math.sin(t * 22) * .07, .03), own(.36, .47 - Math.sin(t * 22) * .07, .03)); }); calmDown(); yield turn(toCamera); yield hold(1, () => { pose.joy = 1; }); },
     *dance() { if (!tall && spot !== "right" && spot !== "homeL") yield walk(any(["homeL", "right"])); else if (tall) yield walk("front"); yield turn(toCamera); yield hold(3.4, (u, t) => { const b = Math.sin(t * 7.5); pose.joy = 1; pose.talk = .5; pose.roll = b * .13; pose.hop = Math.abs(b) * .07; pose.tilt = -b * .12; hands(own(-.3, .42 + b * .16, .14), own(.3, .42 - b * .16, .14)); gait += .16; pace = .7; }); pace = 0; pose.roll = pose.tilt = 0; yield* twirl(); },
-    *show() { yield walk("front"); yield turn(Math.PI - .35); yield hold(1.6, (u, t) => { pose.nod = -.24; pose.tilt = Math.sin(t * 2) * .06; }); calmDown(); yield turn(toCamera); say(`Nice, right? ${touch ? "Tap" : "Click"} the screen to go in.`, 3.2); yield hold(3, (u, t) => { gaze(); pose.joy = t < 1.4 ? 1 : 0; pose.talk = t < 1.8 ? .5 : 0; arms[0].goal = own(-.36, .64 + Math.sin(t * 6) * .03, -.04); }); },
+    *show() { yield walk("front"); yield turn(Math.PI - .35); yield hold(1.6, (u, t) => { pose.nod = -.24; pose.tilt = Math.sin(t * 2) * .06; }); calmDown(); yield turn(toCamera); say(`Nice, right? ${press} the screen to go in.`, 3.2); yield hold(3, (u, t) => { gaze(); pose.joy = t < 1.4 ? 1 : 0; pose.talk = t < 1.8 ? .5 : 0; toScreen(t); }); },
     *come() { yield walk(target); yield turn(toCamera); say(any(["Here I am!", "Like this?", "Nice spot."]), 1.4); yield hold(1.3, () => { gaze(); pose.joy = 1; }); },
     *tickle() { yield turn(toCamera); say(any(["Hehe, that tickles!", "Hihihi!"]), 1.7); yield hold(1.7, (u, t) => { pose.joy = 1; pose.talk = .8; pose.roll = Math.sin(t * 20) * .07; pose.hop = Math.abs(Math.sin(t * 10)) * .05; hands(own(-.12, .27, .23), own(.12, .27, .23)); }); },
     *peekaboo() { yield turn(toCamera); yield hold(1.1, () => { pose.shut = 1; pose.nod = .1; hands(own(-.1, .66, .32), own(.1, .66, .32)); }); say("Peekaboo!", 1.5); yield hold(1.4, () => { pose.shut = 0; pose.nod = 0; pose.joy = 1; pose.talk = .8; hands(own(-.4, .66, .12), own(.4, .66, .12)); }); },
@@ -468,6 +495,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
   }
   let bag = [], doing = "", next = "", target = "front", clicks = [];
   const pickOne = () => {
+    if (present() && clock - asked > 75 && deskSeen()) return "invite";
     if (!bag.length) { bag = ["type", "mug", "read", "stack", "lamp", "edge", "dance", "show", "read", "write", "mouse", "wipe", "window", "flow", "flow", "juggle", "exercise"].sort(() => Math.random() - .5); if (bag.at(-1) === doing) bag.unshift(bag.pop()); }
     let n = bag.pop(); if (n === "lamp" && (!lamp.ready || byVisitor)) n = "wave"; if (lamp.ready && !lamp.on && !byVisitor && Math.random() < .6) n = "lamp"; return n;
   };
@@ -476,7 +504,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     for (;;) { if (n) { doing = n; yield* does[n](); calmDown(); pace = 0; } doing = ""; if (!next && !resting && clock - Math.max(point.t, seen.t) > 60) resting = true; if (!next) yield* resting ? wait() : standby(present() ? 7 + Math.random() * 7 : 3 + Math.random() * 4); calmDown(); if (next) { n = next; next = ""; } else if (resting) n = ""; else { hurry = false; byVisitor &&= !lamp.on; n = pickOne(); } }
   }
   let plan = null, step = null;
-  const ask = (n) => { seen.t = clock; hurry = true; if (n === "lamp") byVisitor = true; if (busy) { next = n; say(any(away || crossing || portal?.on ? ["Coming!", "On my way!"] : ["One second!", "Let me put this down first.", "Almost done!"]), 1.6); return; } next = ""; calmDown(); pose.spin = eased.spin = 0; tug = 0; words = ""; here = 1; plan = life(n); step = null; };
+  const ask = (n) => { seen.t = clock; asking = false; if (!["portal", "guide", "invite", "host"].includes(n)) tour = null, tourDone = false; hurry = true; if (n === "lamp") byVisitor = true; if (busy) { next = n; say(any(away || crossing || portal?.on ? ["Coming!", "On my way!"] : ["One second!", "Let me put this down first.", "Almost done!"]), 1.6); return; } next = ""; calmDown(); pose.spin = eased.spin = 0; tug = 0; words = ""; here = 1; plan = life(n); step = null; };
 
   const move = (dt) => {
     clock += dt; portal?.update(dt); pace *= Math.exp(-dt * 9);
@@ -519,7 +547,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     return best;
   };
   const summon = (n) => { // a place in the room was pressed
-    resting = false; seen.t = clock; if (!n) { next = "wave"; turnTo(0); return; } // the desk: home again
+    resting = false; seen.t = clock; tour = null; tourDone = asking = false; if (!n) { next = "wave"; turnTo(0); return; } // the desk: home again
     if (away === n && !crossing) { if (next === "portal") next = ""; cheer = 1.2; if (!words) say("I’m right here!", 1.4); follow(n); return; } wantZone = n;
     if (away || crossing || portal.on && busy) { next = "portal"; say(any(["Next stop!", "Coming!"]), 1.4); return; }
     if (!busy) { ask("portal"); return; }
@@ -527,7 +555,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     plan = (function* () { yield hold(.4, (u) => { const k = 1 - u; for (const [b, l, o] of held) { b.lift = l * k; b.open = o * k; b.leaf.visible = false; } cup.held = c * k; cup.tip *= k; note.pen = "book"; note.lift = n0[0] * k; note.lay = n0[1] * k; note.show = n0[2] * k; }); for (const [b] of held) b.lift = b.open = 0; cup.held = cup.tip = 0; cup.h = .032; Object.assign(note, { lift: 0, lay: 0, show: 0 }); busy = false; yield* life("portal"); })();
   };
   const PLAY = ["tickle", "jump", "twirl", "peekaboo", "wave", "antenna", "dizzy", "landed", "pat"];
-  const poke = (part) => { // clicking him: he plays, then stops working and stands by; the next click sends him back to work
+  const poke = (part) => { asking = false; // clicking him: he plays, then stops working and stands by; the next click sends him back to work
     seen.t = clock; clicks = clicks.filter((t) => clock - t < 3.2); clicks.push(clock);
     if (away || crossing || portal?.on) { cheer = 1.4; love = 0; if (!words) say(any(["Hi there!", "Hehe!", "Nice to see you here!"]), 1.6); return; }
     if (busy) { resting = !resting; next = ""; say(resting ? any(["Okay, I’ll stop after this.", "Sure, let me put this down."]) : "Okay, carrying on!", 1.8); return; }
@@ -541,7 +569,12 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     place(narrow) { tall = narrow; size = narrow ? .25 : .28; if (!alive) { spot = narrow ? "front" : "homeL"; [x, z] = SPOT[spot]; y = floor(x, z); } },
     start(first, view) { if (alive) return; alive = true; camera = view; group.visible = true; dir = toCamera(); if (calm) { here = 1; pose.joy = 1; pose.talk = .6; arms[1].goal = WAVE(0); say("Hello! It’s my pleasure having you in my space.", 6, true); for (let i = 0; i < 40; i++) move(.05); return; } seen.t = clock; here = first === "back" ? 0 : 1; plan = life(first); },
     arrived() { here2 = true; seen.t = clock; },
-    update(dt, view) { if (!alive) return; camera = view; if (calm) { if (wordsLeft > 0 && (wordsLeft -= dt) <= 0) words = ""; return; } move(dt); },
+    get asking() { return asking; }, get pointing() { return clock - pointing < .25 && !!pointing; }, eye(what) { eyed = asking ? what : ""; }, get touring() { return !!tour; },
+    tour() { if (!alive || calm || away || crossing) return; tour = ["sofa", "rack", "ledge"]; tourDone = false; resting = false; ask("guide"); },
+    host(on, then = "") { hosting = on; lead = then; if (on) { tour = null; resting = false; ask("host"); } }, tell(t, sec = 3) { say(t, sec, true); }, get view() { return outlook(); },
+    stay() { tour = null; tourDone = false; }, // the visitor looks around alone: he finishes here and goes home
+    hush() { if (asking) { asking = false; words = ""; next ||= pickOne(); } },
+    update(dt, view) { if (!alive) return; camera = view; if (calm) { if (wordsLeft > 0 && (wordsLeft -= dt) <= 0) { words = ""; asking = false; if (!asked) { asked = 1; asking = true; say(`${press} the screen to go in and see the work, or take a look around first.`, 40, true); } } return; } move(dt); },
     look(px, py, over = "") { // the pointer moved; rubbing it over his head is a pat
       if (over === "head" && point.over === "head" && !grip && !calm) { point.rub += Math.hypot(px - point.x, py - point.y); if (point.rub > .5 && !busy && doing !== "pat") { point.rub = 0; love = 0; cheer = 1.2; if (!words) say(any(["That’s nice…", "Hehe."]), 1.4); } }
       point.x = px; point.y = py; point.t = clock; point.over = ["head", "body", "antenna"].includes(over) ? over : "";
@@ -559,7 +592,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
       if (!grip) return; grip = null; calmDown(); const list = ["homeL", "left", "edge", "front", "right"]; const to = list.sort((a, b) => Math.abs(SPOT[a][0] - x) - Math.abs(SPOT[b][0] - x))[0]; let v = 0; heading = ""; step = null; doing = "fall";
       plan = (function* () { yield (dt) => { v += dt * 2.6; air = Math.max(0, air - v * dt); const k = 1 - Math.exp(-dt * 9); x += (SPOT[to][0] - x) * k; z += (SPOT[to][1] - z) * k; pose.talk = .8; hands(own(-.38, .62, .02), own(.38, .62, .02)); return air === 0 && Math.abs(SPOT[to][0] - x) < .004; }; [x, z] = SPOT[to]; spot = to; calmDown(); yield* life("landed"); })();
     },
-    pick, top(v) { if (away && !zoneSeen(away) && portal.rings[0].on && deskSeen()) return v.set(0, 1.08, 0).applyMatrix4(portal.rings[0].group.matrixWorld); return v.set(0, 1.14, 0).applyMatrix4(rig.matrixWorld); }, body: [group, ...(portal?.body || [])], through(renderer, view, see) { portal?.refresh(renderer, view, see); },
+    pick, top(v) { if (away && !zoneSeen(away) && portal.rings[0].on && deskSeen()) return v.set(0, 1.08, 0).applyMatrix4(portal.rings[0].group.matrixWorld); return v.set(0, 1.14, 0).applyMatrix4(rig.matrixWorld); }, body: [group, ...(portal?.body || [])], through(renderer, view, see) { if (!portal) return; const w = uCut.value.w; portal.refresh(renderer, view, (c) => { uCut.value.w = c === view ? w : 99; see(c); }); uCut.value.w = w; },
     get words() { return words; }, get polite() { return polite; }, get alive() { return alive; }, get state() { return { doing, spot, x, z, air, busy, cup: cup.held, books: books.map((b) => b.on[0] + b.lift.toFixed(1)).join(), lamp: lamp.on, next, resting, note: note.lift, away, crossing, ring: portal?.rings.map((r) => +r.open.toFixed(2)).join(), y: ground, lean: leaner.k, pull: pulled.k }; },
     get far() { if (!aimAt) return null; watch.from.set(...ZONES[aimAt].from); watch.at.set(...ZONES[aimAt].at); return watch; }, // where the view goes while he is away, and what it looks at
     skipTo(n, zone = "") { wantZone = zone; resting = false; seen.t = clock; Object.assign(note, { lift: 0, lay: 0, show: 0, pen: "book" }); cup.held = cup.tip = 0; cup.h = .032; busy = false; hurry = false; books.forEach((b, i) => { b.lift = b.open = 0; b.on = "pile"; b.slot = i; b.leaf.visible = false; }); words = ""; spot = tall ? "front" : "homeL"; [x, z] = SPOT[spot]; calmDown(); here = 1; ground = DESK; away = aimAt = wantSpot = ""; crossing = false; portal.off(); cutAt(null, false); plan = life(n); step = null; next = ""; }, parts: { mug, books, keys }, does,

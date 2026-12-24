@@ -84,3 +84,25 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--night)
 .sky-next[hidden] { display: none; }
 .sky-next:hover { border-color: var(--ember); }
 .is-entering .sky-next { opacity: 0; pointer-events: none; }
+
+/* What the robot offers: answers inside his speech bubble */
+.bubble p { margin: 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; pointer-events: auto; }
+.choices[hidden] { display: none; }
+.choices button { min-height: 44px; padding: 0 14px; border: 1px solid rgb(34 21 12 / .5); border-radius: 12px; background: transparent; color: #22150c; font: 600 15px/1.2 "Space Grotesk", system-ui, sans-serif; cursor: pointer; transition: background .2s, color .2s; }
+.choices button:hover { background: rgb(34 21 12 / .1); }
+.choices .choice-main { border-color: #22150c; background: #22150c; color: #fbf3e6; }
+.choices .choice-main:hover { background: #a5430f; border-color: #a5430f; }
+.choices button:focus-visible { outline: 3px solid #a5430f; outline-offset: 2px; }
+.bubble.is-asking { max-width: 268px; }
+.is-asked .hint, .is-asked .side-left { opacity: 0; pointer-events: none; }
+@media (max-aspect-ratio: 1/1) {
+  .bubble.is-asking { max-width: min(400px, calc(100vw - 28px)); } .is-asked #pick-work { display: none; } .choices button { flex: 1 1 auto; } /* the button to go in stands right under it */
+  .is-asked .side-left { opacity: 1; pointer-events: auto; }
+  .bubble.is-below::after { top: auto; bottom: calc(100% - 1px); border: 8px solid transparent; border-top: 0; border-bottom-color: #fbf3e6; }
+}
+@media (max-width: 600px) { .choices { gap: 6px; margin-top: 8px; } .choices button { padding: 0 11px; font-size: 14px; } }
+/* While the view turns, his words wait above the button, with his face beside them */
+.bubble.is-docked { max-width: min(420px, calc(100vw - 28px)); padding-left: 62px; transition: opacity .2s; }
+.bubble.is-docked::after { display: none; }
+.bubble.is-docked::before { position: absolute; top: 50%; left: 14px; width: 36px; height: 27px; margin-top: -13.5px; border-radius: 9px; background: radial-gradient(circle at 32% 48%, #ffb45e 0 3.2px, transparent 3.8px), radial-gradient(circle at 68% 48%, #ffb45e 0 3.2px, transparent 3.8px), #0c0a0a; content: ""; }

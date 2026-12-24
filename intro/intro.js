@@ -28,10 +28,10 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=102"), import("./brand.js")]), meeting = import("./robot.js?v=102").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=105"), import("./brand.js")]), meeting = import("./robot.js?v=105").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   /* Sharpness: light while the camera flies in, then a step sharper at a time for as long as this machine stays just as smooth */
-  const full = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75), LEVELS = [...new Set([lite ? 1.2 : 1, 1.25, 1.5, 1.75].map((v) => Math.min(full, v)))].sort((a, b) => a - b);
+  const full = Math.min(devicePixelRatio || 1, lite ? 1.6 : 2), LEVELS = [...new Set([lite ? 1.2 : 1, 1.25, 1.5, 1.75, 2].map((v) => Math.min(full, v)))].sort((a, b) => a - b);
   let level = 0, dpr = LEVELS[0];
   renderer.debug.checkShaderErrors = location.hostname === "localhost" && location.search.includes("shaders"); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   engine("ready");
@@ -57,13 +57,19 @@ async function run() {
 
   const nextShape = () => { try { const all = [...site.element.firstChild.contentDocument.querySelectorAll(".li-states button")], at = all.findIndex((b) => b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-current") === "true"); all[(at + 1) % all.length].click(); } catch { /* phones show a picture on the monitor, so nothing changes there */ } }; // when he presses Enter
   /* The robot who lives on the desk. If he can't be made, the office carries on without him. */
-  const bubble = $("bubble"), headAt = new THREE.Vector3(); let robot = null, chasing = false, chase = 0, speed = 0; const prey = new THREE.Vector3(), spy = new THREE.Vector3();
+  const bubble = $("bubble"), says = $("says"), choices = $("choices"), headAt = new THREE.Vector3(), edge = new THREE.Vector3(); let held = null; let robot = null, chasing = false, chase = 0, speed = 0; const prey = new THREE.Vector3(), spy = new THREE.Vector3();
   try { robot = (await meeting)?.makeRobot(THREE, scene, { calm, touch: lite, sky: world.sky, lamp: world.lamp, gone: world.gone, enter: nextShape, turnTo: (deg, along) => { face(-deg / 180 * Math.PI); chasing = !!along && !!robot?.far; } }); } catch (e) { console.warn("Robot unavailable:", e); }
   const speak = () => {
-    const words = outside > .15 || round > .3 && robot.top(headAt).project(camera) && (headAt.z > 1 || Math.abs(headAt.x) > 1 || Math.abs(headAt.y) > 1.2) ? "" : mode === "desk" || mode === "fly" ? robot.words : ""; bubble.classList.toggle("is-on", !!words); if (!words) return;
-    if (bubble.textContent !== words) { bubble.setAttribute("aria-live", robot.polite ? "polite" : "off"); bubble.textContent = words; } // only the greeting is read out
-    robot.top(headAt).project(camera); const w = bubble.offsetWidth, x = (headAt.x + 1) / 2 * innerWidth, y = (1 - headAt.y) / 2 * innerHeight, left = Math.min(innerWidth - w - 12, Math.max(12, x - w / 2));
-    bubble.style.transform = `translate(${left.toFixed(1)}px, ${(y - bubble.offsetHeight - 14).toFixed(1)}px)`; bubble.style.setProperty("--tip", `${(x - left).toFixed(1)}px`);
+    const docked = !!spin && round > .25 || round > .3 && spun && performance.now() - freed < 3200; const words = docked ? robot.words : outside > .15 || robot.state.away && (robot.top(headAt).project(camera), headAt.z > 1 || Math.abs(headAt.x) > 1.1 || Math.abs(headAt.y) > 1.2) || round > .3 && robot.top(headAt).project(camera) && (headAt.z > 1 || Math.abs(headAt.x) > 1 || Math.abs(headAt.y) > 1.2) ? "" : mode === "desk" || mode === "fly" ? robot.words : ""; bubble.classList.toggle("is-on", !!words); const asks = !!words && mode === "desk" && robot.asking && outside === 0; if (choices.hidden === asks) { if (!asks && choices.contains(document.activeElement)) canvas.focus?.({ preventScroll: true }); choices.hidden = !asks; bubble.classList.toggle("is-asking", asks); root.classList.toggle("is-asked", asks); } if (!words) return;
+    if (says.textContent !== words) { says.setAttribute("aria-live", robot.polite ? "polite" : "off"); says.textContent = words; } // only the greeting is read out
+    robot.top(headAt).project(camera); const w = bubble.offsetWidth, x = (headAt.x + 1) / 2 * innerWidth, y = (1 - headAt.y) / 2 * innerHeight; let left = Math.min(innerWidth - w - 12, Math.max(12, x - w / 2)), top = y - bubble.offsetHeight - 14, below = false;
+    if (asks) { // his question never hides the monitor he points at: beside it, or on narrow screens under him
+      edge.set(-screenW / 2 - .03, SCREEN.y, SCREEN.z).project(camera); const free = (edge.x + 1) / 2 * innerWidth - w - 8;
+      if (innerWidth / innerHeight < 1) { below = true; left = (innerWidth - w) / 2; top = enter.getBoundingClientRect().top - bubble.offsetHeight - 14; } else left = Math.max(12, Math.min(left, free));
+      if (!held || held.w !== innerWidth || held.h !== innerHeight) held = { left, bottom: top + bubble.offsetHeight, w: innerWidth, h: innerHeight, t: performance.now() }; else if (moving() && (held.t = performance.now()) || performance.now() - held.t < 250) { held.left = left; held.bottom = top + bubble.offsetHeight; }
+      left = held.left; top = held.bottom - bubble.offsetHeight; // the answers keep still under the pointer, whatever he does
+    } else held = null; if (docked) { left = (innerWidth - w) / 2; const b = (home.hidden ? enter : home).getBoundingClientRect(); top = (b.height ? b.top : innerHeight - 74) - bubble.offsetHeight - 16; } bubble.classList.toggle("is-docked", docked);
+    bubble.classList.toggle("is-below", below); bubble.style.transform = `translate(${left.toFixed(1)}px, ${Math.max(66, top).toFixed(1)}px)`; bubble.style.setProperty("--tip", `${(x - left).toFixed(1)}px`);
   };
 
   const camera = new THREE.PerspectiveCamera(35, 1, .02, 40), look = new THREE.Vector3(), middle = new THREE.Vector3(0, SCREEN.y, SCREEN.z);
@@ -95,6 +101,14 @@ async function run() {
     link("connecting"); loaded.then(() => link("live")); // Start never waits for this: the camera move gives it time
   }
 
+  const noGlow = location.search.includes("noglow"); /*T*/
+  /* "Press here": a warm frame around the monitor and rings on the glass, while the robot points at it */
+  const beacon = (() => {
+    const g = new THREE.Group(), w = screenW / 2 + .012, h = SCREEN.h / 2 + .012, b = .009, box = (o, W, H) => { o.moveTo(-W, -H); o.lineTo(W, -H); o.lineTo(W, H); o.lineTo(-W, H); o.closePath(); return o; }, shape = box(new THREE.Shape(), w + b, h + b); shape.holes.push(box(new THREE.Path(), w, h));
+    const mat = () => new THREE.MeshBasicMaterial({ color: "#ff9a4d", transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), frame = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat()), rings = [0, 1].map(() => new THREE.Mesh(new THREE.RingGeometry(.05, .056, 64), mat())); g.add(frame, ...rings); g.position.set(0, SCREEN.y, SCREEN.z + .012); g.renderOrder = 5; for (const o of g.children) o.renderOrder = 5; g.visible = false; scene.add(g); let k = 0, t = 0;
+    return { tick(dt, on) { k += ((on ? 1 : 0) - k) * Math.min(1, dt * 5); g.visible = k > .01; if (!g.visible) { t = 0; return; } t += dt; frame.material.opacity = k * (calm ? .8 : .62 + .3 * Math.sin(t * 4.2)); rings.forEach((r, i) => { const u = calm ? .5 * i : (t * .55 + i * .5) % 1; r.scale.setScalar(.35 + u * 1.5); r.material.opacity = k * (1 - u) * .9; }); } };
+  })();
+
   /* Camera */
   function size() {
     const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -116,12 +130,22 @@ async function run() {
   const TAU = Math.PI * 2, wrap = (a) => a - TAU * Math.round(a / TAU), soft = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, eye = new THREE.Vector3(), ahead = new THREE.Vector3(), front = new THREE.Vector3();
   let toured = false, round = 0, nod = 0, nodTo = 0; const home = $("home"), sides = [$("left"), $("right")];
   const whole = () => world.room.ready;
+  /* The robot shows the whole room: one slow turn, easier at the desk, the sofa, the door and the window. Any touch hands the view over. */
+  let spin = null, spun = false, freed = -1e9; const PART = 4.7;
+  const showRoom = () => { if (mode !== "desk" || !whole() || outTo) return; chasing = false; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; spin = { t: 0, from: turn, said: -1 }; toured = true; $("hint").classList.add("is-off"); robot.host(true); };
+  const spinOn = (dt) => {
+    spin.t += dt; const q = Math.min(4, spin.t / PART), i = Math.min(3, Math.floor(q)), u = q - i; turn = spin.from - (i + u - Math.sin(u * TAU) / TAU * .72) * Math.PI / 2; awake();
+    const n = Math.floor(q + .42); if (n !== spin.said) { spin.said = n; const line = ["This is my office. Let’s take a slow look around.", "The sofa corner. This is where ideas start.", "The way in. It’s always good to have visitors!", robot.view, ""][n]; if (line) robot.tell(line, 3.5); }
+    if (q >= 4) { turn = spin.from; spin = null; spun = true; $("pick-tour").textContent = "Teleport with me"; turn = TAU * Math.round(turn / TAU) - TAU; robot.host(false, `That’s the whole room! ${lite ? "Tap" : "Click"} the screen to see the work, or teleport with me.`); }
+  };
+  const takeOver = () => { if (!spin) return; spin = null; spun = true; $("pick-tour").textContent = "Teleport with me"; turn = yaw; freed = performance.now(); robot.host(false); robot.tell("It’s all yours. Drag to look around!", 3); };
+  const alone = () => { takeOver(); robot?.stay(); robot?.hush(); }; // the visitor looks around without him: no more questions
   const turnBy = (dx, dy) => { // dx > 0 looks left
-    chasing = false; turn += dx; if (!whole()) turn = clamp(turn, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy * (1 - round), -.12, .55); nodTo = clamp(nodTo + dy * round * .9, -.55, .5); $("hint").classList.add("is-off"); awake();
+    alone(); chasing = false; turn += dx; if (!whole()) turn = clamp(turn, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy * (1 - round), -.12, .55); nodTo = clamp(nodTo + dy * round * .9, -.55, .5); $("hint").classList.add("is-off"); awake();
   };
   const face = (a) => { chasing = false; turn += wrap(a - turn); nodTo = 0; tilt = 0; awake(); $("hint").classList.add("is-off"); }; // the short way round
-  sides.forEach((b, i) => b.addEventListener("click", () => { if (outTo) lookOut(false); chasing = false; const q = Math.PI / 2, d = i ? -1 : 1; turn = (Math.round(turn / q) + d) * q; nodTo = tilt = 0; keyed = true; $("hint").classList.add("is-off"); awake(); }));
-  home.addEventListener("click", () => { face(0); enter.hidden = false; });
+  sides.forEach((b, i) => b.addEventListener("click", () => { alone(); if (outTo) lookOut(false); chasing = false; const q = Math.PI / 2, d = i ? -1 : 1; turn = (Math.round(turn / q) + d) * q; nodTo = tilt = 0; keyed = true; $("hint").classList.add("is-off"); awake(); }));
+  home.addEventListener("click", () => { alone(); face(0); enter.hidden = false; });
   /* The door: come close to it and it opens a little, with a word before you go */
   const card = $("goodbye"); let cardOn = false, waved = -1e9, nearDoor = false, keyed = false;
   const goodbye = (on, focus) => { if (cardOn === on) return; cardOn = on; card.classList.toggle("is-on", on); card.inert = !on; world.room.open(on ? 1 : nearDoor ? .4 : 0); if (!on) waved = performance.now(); if (on && focus) card.querySelector("a").focus({ preventScroll: true }); };
@@ -135,7 +159,12 @@ async function run() {
   const lookOut = (on) => {
     if (mode !== "desk" || !!outTo === on) return; chasing = false; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); if (on) { told.textContent = tale(); world.sky.plane.soon(); } more.hidden = !on || calm; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
   };
-  view.addEventListener("click", () => { const on = !outTo; lookOut(on); if (on) robot?.tap({ kind: "window" }); });
+  /* The robot's offers */
+  $("pick-work").addEventListener("click", () => go());
+  $("pick-tour").addEventListener("click", () => { if (calm) { robot.hush(); sides[1].click(); } else if (!spun && whole()) showRoom(); else { toured = true; robot.tour(); } $("hint").classList.add("is-off"); awake(); });
+  $("pick-sky").addEventListener("click", () => { robot.hush(); view.click(); view.focus({ preventScroll: true }); });
+  for (const [id, n] of [["pick-work", "screen"], ["pick-tour", "tour"], ["pick-sky", "outside"]]) { const b = $(id); for (const e of ["pointerenter", "focus"]) b.addEventListener(e, () => robot?.eye(n)); for (const e of ["pointerleave", "blur"]) b.addEventListener(e, () => robot?.eye("")); }
+  view.addEventListener("click", () => { alone(); const on = !outTo; lookOut(on); if (on) robot?.tap({ kind: "window" }); });
   addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (cardOn) { goodbye(false); home.focus({ preventScroll: true }); } else if (outTo) { lookOut(false); view.focus({ preventScroll: true }); } else if (mode === "desk" && round > .5) face(0); });
   let mode = "wait", clock = 0, glide = 0, px = 0, py = 0, sx = 0, sy = 0, hot = false, pull = 0;
   const startPos = new THREE.Vector3(), startAim = new THREE.Vector3(), endPos = new THREE.Vector3();
@@ -175,9 +204,9 @@ async function run() {
     if (e.pointerType === "touch") return;
     awake(); if (dragged && drag) return; // the drag alone turns the room
     px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5;
-    const what = mode === "desk" && e.target === canvas ? under(e) : null; hot = what === "screen"; canvas.classList.toggle("is-hot", hot || !!what && what.kind !== "desk"); atDoor(what?.kind === "door" || cardOn && !!e.target.closest?.("#goodbye")); if (mode === "desk") robot?.look(px * 2, -py * 2, what?.kind); enter.classList.toggle("is-hot", hot);
+    const what = mode === "desk" && e.target === canvas ? under(e) : null; { const on = what === "screen"; if (on !== hot) robot?.eye(on ? "screen" : ""); hot = on; } canvas.classList.toggle("is-hot", hot || !!what && what.kind !== "desk"); atDoor(what?.kind === "door" || cardOn && !!e.target.closest?.("#goodbye")); if (mode === "desk") robot?.look(px * 2, -py * 2, what?.kind); enter.classList.toggle("is-hot", hot);
   }, { passive: true });
-  canvas.addEventListener("pointerdown", (e) => { awake(); dragged = false; if (e.isPrimary && e.button === 0) { const what = mode === "desk" ? under(e) : null; drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, him: ["head", "body", "antenna"].includes(what?.kind) }; if (mode === "desk") robot?.look(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, what?.kind); } });
+  canvas.addEventListener("pointerdown", (e) => { takeOver(); awake(); dragged = false; if (e.isPrimary && e.button === 0) { const what = mode === "desk" ? under(e) : null; drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, him: ["head", "body", "antenna"].includes(what?.kind) }; if (mode === "desk") robot?.look(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, what?.kind); } });
   for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => {
     if (drag?.held) robot.drop();
     if (drag && dragged && !drag.him && e.pointerType !== "touch" && !calm) { // carry on from here: the lean now belongs to where the mouse was let go
@@ -223,7 +252,7 @@ async function run() {
       const s = calm ? 0 : mode === "desk" ? 1 : glide * glide, still = mode === "desk" && !calm && now - touched > (resting ? 2500 : 9000);
       sway += ((still ? 1 : 0) - sway) * Math.min(1, dt * .8);
       const drift = sway * s * (1 - round), k = Math.min(1, dt * 7);
-      yaw += (turn - yaw) * k; pitch += (tilt - pitch) * k;
+      if (spin) spinOn(dt); yaw += (turn - yaw) * k; pitch += (tilt - pitch) * k;
       back += (backTo - back) * Math.min(1, dt * (resting && now - touched > 200 ? 1.1 : 5));
       const wide = Math.max(0, back - 1); aim.y -= wide * .16;
       ball.setFromVector3(arm.subVectors(from, aim));
@@ -263,7 +292,7 @@ async function run() {
     camera.lookAt(look); world.room.see(camera);
     world.rim.material.opacity += ((hot ? .5 : .2) - world.rim.material.opacity) * Math.min(1, dt * 8);
     { const left = wrap(yaw) > .5 && wrap(yaw) < 2.7 || outside > .3; if (left && !wasLeft) world.sky.plane.soon(3); wasLeft = left; if (outTo && world.sky.news) told.textContent = tale(); if (calm) { world.sky.tick(8); world.room.tick(8, .05, true); } else world.animate(now / 1000, left && mode === "desk", false); } world.face(camera);
-    if (robot) { robot.update(dt, camera); speak(); robot.through(renderer, camera, (c) => world.room.see(c)); }
+    beacon.tick(dt, mode === "desk" && !!robot && (robot.pointing || calm && robot.asking || hot && robot.asking)); if (robot) { robot.update(dt, camera); speak(); robot.through(renderer, camera, (c) => world.room.see(c)); }
     renderer.render(scene, camera); css?.render(cssScene, camera);
   };
   if (location.hostname === "localhost") Object.assign(window, { robot, world, camera, office: { renderer, scene } });

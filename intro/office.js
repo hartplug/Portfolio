@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
-import { makeSky } from "./sky.js?v=102";
+import { makeSky } from "./sky.js?v=105";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
 
@@ -203,21 +203,22 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   add(new THREE.TorusGeometry(.075, .009, 16, 64), mat.glow, -2.2, 1.392, -1.07);
   /* Sign */
   const signH = .56, px = 1024 / signH, signY = 1.85, markH = .272, markTop = 116; // the plane holds the glow, circuit lines and lettering; the symbol itself is solid and stands in front
+  const crisp = (m, by = .8) => { m.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace("#include <map_fragment>", THREE.ShaderChunk.map_fragment.replace("texture2D( map, vMapUv )", `texture2D( map, vMapUv, -${by.toFixed(2)} )`)); }; m.customProgramCacheKey = () => "crisp" + by; return m; }; // keeps fine edges when a picture is shown small
   const paintSign = (g, w) => {
     const h = markH * px, x = w / 2, top = markTop + h + 74; g.clearRect(0, 0, w, 1024); g.save();
     const shade = (cy, rx, ry, a) => { g.save(); g.translate(x, cy); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgb(10 4 2 / ${a})`); q.addColorStop(.55, `rgb(10 4 2 / ${a * .7})`); q.addColorStop(1, "rgb(10 4 2 / 0)"); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
-    shade(markTop + h * .52, 820, 340, .62); shade(top + 95, 960, 190, .55); // a soft shadow on the slats, so the copper stands off the warm wood
+    shade(markTop + h * .52, 900, 380, .78); shade(top + 95, 1010, 215, .74); // a soft shadow on the slats, so the copper stands off the warm wood
     g.shadowColor = "#ff7a2b"; g.shadowBlur = 60; drawMark(g, x, markTop, h, "#ff9a55"); g.shadowBlur = 20; drawMark(g, x, markTop, h, "#ff9a55"); g.shadowBlur = 0; drawCircuit(g, art, x, markTop, h, 2);
     g.shadowColor = "rgb(8 3 1 / .9)"; g.shadowBlur = 16; g.shadowOffsetY = 7; drawName(g, x, top, 1420); g.shadowColor = "#ff7a2b"; g.shadowBlur = 12; g.shadowOffsetY = 0; const cap = drawName(g, x, top, 1420);
     g.shadowColor = "rgb(8 3 1 / .9)"; g.shadowBlur = 10; drawTag(g, x, top + cap + 50, 1290, "#efd9c0"); g.restore();
   }, sign = canvasTexture(2048, 1024, paintSign);
-  add(new THREE.PlaneGeometry(2048 / px, signH), new THREE.MeshBasicMaterial({ map: sign, transparent: true, toneMapped: false, depthWrite: false }), 0, signY, -1.132, scene, false).renderOrder = 2;
+  add(new THREE.PlaneGeometry(2048 / px, signH), crisp(new THREE.MeshBasicMaterial({ map: sign, transparent: true, toneMapped: false, depthWrite: false })), 0, signY, -1.132, scene, false).renderOrder = 2;
   const outline = (pts, S) => new S(pts.map(([x, y]) => new THREE.Vector2(x, -y))), solid = new THREE.ExtrudeGeometry(MARK.pieces.map((p) => { const s = outline(p.outline, THREE.Shape); s.holes = p.holes.map((q) => outline(q, THREE.Path)); return s; }), { depth: 58, bevelEnabled: false, curveSegments: 1 });
   const size = markH / MARK.h, topY = signY + signH / 2 - markTop / px; solid.translate(-MARK.w / 2, 0, 0); solid.scale(size, size, size);
   add(solid, [std("#c98a5f", .36, .55, { emissive: "#c06a35", emissiveIntensity: .4 }), std("#7a3f20", .4, .8, { emissive: "#8a3a12", emissiveIntensity: .5 })], 0, topY, -1.128);
   if (art.symbol) { // its face: the same copper picture the footer shows
     const face = new THREE.Texture(art.symbol); face.colorSpace = THREE.SRGBColorSpace; face.anisotropy = 8; face.needsUpdate = true;
-    add(new THREE.PlaneGeometry(PICTURE.w * markH, PICTURE.h * markH), new THREE.MeshBasicMaterial({ map: face, color: new THREE.Color().setScalar(1.18), transparent: true, toneMapped: false, depthWrite: false }), PICTURE.x * markH, topY - (PICTURE.top + PICTURE.h / 2) * markH, -1.128 + 58 * size + .001, scene, false).renderOrder = 3;
+    add(new THREE.PlaneGeometry(PICTURE.w * markH, PICTURE.h * markH), crisp(new THREE.MeshBasicMaterial({ map: face, color: new THREE.Color().setScalar(1.18), transparent: true, toneMapped: false, depthWrite: false })), PICTURE.x * markH, topY - (PICTURE.top + PICTURE.h / 2) * markH, -1.128 + 58 * size + .001, scene, false).renderOrder = 3;
   }
 
   const pane = add(new THREE.PlaneGeometry(2.5, 1.55), sky.material, -3.285, 1.62, 1.1, scene, false); pane.rotation.y = Math.PI / 2; pane.visible = false; // only for clicks
@@ -252,7 +253,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   const bulbShine = shine("#ffab66", 1.1, 3, -.632, 1.2, -.045); shine("#e8e6ff", 5, 9, .6, 3.6, 2.6);
 
   const papers = [], outdoors = new THREE.DirectionalLight("#ffffff", 0); outdoors.position.set(-3.2, 2.1, 1.6); outdoors.target.position.set(-.1, .8, .2); scene.add(outdoors, outdoors.target); // for the robot and other live things
-  const paintDay = () => { const [r, g, b] = sky.light, m = Math.max(r, g, b); outdoors.color.setRGB(r / m, g / m, b / m); outdoors.intensity = .62 * m * sky.strength; const p = Math.min(1, .42 + .16 * m * sky.strength); for (const q of papers) q.color.setScalar(p); };
+  const paintDay = () => { const [r, g, b] = sky.light, m = Math.max(r, g, b); outdoors.color.setRGB(r / m, g / m, b / m); outdoors.intensity = .62 * m * sky.strength * (m > 1 ? .5 : 1 - .5 * m); const p = Math.min(.68, .42 + .08 * m * sky.strength); for (const q of papers) q.color.setScalar(p); };
 
   /* The browser builds its drawing programs in the background, so nothing has to wait for them in the middle of a movement. mirror: the kind used for reflections */
   const probe = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), anyCamera = new THREE.PerspectiveCamera();
