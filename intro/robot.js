@@ -1,0 +1,438 @@
+/* The HARTPLUG robot. He lives on the desk, follows the pointer, and answers when he or something on the desk is clicked.
+   Between times he finds something to do: types facing the monitor, sips from the mug, reads any of the three books, writes in the notebook, works the lamp.
+   Click him and he stops and stands by; click again and he carries on. With nobody around he simply stands and waits.
+   The mug, books and some keys are cut out of the finished room while the page runs, so the room's own shapes stay as they are. */
+import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
+
+export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: true, ready: false, flip() {} }, gone = () => {}, enter = () => {}, sky = { hour: 21, night: true, bright: 0, strength: 0 } } = {}) {
+  const DESK = .7575, MUG = [.5, DESK, -.02], PILE = [.77, .02], SIDE = [-.785, .2];
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), any = (list) => list[Math.floor(Math.random() * list.length)];
+
+  /* ---------- Things he can use ---------- */
+  const room = scene.children.filter((m) => m.geometry?.attributes.aTint && m.geometry.index && !m.matrixAutoUpdate), KIND = { brass: 2, cloth: 4, plastic: 6, paper: 7, ceramic: 8, coffee: 9, leather: 5, black: 0 }; // in the order room.json lists them
+  const cut = (kinds, wanted) => { // takes the triangles whose middle is wanted out of the room and returns them as a movable piece
+    const out = [];
+    for (const kind of kinds) {
+      const mesh = room[KIND[kind]], g = mesh.geometry;
+      const p = g.attributes.position, ink = g.attributes.aTint, ix = g.index.array, lo = mesh.position, s = mesh.scale, take = [], leave = [];
+      for (let i = 0; i < ix.length; i += 3) {
+        const [a, b, c] = [ix[i], ix[i + 1], ix[i + 2]], mid = (get, l, k) => (get.call(p, a) + get.call(p, b) + get.call(p, c)) / 3 * k + l;
+        (wanted(mid(p.getX, lo.x, s.x), mid(p.getY, lo.y, s.y), mid(p.getZ, lo.z, s.z), ink.getZ(a) > ink.getX(a)) ? take : leave).push(a, b, c);
+      }
+      if (!take.length) continue;
+      const Kind = ix.constructor, piece = new T.BufferGeometry(); for (const n in g.attributes) piece.setAttribute(n, g.attributes[n]);
+      piece.setIndex(new T.BufferAttribute(new Kind(take), 1)); g.setIndex(new T.BufferAttribute(new Kind(leave), 1));
+      const m = new T.Mesh(piece, mesh.material); m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrix.copy(mesh.matrix); m.userData.home = mesh.matrix.clone(); scene.add(m); out.push(m);
+    }
+    return { parts: out, move(M) { for (const m of out) { m.matrix.multiplyMatrices(M, m.userData.home); m.matrixWorldNeedsUpdate = true; } } };
+  };
+  const mug = cut(["ceramic", "coffee"], (x, y, z) => Math.hypot(x - MUG[0], z - MUG[2]) < .085 && y > DESK - .002 && y < DESK + .11 && x < .6);
+  const keys = [[4, 3], [6, 3], [8, 3], [10, 3], [5, 2], [7, 2], [9, 2], [11, 2]].map(([c, r]) => { const x = -.06 + (c - 7) * .0288, z = .2 + (r - 2) * .0268; return { x, z, down: 0, piece: cut(["plastic"], (a, y, b) => Math.abs(a - x) < .0135 && Math.abs(b - z) < .0125 && y > DESK + .0185 && y < DESK + .034) }; });
+  const steam = scene.children.filter((o) => o.isSprite && o.userData.o !== undefined);
+
+  const std = (color, roughness = .8, o = {}) => new T.MeshStandardMaterial({ color, roughness, emissive: color, emissiveIntensity: .12, envMapIntensity: .8, ...o });
+  const badge = (color) => { const c = document.createElement("canvas"); c.width = c.height = 128; const q = c.getContext("2d"); q.fillStyle = q.strokeStyle = color; q.fillRect(30, 20, 20, 88); q.fillRect(78, 20, 20, 88); q.lineWidth = 15; q.lineCap = "round"; q.beginPath(); q.moveTo(16, 74); q.bezierCurveTo(50, 98, 70, 38, 112, 58); q.stroke(); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); };
+  /* The three books, bottom to top. Each has a double that can be carried and opened; on the first pile the room's own book is shown. */
+  const books = [
+    { long: .23, deep: .165, thick: .034, x: .77, y: .017, turn: .22, turn2: 1.7, cover: "#b4582d", mark: "#f3dfc2", from: -.001, to: .0341 },
+    { long: .215, deep: .155, thick: .027, x: .775, y: .0477, turn: .08, turn2: 1.45, cover: "#2f6655", mark: "#e9c79b", from: .0341, to: .06125 },
+    { long: .2, deep: .145, thick: .022, x: .77, y: .0723, turn: .3, turn2: 1.62, cover: "#dccba6", mark: "#a6512a", from: .06125, to: .09 },
+  ];
+  const page = (b, s) => { const c = document.createElement("canvas"); c.width = 256; c.height = 352; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; (b.pages ||= [])[s < 0 ? 0 : 1] = { q: c.getContext("2d"), t }; return t; };
+  const bind = (b) => {
+    const g = b.tome = new T.Group(); // spine along y, pages facing +z
+    b.halves = [-1, 1].map((s) => {
+      const h = new T.Group(), cover = new T.Mesh(new RoundedBoxGeometry(b.deep, b.long, .0026, 2, .001), std(b.cover, .75, { emissiveIntensity: .3 })), pages = new T.Mesh(new T.BoxGeometry(b.deep - .006, b.long - .008, b.thick / 2 - .0026), std("#efe6d2", .9, { emissiveIntensity: b.blank ? .42 : .12 }));
+      cover.position.set(s * b.deep / 2, 0, -b.thick / 2 + .0013); pages.position.set(s * (b.deep - .006) / 2, 0, -b.thick / 4 + .0008); h.add(cover, pages);
+      const print = new T.Mesh(new T.PlaneGeometry(b.deep - .012, b.long - .016), new T.MeshBasicMaterial({ map: page(b, s), transparent: true, opacity: .8, depthWrite: false })); print.position.set(s * b.deep / 2, 0, .0013); h.add(print);
+      if (!b.blank) { const { q, t } = b.pages[s < 0 ? 0 : 1]; q.fillStyle = "#5b4a38"; for (let i = 0; i < 13; i++) q.fillRect(28, 32 + i * 23, i % 5 === 4 ? 112 : 200, 8); t.needsUpdate = true; }
+      if (s < 0) { const m = new T.Mesh(new T.PlaneGeometry(.085, .085), badge(b.mark)); m.position.set(s * b.deep / 2, 0, -b.thick / 2 - .0006); m.rotation.y = Math.PI; h.add(m); }
+      g.add(h); return h;
+    });
+    const back = new T.Mesh(new T.BoxGeometry(.0026, b.long, b.thick), std(b.cover, .75, { emissiveIntensity: .3 })); back.rotation.y = Math.PI / 2; b.back = back; g.add(back);
+    b.leaf = new T.Group(); const sheet = new T.Mesh(new T.PlaneGeometry(b.deep - .01, b.long - .01), std("#f6eedd", .9, { side: T.DoubleSide })); sheet.position.x = b.deep / 2; b.leaf.add(sheet); b.leaf.visible = false; g.add(b.leaf); g.visible = false; b.lift = b.open = b.slot = 0; scene.add(g);
+  };
+  const fold = (b, w, flat = .2) => { b.halves.forEach((h, i) => { h.rotation.y = (i ? -1 : 1) * mix(Math.PI / 2, flat, w); }); b.back.visible = w < .05; };
+  for (const b of books) { b.real = cut(["cloth", "paper", "brass"], (x, y, z) => y > DESK + b.from && y < DESK + b.to && Math.hypot(x - PILE[0], z - PILE[1]) < .16); b.on = "pile"; bind(b); }
+
+  /* The notebook and its pen */
+  const onNote = (x, z) => { const a = x - .62, b = z - .27; return Math.abs(a * Math.cos(.25) + b * Math.sin(.25)) < .09 && Math.abs(-a * Math.sin(.25) + b * Math.cos(.25)) < .125; };
+  const note = { long: .22, deep: .16, thick: .012, cover: "#3d3a42", mark: "#ee8a4a", blank: true, lay: 0, show: 0, pen: "book" }; bind(note);
+  const realNote = [cut(["leather"], (x, y, z, blue) => blue && y < DESK + .03 && onNote(x, z)), cut(["paper"], (x, y, z) => y < DESK + .03 && onNote(x, z)), cut(["cloth"], (x, y, z) => y > DESK + .0056 && y < DESK + .03 && onNote(x, z)), cut(["brass"], (x, y, z) => y > DESK + .0115 && y < DESK + .03 && onNote(x, z))].flatMap((c) => c.parts);
+  const pen = new T.Group(); { const body = new T.Mesh(new T.CylinderGeometry(.0036, .0036, .118, 14), std("#d9a566", .35, { metalness: .6, emissiveIntensity: .3 })), nib = new T.Mesh(new T.ConeGeometry(.0036, .012, 14), std("#5a3a22", .4)); body.position.y = .071; nib.position.y = .006; nib.rotation.x = Math.PI; pen.add(body, nib); } pen.visible = false; scene.add(pen); // its tip is at the origin
+  const HAND = '"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive', PLANS = [["Today:", "1. Automate it", "2. Keep it simple", "3. Ship it!"], ["Ideas:", "less clicking,", "more thinking", "= happy client"], ["Remember:", "test it first,", "then test again", ":)"], ["Next:", "plug an idea", "into reality", "!!!"]];
+  const jot = (lines, n) => { // n = lines written so far, with the last one part way
+    const { q, t } = note.pages[1]; q.clearRect(0, 0, 256, 352); q.strokeStyle = "rgb(120 90 60 / .28)"; q.lineWidth = 2; for (let y = 88; y < 345; y += 62) { q.beginPath(); q.moveTo(14, y); q.lineTo(242, y); q.stroke(); }
+    q.fillStyle = "#2a1d14"; lines.forEach((l, i) => { const k = clamp(n - i); if (!k) return; q.save(); q.beginPath(); q.rect(0, i * 62 + 20, 14 + 232 * k, 80); q.clip(); q.font = `700 ${i ? 32 : 38}px ${HAND}`; q.fillText(l, 16, 80 + i * 62, 228); q.restore(); }); t.needsUpdate = true;
+  };
+  const bulb = (k) => { // a little light bulb on the other page
+    const { q, t } = note.pages[0]; q.clearRect(0, 0, 256, 352); if (k) { q.strokeStyle = "#c25a1e"; q.lineWidth = 9; q.lineCap = "round"; q.beginPath(); q.arc(128, 150, 58, Math.PI * .7, Math.PI * (.7 + 1.6 * Math.min(1, k * 1.6))); q.stroke(); if (k > .6) { q.beginPath(); q.moveTo(94, 197); q.lineTo(100, 232); q.lineTo(156, 232); q.lineTo(162, 197); q.moveTo(106, 252); q.lineTo(150, 252); q.stroke(); } if (k > .8) for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI; q.beginPath(); q.moveTo(128 + Math.cos(a) * 80, 150 + Math.sin(a) * 80); q.lineTo(128 + Math.cos(a) * 102, 150 + Math.sin(a) * 102); q.stroke(); } } t.needsUpdate = true;
+  };
+  const pileOf = (where) => books.filter((b) => b.on === where).sort((a, b) => a.slot - b.slot), topOf = (where) => pileOf(where).pop();
+  // The stored light keeps a shadow under each book. While the one above is away, a cover is lit like the rest of it.
+  const lids = [books[0], books[1]].map((b) => { const m = room[KIND.cloth], p = m.geometry.attributes.position, ids = []; for (let i = 0; i < p.count; i++) { const h = p.getY(i) * m.scale.y + m.position.y - DESK; if (h > b.to - .0027 && h < b.to && Math.hypot(p.getX(i) * m.scale.x + m.position.x - PILE[0], p.getZ(i) * m.scale.z + m.position.z - PILE[1]) < .16) ids.push(i); } return { ids, lit: false, saved: [] }; });
+  const relight = (lid, lit) => {
+    if (lid.lit === lit) return; lid.lit = lit; const g = room[KIND.cloth].geometry.attributes;
+    if (!lit) { for (const [a, was] of lid.saved) { lid.ids.forEach((i, n) => { for (let c = 0; c < 3; c++) a.array[i * 4 + c] = was[n][c]; }); a.needsUpdate = true; } lid.saved = []; return; }
+    for (const a of lamp.ready ? [g.aLight, g.aDark] : [g.aLight]) { const was = lid.ids.map((i) => [0, 1, 2].map((c) => a.array[i * 4 + c])), best = [0, 1, 2].map((c) => was.map((w) => w[c]).sort((x, y) => x - y)[Math.floor(was.length * .8)] || 0); lid.saved.push([a, was]); lid.ids.forEach((i, n) => { for (let c = 0; c < 3; c++) a.array[i * 4 + c] = Math.max(was[n][c], best[c]); }); a.needsUpdate = true; }
+  };
+
+  /* The computer mouse, and the arrow it moves on the monitor */
+  const PUCK = [.32, .21], puck = { x: 0, z: 0, press: 0, body: cut(["black"], (x, y, z) => y > DESK - .001 && y < DESK + .045 && Math.hypot(x - PUCK[0], (z - PUCK[1]) * .7) < .045), wheel: cut(["brass"], (x, y, z) => y > DESK + .015 && y < DESK + .05 && Math.hypot(x - PUCK[0], z - .185) < .03) };
+  const arrow = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const q = c.getContext("2d"); q.beginPath(); [[14, 6], [14, 50], [25, 40], [33, 58], [42, 54], [34, 37], [49, 36]].forEach(([a, b], i) => q[i ? "lineTo" : "moveTo"](a, b)); q.closePath(); q.fillStyle = "#fff6e8"; q.strokeStyle = "#17100a"; q.lineWidth = 5; q.lineJoin = "round"; q.stroke(); q.fill(); const m = new T.Mesh(new T.PlaneGeometry(.044, .044), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false })); m.position.set(0, 1.2, -.126); m.renderOrder = 5; m.visible = false; scene.add(m); const tap = new T.Mesh(new T.RingGeometry(.018, .022, 40), new T.MeshBasicMaterial({ color: "#ffb066", transparent: true, depthWrite: false, toneMapped: false })); tap.renderOrder = 5; tap.visible = false; tap.userData.life = 1; scene.add(tap); return { m, tap }; })();
+  const rag = new T.Mesh(new RoundedBoxGeometry(.05, .034, .008, 3, .004), std("#e08a4c", .9)); rag.visible = false; scene.add(rag); // for wiping the monitor
+
+  /* The lamp's pull chain */
+  const chain = new T.Group(), BOB = .238, chainTop = 1.215; chain.position.set(-.6, chainTop, .02); scene.add(chain);
+  { const gold = std("#d9a566", .35, { metalness: .7, emissiveIntensity: .3 }), n = 34, L = chainTop - DESK - BOB, beads = new T.InstancedMesh(new T.SphereGeometry(.0024, 8, 6), gold, n), m = new T.Matrix4(); for (let i = 0; i < n; i++) beads.setMatrixAt(i, m.makeTranslation(0, -i / n * L, 0)); chain.add(beads); const bob = new T.Mesh(new T.SphereGeometry(.0095, 20, 14), std("#e08a4c", .35, { metalness: .4, emissiveIntensity: .35 })); bob.position.y = -L; bob.scale.y = 1.25; chain.add(bob); }
+  let tug = 0, swing = 0, swingT = 0; const bobAt = V(), findBob = () => bobAt.set(0, -(chainTop - DESK - BOB), 0).applyEuler(chain.rotation).add(chain.position);
+
+  /* Little bits of code that float up while he types, and a ring where the desk was clicked */
+  const signs = ["{ }", "</>", "=>", ";", "( )", "&&"].map((t) => { const c = document.createElement("canvas"); c.width = 128; c.height = 64; const q = c.getContext("2d"); q.font = '500 44px "DM Mono", monospace'; q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#ffbf7d"; q.shadowColor = "#ff8a3a"; q.shadowBlur = 10; q.fillText(t, 64, 34); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false })); s.scale.set(.076, .038, 1); s.visible = false; s.userData.life = 1; scene.add(s); return s; });
+  const pop = (x) => { const s = signs.find((o) => o.userData.life >= 1); if (s) { s.userData.life = 0; s.userData.x = x + (Math.random() - .5) * .02; s.position.set(x, DESK + .05, .2); } };
+  const ring = new T.Mesh(new T.RingGeometry(.026, .031, 40), new T.MeshBasicMaterial({ color: "#ffb066", transparent: true, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.visible = false; ring.userData.life = 1; scene.add(ring);
+
+  /* ---------- The robot ---------- */
+  const vinyl = (color, o = {}) => new T.MeshPhysicalMaterial({ color, roughness: .42, metalness: 0, clearcoat: .55, clearcoatRoughness: .28, envMapIntensity: 1.15, emissive: color, emissiveIntensity: .24, ...o });
+  const white = vinyl("#ffeed8"), dark = vinyl("#1b1c20", { roughness: .2, emissiveIntensity: .13 }), copper = new T.MeshStandardMaterial({ color: "#d98a52", roughness: .3, metalness: 1, envMapIntensity: 1.5, emissive: "#d98a52", emissiveIntensity: .24 }), light = new T.MeshBasicMaterial({ color: "#ffb066", toneMapped: false });
+  const group = new T.Group(), rig = new T.Group(), head = new T.Group(); group.add(rig); rig.add(head); scene.add(group); group.visible = false;
+  const add = (geo, mat, x = 0, y = 0, z = 0, to = rig) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); to.add(m); return m; }, ball = (r) => new T.SphereGeometry(r, 32, 24);
+  { const p = [], R = .2, H = .19, n = 2.7; for (let i = 0; i <= 40; i++) { const y = -Math.cos(i / 40 * Math.PI) * H; p.push(new T.Vector2(Math.max(.0001, R * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(y / H), n)), 1 / n)), y)); } add(new T.LatheGeometry(p, 48), white, 0, .255); }
+  add(new T.PlaneGeometry(.15, .15), badge("#ee7f35"), 0, .265, .204); add(new T.CylinderGeometry(.075, .085, .06, 28), copper, 0, .445);
+  const pack = add(new RoundedBoxGeometry(.2, .2, .08, 4, .03), copper, 0, .27, -.2); add(new RoundedBoxGeometry(.1, .025, .02, 2, .008), light, 0, .3, -.245); pack.renderOrder = 0;
+  const feet = [-1, 1].map((s) => { const f = new T.Group(); group.add(f); f.userData.x = s * .1; add(new T.CapsuleGeometry(.062, .06, 6, 18), dark, 0, 0, .035, f).rotation.x = Math.PI / 2; return f; });
+  head.position.y = .69; add(new RoundedBoxGeometry(.66, .48, .44, 8, .17), white, 0, 0, 0, head); add(new RoundedBoxGeometry(.54, .36, .06, 6, .028), dark, 0, -.005, .2, head);
+  for (const s of [-1, 1]) add(new T.CylinderGeometry(.085, .085, .06, 32), copper, s * .335, 0, 0, head).rotation.z = Math.PI / 2;
+  add(new T.CylinderGeometry(.011, .011, .14, 12), copper, 0, .3, 0, head); const tip = add(ball(.042), light, 0, .385, 0, head);
+
+  const paper = document.createElement("canvas"); paper.width = paper.height = 384; const g = paper.getContext("2d"), skin = new T.CanvasTexture(paper); skin.colorSpace = T.SRGBColorSpace; g.scale(.75, .75);
+  add(new T.PlaneGeometry(.45, .45), new T.MeshBasicMaterial({ map: skin, transparent: true, depthWrite: false, toneMapped: false }), 0, 0, .2335, head);
+  let drawn = ""; const INK = "#ffb45e";
+  const face = (shut, joy, talk, lx, ly, dizzy) => {
+    const key = [shut, joy, talk, lx, ly, dizzy].map((v) => v.toFixed(1)).join(); if (key === drawn) return; drawn = key;
+    g.clearRect(0, 0, 512, 512); g.lineCap = "round"; g.shadowColor = INK;
+    for (const s of [-1, 1]) { const x = 256 + s * 158, r = g.createRadialGradient(x, 306, 4, x, 306, 52); g.shadowBlur = 0; r.addColorStop(0, `rgb(255 106 60 / ${.28 + .5 * joy})`); r.addColorStop(1, "rgb(255 106 60 / 0)"); g.fillStyle = r; g.beginPath(); g.ellipse(x, 306, 54, 38, 0, 0, 7); g.fill(); }
+    for (const s of [-1, 1]) {
+      const x = 256 + s * 98 + lx * 26, y = 226 + ly * 24; g.shadowBlur = 14; g.fillStyle = g.strokeStyle = INK;
+      if (dizzy) { g.lineWidth = 9; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * 13 * s + dizzy * 9, r = 5 + i * .95; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); continue; }
+      if (joy) { g.lineWidth = 19; g.beginPath(); g.arc(x, y + 26, 41, Math.PI * 1.13, Math.PI * 1.87); g.stroke(); continue; }
+      const o = Math.max(.08, 1 - shut); g.beginPath(); g.ellipse(x, y, 37, 51 * o, 0, 0, 7); g.fill(); g.shadowBlur = 0; g.fillStyle = "#fff3dc";
+      if (o > .5) { g.beginPath(); g.ellipse(x + 12, y - 19 * o, 13, 15 * o, 0, 0, 7); g.ellipse(x - 13, y + 20 * o, 6, 7 * o, 0, 0, 7); g.fill(); }
+    }
+    g.shadowBlur = 14; g.fillStyle = g.strokeStyle = INK; const mx = 256 + lx * 18, my = 312 + ly * 14, w = 34 + 16 * joy, h = 14 + 50 * talk; g.beginPath();
+    if (talk > .12) { g.moveTo(mx - w, my); g.quadraticCurveTo(mx, my - 6, mx + w, my); g.bezierCurveTo(mx + w, my + h * 1.15, mx - w, my + h * 1.15, mx - w, my); g.fill(); } else { g.lineWidth = 12; g.arc(mx, my - 16, 32, Math.PI * .17, Math.PI * .83); g.stroke(); }
+    skin.needsUpdate = true;
+  };
+
+  // Arms: the hand is told where to go, the elbow follows, and the arm slides out a little for things further away
+  const REACH = .135, UP = V(0, 1, 0), tmp = V(), d = V(), bend = V(), E = V(), P = V();
+  const arms = [-1, 1].map((side) => {
+    const up = add(new T.CapsuleGeometry(.032, REACH, 6, 14), copper), low = add(new T.CapsuleGeometry(.03, REACH, 6, 14), copper), hand = new T.Group(); rig.add(hand); add(ball(.066), white, 0, 0, 0, hand).scale.set(1, 1.08, .8);
+    add(new T.CapsuleGeometry(.02, .036, 5, 10), white, -side * .056, .007, .01, hand).rotation.z = side * .85;
+    const S = V(side * .185, .345, .02), lay = (m, a, b, k) => { m.position.copy(a).add(b).multiplyScalar(.5); d.subVectors(b, a).normalize(); m.quaternion.setFromUnitVectors(UP, d); m.scale.y = k; };
+    return { side, S, now: S.clone(), goal: null, set() {
+      d.subVectors(this.now, S); const L = Math.min(d.length(), REACH * (this.goal?.far ? 4.6 : 3)), seg = Math.max(REACH, L / 1.98); d.normalize(); P.copy(S).addScaledVector(d, L);
+      bend.set(side, -.55, -.1); bend.addScaledVector(d, -bend.dot(d)).normalize(); E.copy(S).addScaledVector(d, L / 2).addScaledVector(bend, Math.sqrt(Math.max(0, seg * seg - L * L / 4)));
+      lay(up, S, E, seg / REACH); lay(low, E, P, seg / REACH); hand.position.copy(P); hand.quaternion.copy(low.quaternion);
+    } };
+  });
+
+  const sc = document.createElement("canvas"); sc.width = sc.height = 128; const q = sc.getContext("2d"), rg = q.createRadialGradient(64, 64, 4, 64, 64, 64); rg.addColorStop(0, "rgba(0,0,0,.72)"); rg.addColorStop(.5, "rgba(0,0,0,.34)"); rg.addColorStop(1, "rgba(0,0,0,0)"); q.fillStyle = rg; q.fillRect(0, 0, 128, 128);
+  const shade = new T.Mesh(new T.PlaneGeometry(.8, .72), new T.MeshBasicMaterial({ map: new T.CanvasTexture(sc), transparent: true, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.position.y = .008; shade.renderOrder = 1; group.add(shade);
+  const pileShade = new T.Mesh(new T.PlaneGeometry(.36, .33), shade.material.clone()); pileShade.rotation.x = -Math.PI / 2; pileShade.position.set(SIDE[0] + .012, DESK + .0012, SIDE[1]); pileShade.visible = false; pileShade.renderOrder = 1; scene.add(pileShade);
+  const hs = new T.Shape(); hs.moveTo(0, -.05); hs.bezierCurveTo(-.09, .012, -.05, .07, 0, .03); hs.bezierCurveTo(.05, .07, .09, .012, 0, -.05);
+  const hearts = [-1, 0, 1].map((i) => { const m = add(new T.ExtrudeGeometry(hs, { depth: .016, bevelSize: .007, bevelThickness: .007, bevelSegments: 2, curveSegments: 10 }), vinyl("#ff6a4d", { emissiveIntensity: .5, transparent: true })); m.userData.i = i; m.visible = false; return m; });
+
+  /* ---------- Getting about: spots on the desk and the ways between them, clear of everything standing there ---------- */
+  const SPOT = { homeL: [-.5, .3], left: [-.42, .335], backL: [-.42, .06], keys: [-.06, .062], backR: [.2, .05], mug: [.385, -.02], mid: [.41, .1], book: [.585, .1], read: [.44, .255], right: [.415, .335], front: [.24, .335], type: [-.06, .322], edge: [-.15, .375], lamp: [-.481, .03], side: [-.565, .2], write: [-.54, .115], mouse: [.32, .328], wipeL: [-.25, .005], wipeR: [.235, .005] };
+  const WAYS = "homeL-left left-backL backL-keys keys-backR backR-mug backR-mid mug-mid mid-book mid-read read-right mid-right right-mouse mouse-front wipeL-backL wipeL-keys wipeR-keys wipeR-backR front-type front-edge type-edge edge-left backL-lamp lamp-side side-homeL side-left write-side write-lamp write-backL".split(" ").map((w) => w.split("-"));
+  const far = (a, b) => Math.hypot(SPOT[a][0] - SPOT[b][0], SPOT[a][1] - SPOT[b][1]);
+  const route = (a, b) => { const cost = { [a]: 0 }, came = {}, todo = new Set(Object.keys(SPOT)); while (todo.size) { let n = null; for (const k of todo) if (cost[k] !== undefined && (n === null || cost[k] < cost[n])) n = k; if (n === null || n === b) break; todo.delete(n); for (const w of WAYS) if (w.includes(n)) { const o = w[0] === n ? w[1] : w[0], c = cost[n] + far(n, o); if (cost[o] === undefined || c < cost[o]) { cost[o] = c; came[o] = n; } } } const path = []; for (let n = b; n !== a; n = came[n]) path.unshift(n); return path; };
+  const floor = (x, z) => { const a = x - .62, b = z - .27, u = a * Math.cos(.25) + b * Math.sin(.25), v = -a * Math.sin(.25) + b * Math.cos(.25); return Math.abs(u) < .085 && Math.abs(v) < .115 ? .0135 : x > -.49 && x < .53 && z > 0 && z < .4 ? .005 : 0; }; // the notebook and the mat are a small step up
+
+  let size = .28, tall = false, spot = "homeL", heading = "", x = -.5, z = .3, y = 0, dir = 0, gait = 0, pace = 0, words = "", polite = false, wordsLeft = 0, cheer = 0, love = -1, camera = null, clock = 0, alive = false, here = 0;
+  let busy = false, hurry = false, air = 0, grip = null, roll = 0; // busy = holding something; grip = where the visitor's pointer is carrying him
+  const pose = { joy: 0, talk: 0, lookX: 0, lookY: 0, nod: 0, tilt: 0, lean: 0, sit: 0, hop: 0, roll: 0, spin: 0, yaw: 0, twist: 0, shut: 0, dizzy: 0, squash: 0 }, eased = { ...pose };
+  const calmDown = () => { for (const k in pose) pose[k] = 0; eased.dizzy = 0; arms[0].goal = arms[1].goal = null; };
+  const out = V(), at = (f, l, h) => out.set(x + Math.sin(dir) * f + Math.cos(dir) * l, DESK + y + h, z + Math.cos(dir) * f - Math.sin(dir) * l); // ahead, to his left, up
+  const say = (t, sec = 2.2, greeting = false) => { words = t; wordsLeft = sec; polite = greeting; };
+  const toCamera = () => camera ? clamp(Math.atan2(camera.position.x - x, camera.position.z - z), -.8, .8) : 0;
+  const hands = (l, r) => { arms[0].goal = l; arms[1].goal = r; }, own = (a, b, c) => ({ v: V(a, b, c) }), world = (v) => ({ v: v.clone(), world: true });
+
+  /* The visitor's pointer */
+  const point = { x: 0, y: 0, t: -99, over: "", rub: 0 }, seen = { t: 0 }, eye = V(), present = () => clock - point.t < 25;
+  const gaze = () => { // eyes and head follow the pointer; with nobody there, they wander
+    if (clock - point.t > 7) { pose.lookX = Math.sin(clock * .7) * .6; pose.lookY = Math.sin(clock * .43) * .25; pose.yaw = pose.lookX * .35; pose.nod = 0; return; }
+    rig.getWorldPosition(eye); eye.y += .69 * size; eye.project(camera); const dx = (point.x - eye.x) * camera.aspect, dy = point.y - eye.y, k = 1 / Math.max(.35, Math.hypot(dx, dy)); pose.lookX = clamp(dx * k * 1.1, -1, 1); pose.lookY = clamp(-dy * k, -1, 1); pose.yaw = pose.lookX * .5; pose.nod = pose.lookY * .16;
+  };
+
+  let resting = false; // told to stop, or nobody about: he just stands there until he is clicked
+  const halt = () => resting || !!next;
+
+  /* Steps: each is asked again every frame until it says it is finished */
+  const hold = (sec, f) => { let t = 0; return (dt) => { t += dt; f?.(clamp(t / sec), t, dt); return t >= sec; }; };
+  const both = (step, f) => (dt) => { f(); return step(dt); };
+  const turn = (to) => (dt) => { const want = typeof to === "function" ? to() : to, e = near(want - dir), step = Math.min(Math.abs(e), dt * (hurry ? 6.5 : 4.2)) * Math.sign(e); dir += step; gait += Math.abs(step) * 4; pace = Math.min(1, Math.abs(e) * 3); return Math.abs(e) < .04; };
+  const walk = (to, speed = .19) => { let path = null; return (dt) => {
+    if (!path) { path = route(spot, to); if (path[0] !== heading && Math.hypot(SPOT[spot][0] - x, SPOT[spot][1] - z) > .015) path.unshift(spot); } // called away half way: back to the last corner first, so he never cuts through things
+    if (!path.length) { pace = 0; return true; } heading = path[0];
+    const [tx, tz] = SPOT[path[0]], dx = tx - x, dz = tz - z, L = Math.hypot(dx, dz), e = near(Math.atan2(dx, dz) - dir); if (L > .004) dir += clamp(e, -dt * 7, dt * 7);
+    const go = Math.min(L, dt * speed * (hurry && !busy ? 1.75 : 1) * clamp(1.25 - Math.abs(e) * .9, .05, 1)); if (L > 1e-5) { x += dx / L * go; z += dz / L * go; } gait += go * 95; pace = 1;
+    if (L < .012) { spot = path.shift(); if (!path.length) { pace = 0; heading = ""; return true; } } return false;
+  }; };
+
+  /* The mug, held in front in both hands */
+  const cup = { held: 0, f: .108, h: .032, tip: 0, from: 0 }, M = new T.Matrix4(), N = new T.Matrix4(), cupAt = V();
+  const setCup = () => {
+    cupAt.set(...MUG).lerp(at(cup.f, 0, cup.h), cup.held); if (cup.held > 0 && cup.held < 1) cupAt.y += Math.sin(cup.held * Math.PI) * .008;
+    const a = cup.held ? near(dir - cup.from) : 0; M.makeTranslation(cupAt.x, cupAt.y, cupAt.z).multiply(N.makeRotationY(cup.from + a)).multiply(N.makeRotationX(cup.tip)).multiply(N.makeRotationY(-cup.from)).multiply(N.makeTranslation(-MUG[0], -MUG[1], -MUG[2])); mug.move(M);
+  };
+  const onCup = () => { const grip = .046, h = .048; hands(world(tmp.set(cupAt.x - Math.cos(dir) * grip, cupAt.y + h, cupAt.z + Math.sin(dir) * grip)), world(tmp.set(cupAt.x + Math.cos(dir) * grip, cupAt.y + h, cupAt.z - Math.sin(dir) * grip))); };
+
+  /* Books: lying on a pile, carried like a tray (one or all three), or open in front of him */
+  const fw = V(), sd = V(), ax = V(), ay = V(), az = V(), rq = new T.Quaternion(), hq = new T.Quaternion(), oq = new T.Quaternion(), rp = V(), hp = V(), basis = (q, a, b, c) => q.setFromRotationMatrix(N.makeBasis(a, b, c));
+  const under = (b) => pileOf(b.on).filter((o) => o.slot < b.slot).reduce((h, o) => h + o.thick, 0);
+  const setBooks = () => {
+    fw.set(Math.sin(dir), 0, Math.cos(dir)); basis(hq, UP, sd.crossVectors(fw, UP), fw); const inHand = books.filter((b) => b.lift > 0).sort((a, b) => a.slot - b.slot); let tall3 = 0, awayN = 0, sideN = 0;
+    for (const b of books) {
+      const home = b.on === "pile" && b.lift === 0; for (const m of b.real.parts) m.visible = home; b.tome.visible = !home; awayN += home ? 0 : b.on === "pile" ? Math.min(1, b.lift * 3) : 1; if (b.on === "side") sideN += 1 - b.lift;
+    }
+    for (const b of inHand) { b.stack = tall3 + b.thick * .37; tall3 += b.thick * .74; }
+    for (const b of books) if (b.tome.visible) {
+      const t = b.on === "pile" ? b.turn : b.turn2, c = Math.cos(t), s = Math.sin(t), [cx, cz, cy] = b.on === "pile" ? [b.x, PILE[1], b.y] : [...SIDE, under(b) + b.thick / 2]; basis(rq, UP, ay.set(c, 0, -s), az.set(-s, 0, -c)); rp.set(cx + s * b.deep / 2, DESK + cy, cz + c * b.deep / 2);
+      const many = inHand.length > 1, sway = many ? Math.sin(clock * 5 + b.stack * 30) * b.stack * .16 : 0, k = ease(0, 1, b.lift), o = ease(0, 1, b.open), g = b.tome; hp.copy(at(.066, sway, (many ? .058 : .077) + (b.stack || 0) + eased.hop * size));
+      g.position.copy(rp).lerp(hp, k); g.position.y += Math.sin(k * Math.PI) * .035; g.quaternion.copy(rq).slerp(hq, k);
+      if (o) { const a = .62; az.copy(fw).multiplyScalar(-Math.cos(a)).addScaledVector(UP, Math.sin(a)); ay.copy(UP).multiplyScalar(Math.cos(a)).addScaledVector(fw, Math.sin(a)); basis(oq, ax.crossVectors(ay, az), ay, az); g.position.lerp(at(.128, 0, .069), o); g.quaternion.slerp(oq, o); }
+      g.scale.setScalar(mix(1, .74, k)); const w = ease(.45, 1, b.open); fold(b, w);
+    }
+    const onPile = (b) => b.on === "pile" && b.lift < .12; relight(lids[0], onPile(books[0]) && !onPile(books[1])); relight(lids[1], onPile(books[1]) && !onPile(books[2]));
+    pileShade.visible = sideN > .02; pileShade.material.opacity = Math.min(1, sideN) * .8; gone(ease(0, .5, cup.held), awayN < 2.99 ? Math.max(0, awayN - 1) * .3 : ease(0, 1, awayN - 2), ease(0, .3, note.lift)); setNote();
+  };
+  const deskQ = new T.Quaternion(), nib = V(), penUp = V(), nibGoal = { x: .02, y: .06, up: 0 };
+  const setNote = () => { // lying in its place, carried, open on the desk (or in his lap on a phone), or held up to show
+    const b = note, home = b.lift === 0, g = b.tome; for (const m of realNote) m.visible = home; g.visible = pen.visible = !home; if (home) return;
+    const c = Math.cos(-1.8208), s = Math.sin(-1.8208), k = ease(0, 1, b.lift), l = ease(0, 1, b.lay), h = ease(0, 1, b.show); basis(rq, UP, ay.set(c, 0, -s), az.set(-s, 0, -c)); rp.set(.62 + s * b.deep / 2, DESK + .006, .27 + c * b.deep / 2); basis(hq, UP, sd.crossVectors(fw, UP), fw);
+    g.position.copy(rp).lerp(at(.066, 0, .077), k); g.position.y += Math.sin(k * Math.PI) * .035; g.quaternion.copy(rq).slerp(hq, k);
+    if (l) { const a = tall ? .62 : Math.PI / 2 - .05; az.copy(fw).multiplyScalar(-Math.cos(a)).addScaledVector(UP, Math.sin(a)); ay.copy(UP).multiplyScalar(Math.cos(a)).addScaledVector(fw, Math.sin(a)); basis(deskQ, ax.crossVectors(ay, az), ay, az); g.position.lerp(tall ? at(.12, 0, .066) : at(.142, 0, .009), l); g.quaternion.slerp(deskQ, l); }
+    if (h) { basis(deskQ, ax.crossVectors(UP, fw), UP, fw); g.position.lerp(at(.105, 0, .082), h); g.quaternion.slerp(deskQ, h); }
+    g.scale.setScalar(mix(1, .74, k)); fold(b, ease(.45, 1, b.lay), tall ? .2 : .05); g.updateMatrixWorld(true);
+    if (b.pen === "book") { nib.set(b.thick / 2 + .0045, -.05, b.deep * .5); penUp.set(0, 1, 0).applyQuaternion(g.quaternion); g.localToWorld(nib); if (b.lay > .4) g.localToWorld(nib.set(0, -.08, .005)); } // rides on the cover
+    else { g.localToWorld(nib.set(nibGoal.x, nibGoal.y, .003 + nibGoal.up)); penUp.copy(UP).addScaledVector(fw, -.55).addScaledVector(sd, .35).normalize(); }
+    pen.position.lerp(nib, b.pen === "book" ? 1 : .5); pen.quaternion.setFromUnitVectors(UP, penUp); pen.scale.setScalar(mix(1, .74, k));
+  };
+  const onPen = () => { arms[0].goal = { ...world(tmp.copy(pen.position).addScaledVector(penUp, .036)), far: true }; }; // he is right-handed
+  const onBook = (b) => { const o = b && b.open > .5, many = books.filter((q) => q.lift > .5).length > 1, f = o ? .118 : .11, l = o ? b.long * .5 : b ? b.long * .39 : .088, h = o ? .06 : many ? .062 : .08; hands(world(at(f, -l, h)), world(at(f, l, h))); };
+  const reach = (where) => { const [cx, cz] = where === "pile" ? PILE : SIDE, h = pileOf(where).reduce((q, b) => q + b.thick, 0) - .005, a = Math.atan2(cx - x, cz - z), f = Math.hypot(cx - x, cz - z) - .06; tmp.set(x + Math.sin(a) * f, 0, z + Math.cos(a) * f); hands(world(out.set(tmp.x - Math.cos(a) * .06, DESK + Math.max(.02, h), tmp.z + Math.sin(a) * .06)), world(out.set(tmp.x + Math.cos(a) * .06, DESK + Math.max(.02, h), tmp.z - Math.sin(a) * .06))); };
+  const facing = (where) => { const [cx, cz] = where === "pile" ? PILE : SIDE, s = SPOT[where === "pile" ? "book" : "side"]; return Math.atan2(cx - s[0], cz - s[1]); }, stand = (where) => where === "pile" ? "book" : "side";
+  function* take(list) { yield walk(stand(list[0].on)); yield turn(facing(list[0].on)); busy = true; yield hold(.45, () => { pose.lean = .12; reach(list[0].on); }); yield hold(.8, (u) => { list.forEach((b) => { b.lift = Math.max(.001, u); }); pose.lean = .12 * (1 - u); onBook(list[0]); }); list.forEach((b) => { b.lift = 1; }); }
+  function* put(list, where) { yield both(walk(stand(where), .15), () => onBook(list[0])); yield both(turn(facing(where)), () => onBook(list[0])); const n = pileOf(where).filter((b) => !list.includes(b)).length; list.forEach((b, i) => { b.on = where; b.slot = where === "pile" ? books.indexOf(b) : n + i; }); yield hold(.8, (u) => { list.forEach((b) => { b.lift = Math.max(.001, 1 - u); }); pose.lean = .1 * u; onBook(list[0]); }); list.forEach((b) => { b.lift = 0; }); busy = false; yield hold(.3, () => { reach(where); }); }
+  books.forEach((b, i) => { b.slot = i; });
+
+  const WAVE = (t) => own(.335 + Math.sin(t * 9.5) * .075, .58, .12), CHEEKS = (t) => hands(own(-.245, .52 + Math.sin(t * 6) * .006, .27), own(.245, .52 + Math.sin(t * 6) * .006, .27));
+  const nice = (sec) => hold(sec, (u, t) => { pose.joy = 1; pose.talk = .6 + .25 * Math.sin(t * 8); pose.tilt = Math.sin(t * 2.6) * .1; pose.hop = Math.abs(Math.sin(t * 6)) * .035; CHEEKS(t); });
+  const INSIGHTS = ["This is a very good insight.", "Oh, I’ve gained more insight!", "I didn’t know that!", "Now it makes sense.", "Wow, that’s clever.", "I should remember this.", "Interesting…", "One more page…", "This part is gold.", "So that’s how it works!", "I can use this.", "Learning every day."]; let left = [];
+  const insight = () => { if (!left.length) left = [...INSIGHTS].sort(() => Math.random() - .5); return left.pop(); }; // none twice until all are used
+  let here2 = false; // the camera has reached the desk
+  const dim = () => sky.bright * sky.strength < .9, greeting = () => sky.hour < 4 ? "Hello, night owl!" : sky.hour < 12 ? "Good morning!" : sky.hour < 17 ? "Good afternoon!" : "Good evening!";
+  const outlook = () => any(sky.hour < 5 ? ["So quiet out there.", "The city is asleep."] : sky.hour < 7.5 ? ["Look, the sun is coming up!", "A new day!"] : sky.hour < 12 ? ["What a bright morning!", "Good day to build something."] : sky.hour < 16.5 ? ["The sun is out!", "Lovely afternoon."] : sky.hour < 19.2 ? ["What a sunset!", "Look at those colours."] : ["Look at the city lights!", "Can you see the moon?", "I love the night view."]);
+  let byVisitor = false; // the visitor's own choice of light is left alone, unless he needs to read
+  function* pull(line) {
+    hurry ||= !!line; if (line) say(line, 1.7); yield walk("lamp"); yield turn(0); yield hold(.4, (u) => { pose.lookX = -.9; pose.lookY = -.9; pose.nod = -.12; pose.tilt = .08; arms[0].goal = own(-.27, .66, .06); });
+    yield hold(.34, (u) => { pose.hop = Math.sin(u * Math.PI / 2) * .16; arms[0].goal = world(findBob()); }); yield hold(.2, (u) => { tug = u; pose.hop = .16 * (1 - u * .7); arms[0].goal = world(findBob()); }); lamp.flip(); tug = 0; swing = .34; swingT = 0; pose.hop = 0; yield hold(.35, () => { arms[0].goal = own(-.27, .6, .08); }); calmDown();
+  }
+  const does = {
+    *welcome() { // already on the desk when Start is pressed, waving while the camera flies in
+      let t = 0, second = false; say(`${greeting()} Welcome!`, 2.8, true); yield (dt) => {
+        t += dt; const e = near(toCamera() - dir); dir += clamp(e, -dt * 3, dt * 3); const up = clamp((camera.position.y - 1.2) / 4); pose.nod = -.32 * up; pose.lookY = -.7 * up; pose.joy = t % 3.4 < 2.2 ? 1 : 0; pose.talk = .5; pose.hop = Math.abs(Math.sin(t * 5)) * .1; pose.tilt = Math.sin(t * 2.5) * .06;
+        arms[1].goal = WAVE(t); arms[0].goal = t % 3.4 < 1.7 ? own(-.335 - Math.sin(t * 9.5) * .075, .58, .12) : null; if (t > 3 && !second) { second = true; say("Come in, come in!", 2.4); } return here2; };
+      calmDown(); love = 0; say("It’s my pleasure having you in my space.", 3.9, true); yield nice(3.8); calmDown(); yield hold(.4, gaze); say(`${touch ? "Tap" : "Click"} me, or anything on my desk!`, 4); yield hold(3.6, (u, t) => { gaze(); pose.talk = t < 2 ? .5 * Math.abs(Math.sin(t * 9)) : 0; arms[1].goal = own(.36, .42, .16); });
+    },
+    *back() { yield hold(.7, (u, t) => { here = ease(0, .4, t); pose.hop = Math.sin(clamp(t / .5) * Math.PI) * .4; }); here = 1; say("Welcome back!", 2, true); yield hold(2.2, (u, t) => { arms[1].goal = WAVE(t); pose.joy = 1; pose.talk = .5; }); },
+    *type() {
+      yield walk("type"); yield turn(Math.PI); if (Math.random() < .6) say(any(["Let me just finish this…", "Quick bit of code…", "Automating something…"]), 1.9);
+      let n = 0, wait = 0, hand = 0; const typing = (sec) => hold(sec, (u, t, dt) => {
+        pose.lean = .16; pose.nod = u > .75 ? -.14 : .16; pose.tilt = Math.sin(t * 1.7) * .05; pose.hop = Math.abs(Math.sin(t * 5)) * .012; wait -= dt;
+        if (!arms[0].goal) hands(world(tmp.set(keys[2].x, DESK + .055, keys[2].z)), world(tmp.set(keys[1].x, DESK + .055, keys[1].z)));
+        if (wait <= 0) { wait = .13 + Math.random() * .09; hand = 1 - hand; const mine = keys.filter((k) => hand ? k.x <= -.06 : k.x > -.06), k = mine[n++ % mine.length]; k.down = 1; if (n % 4 === 0) pop(k.x + (hand ? -.12 : .12)); arms[hand].goal = world(tmp.set(k.x, DESK + .036, k.z)); if (arms[1 - hand].goal) arms[1 - hand].goal.v.y = DESK + .058; }
+      });
+      yield typing(3.2); calmDown(); if (present()) yield hold(1.4, (u, t) => { pose.yaw = 2.15 * Math.min(1, ease(0, .25, u) * 1) * (1 - ease(.8, 1, u)); pose.twist = pose.yaw * .22; pose.joy = 1; }); calmDown(); // a look back over his shoulder
+      yield typing(2.6); yield hold(.35, () => { arms[0].goal = own(-.3, .6, .12); }); const last = keys[3]; yield hold(.22, () => { arms[0].goal = world(tmp.set(last.x, DESK + .034, last.z)); }); last.down = 1; enter(); pop(.05); pop(-.2); calmDown(); yield hold(.7, () => { pose.nod = -.2; }); yield turn(toCamera); say(any(["Done!", "Shipped!", "It works!"]), 1.3); yield hold(1.3, (u, t) => { pose.joy = 1; pose.talk = .7; pose.hop = Math.abs(Math.sin(t * 7)) * .09; hands(own(-.3, .66, .08), own(.3, .66, .08)); });
+    },
+    *mug() {
+      yield walk("mug"); yield turn(Math.PI / 2); busy = true; cup.from = dir; cup.f = MUG[0] - x; cup.held = 0; yield hold(.5, () => { pose.lean = .1; pose.lookY = .5; setCup(); onCup(); });
+      yield hold(.7, (u) => { cup.held = Math.max(.001, ease(0, 1, u)); pose.lean = .1 * (1 - u); onCup(); }); cup.f = .115; cup.held = 1; yield both(turn(toCamera), onCup);
+      if (Math.random() < .5) yield hold(1.1, (u, t) => { cup.h = mix(.032, .06, ease(0, .4, u)); pose.nod = .12; pose.talk = .3; pose.lookY = .8; onCup(); }); const h0 = cup.h; // blows on it first
+      yield hold(.6, (u) => { cup.h = mix(h0, .09, ease(0, 1, u)); cup.tip = -.12 * u; onCup(); pose.talk = 0; pose.lookY = .5; });
+      yield hold(1.5, (u) => { cup.h = .09; cup.tip = -.12 - Math.sin(u * Math.PI) * .42; pose.nod = -Math.sin(u * Math.PI) * .2; onCup(); }); say(any(["Mmm, that’s good.", "Best part of the day.", "Still hot!"]), 2);
+      yield hold(1.8, (u, t) => { cup.h = mix(.09, .032, ease(0, .4, u)); cup.tip = -.12 * (1 - ease(0, .4, u)); pose.joy = 1; pose.talk = .4; pose.tilt = Math.sin(t * 4) * .1; onCup(); });
+      pose.joy = pose.talk = pose.tilt = 0; yield both(turn(Math.PI / 2), onCup); const f = cup.f, to = MUG[0] - x; yield hold(.75, (u) => { cup.f = mix(f, to, u); cup.held = 1 - ease(0, 1, u); pose.lean = .1; onCup(); }); cup.held = 0; busy = false; yield hold(.25, () => onCup());
+    },
+    *read() {
+      if (lamp.ready && !lamp.on && dim()) { yield* pull("It’s too dark to read."); yield hold(.4); }
+      if (!pileOf("pile").length) { yield* does.tidy(); calmDown(); }
+      const b = topOf("pile"), first = b === books[2]; yield* take([b]); calmDown(); yield both(walk(tall ? "front" : "read", .16), () => onBook(b)); yield both(turn(0), () => onBook(b)); yield hold(1, (u) => { pose.sit = 1; b.open = u; onBook(b); }); b.open = 1;
+      say(any(first ? ["This is a good one.", "Where was I?"] : b === books[1] ? ["Ooh, the green one.", "Chapter two…"] : ["The big one!", "This one’s heavy."]), 2);
+      let said = 0; const remark = () => { if (halt()) return; say(insight(), 2.4); said = clock; }, lines = (sec) => hold(sec, (u, t) => { pose.sit = 1; pose.talk = clock - said < 1.3 ? .35 * Math.abs(Math.sin(t * 10)) : 0; pose.nod = .2; pose.lookY = .75; pose.lookX = ((t * .9) % 1) * 1.8 - .9; onBook(b); }), flip = () => hold(.7, (u) => { pose.lookX = mix(.9, -.9, u); b.leaf.visible = u < 1; b.leaf.rotation.y = -mix(.2, Math.PI - .2, ease(0, 1, u)); onBook(b); arms[1].goal = world(at(.1, mix(.09, -.02, Math.sin(u * Math.PI)), .078)); });
+      yield lines(2.6); for (let i = 0; i < 3 && !halt(); i++) { yield flip(); remark(); if (i === 1) { yield hold(1.6, (u, t) => { pose.sit = 1; pose.joy = 1; pose.talk = .5; pose.nod = 0; pose.hop = Math.abs(Math.sin(t * 9)) * .015; pose.lookX = pose.lookY = 0; onBook(b); }); pose.joy = pose.talk = pose.hop = 0; } yield lines(3.2); }
+      yield hold(.9, (u) => { b.open = 1 - u; pose.nod = pose.lookX = pose.lookY = 0; onBook(b); if (u > .6) pose.sit = 0; }); b.open = 0; pose.sit = 0; yield* put([b], Math.random() < .6 ? "side" : "pile"); if (!halt() && Math.random() < .35) next = "write"; // sometimes he notes it down. Read books go to a second pile by the lamp
+    },
+    *tidy() { say("Let me put these back.", 1.8); while (pileOf("side").length) { const b = topOf("side"); yield* take([b]); calmDown(); yield* put([b], "pile"); calmDown(); if (next) return; } },
+    *stack() { // all three at once
+      if (pileOf("side").length) { yield* does.tidy(); calmDown(); if (pileOf("side").length) return; }
+      const all = [...books]; yield walk("book"); yield turn(facing("pile")); say(any(["All three? Watch this!", "I can carry all three!"]), 2); yield* take(all); calmDown(); const wobble = () => { onBook(); pose.roll = Math.sin(clock * 5) * .06; pose.tilt = -Math.sin(clock * 5) * .08; pose.talk = .35; };
+      yield both(walk(tall ? "front" : "right", .13), wobble); yield both(turn(0), wobble); say("Whoa… whoa…", 1.4); yield hold(1.6, (u, t) => { wobble(); pose.roll = Math.sin(t * 7) * .12; pose.lookX = Math.sin(t * 7) * .8; }); say("Ta-da!", 1.5); yield hold(1.5, () => { onBook(); calmFace(); pose.joy = 1; pose.talk = .7; }); pose.joy = pose.talk = 0; yield* put(all, "pile"); calmDown(); say("Phew.", 1.2); yield hold(1.1, () => { pose.nod = .15; pose.lean = .08; });
+    },
+    *lamp() { const off = lamp.on; yield* pull(byVisitor ? "I’ll get it!" : ""); yield turn(toCamera); say(off ? any(["Ahh, cosy.", "Night mode.", "Mood lighting."]) : any(["Let there be light!", "That’s better."]), 1.7); yield hold(1.6, (u, t) => { pose.joy = 1; pose.talk = .4; pose.tilt = Math.sin(t * 3) * .08; }); },
+    *write() {
+      if (lamp.ready && !lamp.on && dim()) { yield* pull("I need some light to write."); yield hold(.3); }
+      yield walk("read"); yield turn(Math.PI / 2); busy = true; note.pen = "book"; bulb(0); jot([], 0); yield hold(.45, () => { pose.lean = .16; hands(world(tmp.set(.545, DESK + .012, .19)), world(tmp.set(.545, DESK + .012, .33))); });
+      const carry = () => onBook(note); yield hold(.8, (u) => { note.lift = Math.max(.001, u); pose.lean = .16 * (1 - u); carry(); }); note.lift = 1; say(any(["Let me write this down.", "I have an idea!", "Note to self…"]), 2); calmDown();
+      yield both(walk(tall ? "front" : "write", .17), carry); yield both(turn(0), carry); const sides = () => hands(world(at(.1, -.125, tall ? .055 : .014)), world(at(.1, .125, tall ? .055 : .014)));
+      yield hold(1, (u) => { note.lay = u; if (tall) pose.sit = 1; else pose.lean = .3 * u; pose.nod = .1; pose.lookY = .7; u < .5 ? carry() : sides(); }); note.lay = 1;
+      const pose1 = () => { if (tall) pose.sit = 1; else pose.lean = .3; pose.nod = .2; pose.lookY = .9; arms[1].goal = world(at(.09, .1, tall ? .05 : .014)); onPen(); }, W = note.deep - .012, H = note.long - .016, spotOn = (px, py) => { nibGoal.x = .006 + px / 256 * W; nibGoal.y = H / 2 - py / 352 * H; };
+      note.pen = "hand"; spotOn(20, 80); nibGoal.up = .03; yield hold(.35, pose1); const lines = any(PLANS);
+      for (let i = 0; i < lines.length && !halt(); i++) {
+        yield hold(.25, () => { nibGoal.up = .014; spotOn(18, 78 + i * 62); pose1(); }); const wide = Math.min(228, lines[i].length * 17);
+        yield hold(.5 + lines[i].length * .075, (u, t) => { nibGoal.up = 0; const px = 16 + wide * u; spotOn(px, 70 + i * 62 + Math.sin(t * 34) * 9); jot(lines, i + Math.min(.999, px / 246)); pose.lookX = .5 - u; pose1(); }); jot(lines, i + 1);
+        if (i === 1 && !halt()) { say(any(["Hmm…", "What else…"]), 1.3); yield hold(1.2, () => { nibGoal.up = .045; pose1(); pose.nod = -.06; pose.lookY = -.8; pose.lookX = .6; pose.tilt = .12; }); pose.tilt = 0; }
+      }
+      if (!halt()) { note.pages[0].q.clearRect(0, 0, 256, 352); yield hold(1.5, (u) => { nibGoal.up = 0; const a = Math.PI * (.7 + 1.6 * u); nibGoal.x = -.006 - (1 - (128 + Math.cos(a) * 58) / 256) * W; nibGoal.y = H / 2 - (150 + Math.sin(a) * 58) / 352 * H; bulb(u); pose1(); }); }
+      note.pen = "book"; yield hold(.5, () => { sides(); pose.nod = 0; });
+      if (!halt()) { say(any(["Look, my plan!", "What do you think?", "Good idea, right?"]), 2.6); yield hold(3, (u) => { note.show = ease(0, .2, u) * (1 - ease(.85, 1, u)); pose.sit = 0; pose.lean = 0; pose.joy = 1; pose.talk = u < .5 ? .6 : 0; pose.lookY = 0; hands(world(at(.1, -.118, mix(.02, .082, note.show))), world(at(.1, .118, mix(.02, .082, note.show)))); }); note.show = 0; }
+      calmDown(); yield hold(.9, (u) => { note.lay = 1 - u; u > .5 ? carry() : sides(); }); note.lay = 0; yield both(walk("read", .17), carry); yield both(turn(Math.PI / 2), carry); yield hold(.8, (u) => { note.lift = Math.max(.001, 1 - u); pose.lean = .16 * u; carry(); }); note.lift = 0; busy = false; yield hold(.3);
+    },
+    *mouse() { // both hands on it, watching the arrow on the monitor
+      yield walk("mouse"); yield turn(Math.PI); const hold2 = () => { pose.lean = .2; hands(world(tmp.set(PUCK[0] + puck.x + .03, DESK + .026, PUCK[1] + puck.z + .02)), world(tmp.set(PUCK[0] + puck.x - .03, DESK + .026, PUCK[1] + puck.z + .02))); }; yield hold(.5, hold2); arrow.m.visible = true;
+      const move2 = (x1, z1, sec) => { let x0, z0; return hold(sec, (u) => { x0 ??= puck.x; z0 ??= puck.z; const k = ease(0, 1, u); puck.x = mix(x0, x1, k); puck.z = mix(z0, z1, k); hold2(); pose.nod = -.2 + puck.z * 2; pose.yaw = -puck.x * 5; }); }, press = () => hold(.32, (u) => { hold2(); puck.press = Math.sin(u * Math.PI); if (u > .45 && arrow.tap.userData.life >= 1 && !press.done) { press.done = true; arrow.tap.userData.life = 0; } });
+      if (Math.random() < .6) say(any(["Scroll, scroll…", "Click, click…", "Where was that button?"]), 1.8); yield move2(-.024, -.014, .7); yield move2(.022, .004, .8); yield move2(-.006, .016, .6); press.done = false; yield press(); yield move2(.026, .017, .7); press.done = false; yield press(); enter(); yield hold(.9, () => { hold2(); pose.nod = -.22; });
+      yield move2(0, 0, .5); arrow.m.visible = false; calmDown(); yield turn(toCamera); say(any(["Got it!", "One click, done.", "That’s automation!"]), 1.5); yield hold(1.4, () => { pose.joy = 1; pose.talk = .5; });
+    },
+    *wipe() { // keeps the monitor clean
+      const s = any(["wipeL", "wipeR"]); yield walk(s); yield turn(Math.PI); say(any(["A little dusty here…", "Let me clean this."]), 1.8); rag.visible = true; yield hold(3.2, (u, t) => { pose.hop = .1 + Math.sin(t * 3) * .03; pose.nod = -.15; pose.roll = Math.sin(t * 6) * .05; const hx = x + Math.sin(t * 6) * .05, hy = DESK + .2 + Math.sin(t * 3) * .018; rag.position.set(hx, hy, -.122); arms[0].goal = { ...world(tmp.set(hx, hy, -.112)), far: true }; }); rag.visible = false; calmDown(); yield turn(toCamera); say(any(["Squeaky clean!", "Now it shines."]), 1.5); yield hold(1.4, () => { pose.joy = 1; pose.talk = .5; });
+    },
+    *window() { yield walk(tall ? "edge" : "homeL"); yield turn(-1.05); yield hold(1.2, (u) => { pose.nod = -.1; pose.lookY = -.3; pose.yaw = -.35 * ease(0, .4, u); pose.lookX = -.6; arms[0].goal = u > .3 ? own(-.36, .5, .14) : null; }); say(outlook(), 2.4); yield hold(2.4, (u, t) => { pose.nod = -.1; pose.yaw = -.35; pose.lookX = -.5; pose.joy = 1; pose.talk = t < 1.4 ? .45 : 0; pose.tilt = Math.sin(t * 2) * .06; }); calmDown(); yield turn(toCamera); },
+    *edge() { yield walk("edge"); yield turn(0); yield hold(1.7, (u, t) => { pose.lean = .3 * ease(0, .3, u); pose.nod = .3; pose.lookY = 1; pose.roll = Math.sin(t * 5) * .05; }); say("Whoa, that’s high!", 1.9); yield hold(1.5, (u, t) => { pose.lean = -.14; pose.nod = 0; pose.lookY = 0; pose.talk = .8; hands(own(-.36, .47 + Math.sin(t * 22) * .07, .03), own(.36, .47 - Math.sin(t * 22) * .07, .03)); }); calmDown(); yield turn(toCamera); yield hold(1, () => { pose.joy = 1; }); },
+    *dance() { if (!tall && spot !== "right" && spot !== "homeL") yield walk(any(["homeL", "right"])); else if (tall) yield walk("front"); yield turn(toCamera); yield hold(3.4, (u, t) => { const b = Math.sin(t * 7.5); pose.joy = 1; pose.talk = .5; pose.roll = b * .13; pose.hop = Math.abs(b) * .07; pose.tilt = -b * .12; hands(own(-.3, .42 + b * .16, .14), own(.3, .42 - b * .16, .14)); gait += .16; pace = .7; }); pace = 0; pose.roll = pose.tilt = 0; yield* twirl(); },
+    *show() { yield walk("front"); yield turn(Math.PI - .35); yield hold(1.6, (u, t) => { pose.nod = -.24; pose.tilt = Math.sin(t * 2) * .06; }); calmDown(); yield turn(toCamera); say(`Nice, right? ${touch ? "Tap" : "Click"} the screen to go in.`, 3.2); yield hold(3, (u, t) => { gaze(); pose.joy = t < 1.4 ? 1 : 0; pose.talk = t < 1.8 ? .5 : 0; arms[0].goal = own(-.36, .64 + Math.sin(t * 6) * .03, -.04); }); },
+    *come() { yield walk(target); yield turn(toCamera); say(any(["Here I am!", "Like this?", "Nice spot."]), 1.4); yield hold(1.3, () => { gaze(); pose.joy = 1; }); },
+    *tickle() { yield turn(toCamera); say(any(["Hehe, that tickles!", "Hihihi!"]), 1.7); yield hold(1.7, (u, t) => { pose.joy = 1; pose.talk = .8; pose.roll = Math.sin(t * 20) * .07; pose.hop = Math.abs(Math.sin(t * 10)) * .05; hands(own(-.12, .27, .23), own(.12, .27, .23)); }); },
+    *peekaboo() { yield turn(toCamera); yield hold(1.1, () => { pose.shut = 1; pose.nod = .1; hands(own(-.1, .66, .32), own(.1, .66, .32)); }); say("Peekaboo!", 1.5); yield hold(1.4, () => { pose.shut = 0; pose.nod = 0; pose.joy = 1; pose.talk = .8; hands(own(-.4, .66, .12), own(.4, .66, .12)); }); },
+    *jump() { yield turn(toCamera); love = 0; say(any(["Yay!", "Hi there!", "High five!"]), 1.5); yield hold(1.5, (u, t) => { pose.joy = 1; pose.talk = .7; pose.hop = Math.abs(Math.sin(t * 4.2)) * .34; hands(own(-.3, .72, .1), own(.3, .72, .1)); }); },
+    *wave() { yield turn(toCamera); say(any(["Hey!", "Hello again!"]), 1.4); yield hold(1.8, (u, t) => { gaze(); arms[1].goal = WAVE(t); pose.joy = 1; }); },
+    *twirl() { yield turn(toCamera); yield* twirl(); say("Wheee!", 1.2); yield hold(.7, () => { pose.joy = 1; }); },
+    *dizzy() { yield turn(toCamera); pose.spin = 0; yield hold(1.5, (u) => { pose.dizzy = .01; pose.spin = ease(0, 1, u) * Math.PI * 6; hands(own(-.36, .5, 0), own(.36, .5, 0)); }); pose.spin = eased.spin = 0; say("Whoa… I’m dizzy.", 2.2); yield hold(2.3, (u, t) => { pose.dizzy = t + .01; pose.roll = Math.sin(t * 4) * .16; pose.tilt = Math.cos(t * 4) * .14; hands(own(-.25, .3 + Math.sin(t * 4) * .1, .12), own(.25, .3 - Math.sin(t * 4) * .1, .12)); }); },
+    *antenna() { yield turn(toCamera); say("Hey, my antenna!", 1.6); yield hold(1.6, (u, t) => { pose.lookY = -1; pose.talk = .5; pose.nod = -.1; arms[1].goal = own(.2, .8, .05); arms[0].goal = own(-.2, .8, .05); }); },
+    *landed() { yield hold(.45, (u) => { pose.squash = Math.sin(u * Math.PI) * .3; hands(own(-.34, .3, .05), own(.34, .3, .05)); }); pose.squash = 0; say(any(["Again! Again!", "Smooth landing.", "I can fly!"]), 1.6); yield hold(1.4, (u, t) => { gaze(); pose.joy = 1; pose.talk = .6; pose.hop = Math.abs(Math.sin(t * 6)) * .06; }); },
+  };
+  const calmFace = () => { pose.roll = pose.tilt = pose.lookX = pose.lookY = 0; };
+  function* twirl() { yield hold(.8, (u) => { pose.joy = 1; pose.spin = ease(0, 1, u) * Math.PI * 2; pose.hop = Math.sin(u * Math.PI) * .2; }); pose.spin = eased.spin = 0; }
+
+  /* Standing by: he watches the pointer and fidgets, and only now and then goes off to do something, never in the same order */
+  const fidgets = [
+    () => hold(1.8, (u, t) => { const k = Math.sin(u * Math.PI); pose.lookY = -.5; pose.nod = -.12 * k; hands(own(-.3, .4 + .36 * k, .02), own(.3, .4 + .36 * k, .02)); }), // stretch
+    () => hold(2.2, (u, t) => { gaze(); pose.roll = Math.sin(t * 4) * .07; pose.tilt = -Math.sin(t * 4) * .07; pose.joy = 1; }), // hums
+    () => hold(1.8, (u, t) => { gaze(); pose.tilt = .2 * Math.sin(u * Math.PI); arms[0].goal = own(-.17, .5, .26); }), // hm?
+    () => hold(1.6, (u, t) => { pose.nod = .2; pose.lookY = .9; pose.lookX = Math.sin(t * 5) * .4; hands(own(-.13, .34 + Math.sin(t * 7) * .04, .25), own(.13, .34 - Math.sin(t * 7) * .04, .25)); }), // looks at his hands
+    () => hold(1.4, (u, t) => { gaze(); pose.hop = Math.abs(Math.sin(t * 9)) * .04; }), // bounces
+  ];
+  const fidget = () => { pose.roll = pose.tilt = pose.hop = pose.nod = 0; return any(fidgets)(); };
+  function* standby(sec) {
+    if (tall && Math.abs(x) > .34) yield walk(any(["front", "edge"])); hurry = false; calmDown(); yield turn(toCamera); let left = sec;
+    while (left > 0 && !next) {
+      if (resting) break;
+      const quiet = 1.6 + Math.random() * 2.2; left -= quiet + 1.8; yield hold(quiet, () => { gaze(); const e = point.over && clock - point.t < 3; pose.joy = e ? 1 : 0; pose.tilt = e ? .1 : 0; arms[1].goal = e ? own(.33, .46, .12) : null; }); if (next) break;
+      calmDown(); if (Math.abs(near(toCamera() - dir)) > .3) yield turn(toCamera); yield fidget(); calmDown();
+    }
+  }
+  function* wait() { // no jobs, no fidgets: he stands there, blinks, and his eyes follow the pointer
+    if (Math.abs(x) > (tall ? .34 : 9)) yield walk(any(["front", "edge"])); hurry = false; calmDown(); yield turn(toCamera); say(`I’ll wait here. ${touch ? "Tap" : "Click"} me to carry on.`, 3.4);
+    yield (dt) => { gaze(); pose.nod *= .6; const e = near(toCamera() - dir); if (Math.abs(e) > .12) { dir += clamp(e, -dt * 2, dt * 2); gait += dt * 6; pace = .5; } return !resting || !!next; }; calmDown();
+  }
+  let bag = [], doing = "", next = "", target = "front", clicks = [];
+  const pickOne = () => {
+    if (!bag.length) { bag = ["type", "mug", "read", "stack", "lamp", "edge", "dance", "show", "read", "write", "mouse", "wipe", "window"].sort(() => Math.random() - .5); if (bag.at(-1) === doing) bag.unshift(bag.pop()); }
+    let n = bag.pop(); if (n === "lamp" && (!lamp.ready || byVisitor)) n = "wave"; if (lamp.ready && !lamp.on && !byVisitor && Math.random() < .6) n = "lamp"; return n;
+  };
+  function* life(first) {
+    let n = first;
+    for (;;) { if (n) { doing = n; yield* does[n](); calmDown(); pace = 0; } doing = ""; if (!next && !resting && clock - Math.max(point.t, seen.t) > 60) resting = true; if (!next) yield* resting ? wait() : standby(present() ? 7 + Math.random() * 7 : 3 + Math.random() * 4); calmDown(); if (next) { n = next; next = ""; } else if (resting) n = ""; else { hurry = false; byVisitor &&= !lamp.on; n = pickOne(); } }
+  }
+  let plan = null, step = null;
+  const ask = (n) => { seen.t = clock; hurry = true; if (n === "lamp") byVisitor = true; if (busy) { next = n; say(any(["One second!", "Let me put this down first.", "Almost done!"]), 1.6); return; } next = ""; calmDown(); pose.spin = eased.spin = 0; tug = 0; words = ""; here = 1; plan = life(n); step = null; };
+
+  const move = (dt) => {
+    clock += dt; pace *= Math.exp(-dt * 9);
+    if (grip) { // carried by the visitor's pointer
+      const k = 1 - Math.exp(-dt * 11), was = x; x += (grip.x - x) * k; z += (.31 - z) * k; air += (grip.y - air) * k; roll += (clamp((x - was) / Math.max(dt, .004) * -.9, -.7, .7) - roll) * Math.min(1, dt * 8); gait += dt * 15; pace = .8; pose.talk = .6; pose.lookY = .5; hands(own(-.36, .5 + Math.sin(clock * 13) * .1, .05), own(.36, .5 - Math.sin(clock * 13) * .1, .05));
+    } else roll *= Math.exp(-dt * 8);
+    for (let n = 0; n < 4 && plan && !grip; n++) { step ||= plan.next().value; if (step(n ? 0 : dt)) step = null; else break; }
+    if (cheer > 0) cheer -= dt; if (wordsLeft > 0 && (wordsLeft -= dt) <= 0) words = ""; if (love >= 0 && (love += dt) > 4) love = -1; point.rub = Math.max(0, point.rub - dt * .5);
+    const k = 1 - Math.exp(-dt * 10), free = !arms[0].goal && !arms[1].goal; for (const n in pose) eased[n] = n === "spin" || n === "dizzy" ? pose[n] : eased[n] + (pose[n] - eased[n]) * k;
+    y += (floor(x, z) - y) * (1 - Math.exp(-dt * 16)); const e = eased, bounce = cheer > 0 ? Math.abs(Math.sin(cheer * 9)) * (busy ? .03 : .1) : 0, walkOn = clamp(pace) * (1 - e.sit), sw = Math.sin(gait), breathe = Math.sin(clock * 2.1) * .009;
+    group.position.set(x, DESK + y + air, z); group.rotation.set(0, dir + e.spin, 0); group.scale.setScalar(size * Math.max(.001, here));
+    rig.position.y = e.hop + bounce - e.sit * .062 + walkOn * Math.abs(Math.cos(gait)) * .018 - e.squash * .05; rig.scale.set(1 - breathe * .6 + e.squash * .5, 1 + breathe - e.squash * .7, 1 - breathe * .6 + e.squash * .5); rig.rotation.set(e.lean, walkOn * sw * .07 + e.twist, e.roll + roll + walkOn * sw * .045); shade.position.y = .008 - air / size; shade.material.opacity = 1 - clamp((e.hop + bounce) * 1.4 + air * 5, 0, .8);
+    head.rotation.set(e.nod, e.lookX * .12 + e.yaw, e.tilt - walkOn * sw * .03);
+    feet.forEach((f, i) => { const s = i ? 1 : -1, w = Math.sin(gait) * s, up = Math.max(0, Math.cos(gait) * s); f.position.set(f.userData.x * (1 + e.sit * .25), .058 + (e.hop + bounce) * .9 + walkOn * up * .06 + e.sit * .012, walkOn * w * .085 + e.sit * .185); f.rotation.x = walkOn * up * .3 - e.sit * .95; });
+    group.updateMatrixWorld(true); setCup(); setBooks();
+    swingT += dt; swing *= Math.exp(-dt * .9); chain.rotation.z = Math.sin(swingT * 7.4) * swing; chain.position.y = chainTop - tug * .022;
+    for (const s of steam) { s.position.x += cupAt.x - MUG[0]; s.position.y += cupAt.y - MUG[1]; s.position.z += cupAt.z - MUG[2]; }
+    puck.body.move(M.makeTranslation(puck.x, -puck.press * .0015, puck.z)); puck.wheel.move(M); puck.press = Math.max(0, puck.press - dt * 4); if (doing !== "mouse") { arrow.m.visible = false; const k = 1 - Math.exp(-dt * 8); puck.x -= puck.x * k; puck.z -= puck.z * k; } if (doing !== "wipe") rag.visible = false;
+    if (arrow.m.visible) arrow.m.position.set(.06 + puck.x * 9 + .012, 1.2 - puck.z * 9 - .014, -.126); const tapLife = arrow.tap.userData; arrow.tap.visible = tapLife.life < 1; if (arrow.tap.visible) { if (!tapLife.life) arrow.tap.position.set(.06 + puck.x * 9, 1.2 - puck.z * 9, -.1265); tapLife.life += dt / .5; arrow.tap.scale.setScalar(.6 + tapLife.life * 1.6); arrow.tap.material.opacity = Math.max(0, 1 - tapLife.life); }
+    for (const s of signs) { const u = s.userData; s.visible = u.life < 1; if (!s.visible) continue; u.life += dt / 1.7; s.position.set(u.x + Math.sin(u.life * 6) * .008, DESK + .045 + u.life * .17, .2 - u.life * .03); s.material.opacity = Math.sin(Math.min(1, u.life) * Math.PI); }
+    ring.visible = ring.userData.life < 1; if (ring.visible) { ring.userData.life += dt / .6; ring.scale.setScalar(.5 + ring.userData.life * 1.2); ring.material.opacity = Math.max(0, 1 - ring.userData.life); }
+    arms.forEach((a, i) => {
+      if (a.goal) { tmp.copy(a.goal.v); if (a.goal.world) rig.worldToLocal(tmp); }
+      else if (cheer > 0 && free && i) tmp.copy(WAVE(clock).v); else tmp.set(a.S.x + a.side * .1, a.S.y - .22, a.S.z + .05 + walkOn * sw * -a.side * .11);
+      a.now.lerp(tmp, 1 - Math.exp(-dt * (a.goal?.world ? 22 : 11))); a.set();
+    });
+    for (const key of keys) { if (key.down > 0) key.down = Math.max(0, key.down - dt * 6); const v = -.0042 * Math.sin(Math.min(1, key.down * 1.4) * Math.PI / 2); if (v !== key.was) { key.was = v; key.piece.move(M.makeTranslation(0, v, 0)); } }
+    const blink = clock % 3.7 < .15 ? Math.sin(clock % 3.7 / .15 * Math.PI) : 0, glad = !pose.shut && (pose.joy > .5 || cheer > 0); face(Math.max(blink, clamp(pose.shut)), glad ? 1 : 0, cheer > 0 ? .7 : clamp(pose.talk), clamp(e.lookX, -1, 1), clamp(e.lookY, -1, 1), pose.dizzy); tip.scale.setScalar(1 + Math.sin(clock * (glad ? 14 : 3)) * .12);
+    hearts.forEach((h) => { const i = h.userData.i, u = love < 0 ? 0 : clamp((love - .2 - (i + 1) * .32) / 1.9); h.visible = u > 0 && u < 1; h.position.set(i * .2 + Math.sin(u * 5 + i) * .04, 1.1 + u * .34, .05); h.scale.setScalar(ease(0, .2, u) * (.8 + .2 * i * i)); h.material.opacity = 1 - ease(.65, 1, u); });
+  };
+
+  /* What is under the pointer: him, or something he can use */
+  const area = (kind, ax, ay, az, bx, by, bz) => ({ kind, box: new T.Box3(V(ax, DESK + ay, az), V(bx, DESK + by, bz)) });
+  const areas = [area("lamp", -.93, 0, -.22, -.735, .02, -.02), area("lamp", -.91, 0, -.18, -.81, .4, -.09), area("lamp", -.74, .43, -.16, -.52, .57, .08), area("lamp", -.63, .2, -.015, -.57, .46, .055), area("mug", .455, 0, -.07, .575, .095, .03), area("books", .645, 0, -.09, .9, .085, .13), area("mouse", .285, 0, .155, .355, .035, .265), area("write", .535, 0, .16, .705, .022, .38), area("type", -.29, 0, .122, .17, .03, .278)], sideArea = area("books", SIDE[0] - .12, 0, SIDE[1] - .12, SIDE[0] + .12, .085, SIDE[1] + .12), deskArea = area("desk", -1.14, -.01, -.45, 1.14, 0, .455);
+  const hitAt = V(), pick = (ray) => {
+    let best = null; const seen = (kind, d, p) => { if (!best || d < best.distance) best = { kind, distance: d, point: p.clone() }; };
+    if (alive) { const h = ray.intersectObject(rig, true)[0]; if (h) { let o = h.object, k = o === tip ? "antenna" : "body"; while (o && o !== head) o = o.parent; seen(k === "body" && o ? "head" : k, h.distance, h.point); } }
+    for (const a of pileOf("side").length ? [...areas, sideArea, deskArea] : [...areas, deskArea]) if (ray.ray.intersectBox(a.box, hitAt) && (a.kind !== "lamp" || lamp.ready)) seen(a.kind, hitAt.distanceTo(ray.ray.origin), hitAt);
+    return best;
+  };
+  const PLAY = ["tickle", "jump", "twirl", "peekaboo", "wave", "antenna", "dizzy", "landed", "pat"];
+  const poke = (part) => { // clicking him: he plays, then stops working and stands by; the next click sends him back to work
+    seen.t = clock; clicks = clicks.filter((t) => clock - t < 3.2); clicks.push(clock);
+    if (busy) { resting = !resting; next = ""; say(resting ? any(["Okay, I’ll stop after this.", "Sure, let me put this down."]) : "Okay, carrying on!", 1.8); return; }
+    if (clicks.length >= 4) { clicks = []; resting = true; ask("dizzy"); return; } if (doing === "dizzy") return;
+    if (resting && !PLAY.includes(doing)) { resting = false; ask(pickOne()); say(any(["Back to work!", "Let’s go!", "On it!"]), 1.6); return; }
+    let n = part === "antenna" ? "antenna" : part === "body" ? any(["tickle", "jump", "twirl"]) : any(["peekaboo", "wave", "jump", "tickle"]); if (n === doing) n = "twirl"; resting = true; ask(n);
+  };
+
+  return {
+    /* narrow = a tall phone screen, where only the middle of the desk is in view */
+    place(narrow) { tall = narrow; size = narrow ? .25 : .28; if (!alive) { spot = narrow ? "front" : "homeL"; [x, z] = SPOT[spot]; y = floor(x, z); } },
+    start(first, view) { if (alive) return; alive = true; camera = view; group.visible = true; dir = toCamera(); if (calm) { here = 1; pose.joy = 1; pose.talk = .6; arms[1].goal = WAVE(0); say("Hello! It’s my pleasure having you in my space.", 6, true); for (let i = 0; i < 40; i++) move(.05); return; } seen.t = clock; here = first === "back" ? 0 : 1; plan = life(first); },
+    arrived() { here2 = true; seen.t = clock; },
+    update(dt, view) { if (!alive) return; camera = view; if (calm) { if (wordsLeft > 0 && (wordsLeft -= dt) <= 0) words = ""; return; } move(dt); },
+    look(px, py, over = "") { // the pointer moved; rubbing it over his head is a pat
+      if (over === "head" && point.over === "head" && !grip && !calm) { point.rub += Math.hypot(px - point.x, py - point.y); if (point.rub > .5 && !busy && doing !== "pat") { point.rub = 0; love = 0; cheer = 1.2; if (!words) say(any(["That’s nice…", "Hehe."]), 1.4); } }
+      point.x = px; point.y = py; point.t = clock; point.over = ["head", "body", "antenna"].includes(over) ? over : "";
+    },
+    tap(what) { // something was clicked
+      if (!alive || !what) return; const k = what.kind; if (calm) { if (k === "lamp") { byVisitor = true; lamp.flip(true); } return; } point.t = clock;
+      if (["head", "body", "antenna"].includes(k)) return poke(k); seen.t = clock;
+      if (k === "desk") { target = Object.keys(SPOT).filter((n) => !["keys", "mug", "type", "wipeL", "wipeR", "mouse"].includes(n)).sort((a, b) => Math.hypot(SPOT[a][0] - what.point.x, SPOT[a][1] - what.point.z) - Math.hypot(SPOT[b][0] - what.point.x, SPOT[b][1] - what.point.z))[0]; ring.position.set(what.point.x, DESK + .0065, what.point.z); ring.userData.life = 0; ask("come"); return; }
+      resting = false; const n = k === "books" ? (Math.random() < .35 ? "stack" : "read") : k; if (doing === n && n !== "lamp") { say("I’m on it!", 1.3); return; } ask(n); if (!busy && !words && n !== "lamp") say(any(["Sure!", "On it!", "Okay!"]), 1.1);
+    },
+    grab() { if (!alive || calm || busy) { if (busy) say("Careful, my hands are full!", 1.6); return false; } calmDown(); plan = step = null; next = ""; tug = 0; pose.spin = eased.spin = 0; doing = "held"; here = 1; seen.t = clock; grip = { x, y: .03 }; say(any(["Wheee!", "Up we go!", "I’m flying!"]), 1.8); return true; },
+    carry(ray) { if (!grip) return; const o = ray.ray.origin, d = ray.ray.direction, t = (.31 - o.z) / d.z; if (t > 0) { grip.x = clamp(o.x + d.x * t, tall ? -.42 : -.95, tall ? .42 : .95); grip.y = clamp(o.y + d.y * t - DESK - size * .5, .02, .55); } },
+    drop() {
+      if (!grip) return; grip = null; calmDown(); const list = ["homeL", "left", "edge", "front", "right"]; const to = list.sort((a, b) => Math.abs(SPOT[a][0] - x) - Math.abs(SPOT[b][0] - x))[0]; let v = 0; heading = ""; step = null; doing = "fall";
+      plan = (function* () { yield (dt) => { v += dt * 2.6; air = Math.max(0, air - v * dt); const k = 1 - Math.exp(-dt * 9); x += (SPOT[to][0] - x) * k; z += (SPOT[to][1] - z) * k; pose.talk = .8; hands(own(-.38, .62, .02), own(.38, .62, .02)); return air === 0 && Math.abs(SPOT[to][0] - x) < .004; }; [x, z] = SPOT[to]; spot = to; calmDown(); yield* life("landed"); })();
+    },
+    pick, top(v) { return v.set(0, 1.14, 0).applyMatrix4(rig.matrixWorld); }, body: [group],
+    get words() { return words; }, get polite() { return polite; }, get alive() { return alive; }, get state() { return { doing, spot, x, z, air, busy, cup: cup.held, books: books.map((b) => b.on[0] + b.lift.toFixed(1)).join(), lamp: lamp.on, next, resting, note: note.lift }; },
+    skipTo(n) { resting = false; seen.t = clock; Object.assign(note, { lift: 0, lay: 0, show: 0, pen: "book" }); cup.held = cup.tip = 0; cup.h = .032; busy = false; hurry = false; books.forEach((b, i) => { b.lift = b.open = 0; b.on = "pile"; b.slot = i; b.leaf.visible = false; }); words = ""; spot = tall ? "front" : "homeL"; [x, z] = SPOT[spot]; calmDown(); here = 1; plan = life(n); step = null; next = ""; }, parts: { mug, books, keys }, does,
+  };
+}

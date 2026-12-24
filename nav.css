@@ -14,6 +14,13 @@
 #site-nav .navlinks a:hover { color: #f0ece5; }
 #site-nav .navlinks a[aria-current] { color: #f1e4ca; }
 #site-nav .navlinks a[aria-current]::before { background: rgb(233 220 196 / .13); }
+/* The way back to the 3D office */
+#site-nav .navlinks .to-office { gap: 7px; margin-left: 5px; padding: 0 11px; color: #f0b48a; }
+#site-nav .navlinks .to-office::before { inset: 5px 0; background: rgb(229 154 105 / .14); transition: background .2s; }
+#site-nav .navlinks .to-office:hover { color: #ffd3b3; }
+#site-nav .navlinks .to-office:hover::before { background: rgb(229 154 105 / .26); }
+#site-nav .to-office svg { flex: none; }
+#site-nav .to-office-short { display: none; }
 #site-nav .theme-toggle { position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; height: 28px; min-height: 0; margin: 0; padding: 0 9px; border: 0; border-radius: 7px; background: none; color: #aaa69d; font: 400 9px/1 "Space Grotesk", Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 #site-nav .theme-toggle::after { position: absolute; inset: -8px 0; content: ""; }
 #site-nav .theme-toggle:hover { background: rgb(240 236 229 / .07); color: #f0ece5; }
@@ -46,3 +53,6 @@ html:not([data-theme="forest"]) #site-nav .theme-swatches i:first-child, html[da
   #site-nav .navlinks a { padding: 0 4.5px; }
 }
 @media (max-width: 344px) { #site-nav .navlinks a:first-child { display: none; } } /* P.TAIWO is the way home here */
+@media (max-width: 860px) { #site-nav .to-office-long { display: none; } #site-nav .to-office-short { display: inline; } }
+@media (max-width: 699px) { #site-nav .navlinks .to-office { gap: 5px; margin-left: 3px; padding: 0 8px; } }
+@media (max-width: 480px) { #site-nav .navlinks a:first-child { display: none; } #site-nav .to-office svg { display: none; } } /* P.TAIWO is the way home here */

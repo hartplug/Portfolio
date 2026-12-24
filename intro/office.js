@@ -2,7 +2,8 @@
    The light was worked out ahead of time by following rays around the room; this file loads that and puts it on screen. Units are metres. */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
-import { MARK, PICTURE, drawMark, drawCircuit, drawName, drawTag } from "./brand.js";
+import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
+import { makeSky } from "./sky.js?v=94";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
 
@@ -29,6 +30,7 @@ const counted = async (r, progress) => { // the same as r.arrayBuffer(), but say
 };
 const unzip = async (b) => { const h = new Uint8Array(b, 0, 2); return new Uint8Array(h[0] === 31 && h[1] === 139 ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : b); };
 const load = async (name, progress) => { const r = await fetch(new URL(name, HERE)); if (!r.ok) throw new Error("the room did not load"); return counted(r, progress); };
+const TALK = ["Do it now.", "Start before you feel ready.", "Done today beats perfect tomorrow.", "Small steps. Every day.", "Build it. Then make it better.", "One task. Full attention.", "Make it work. Make it simple.", "Show up. Even on slow days.", "Hard now. Easy later.", "Finish what you started.", "Dream big. Ship small.", "Progress, not excuses.", "Discipline starts where the mood ends.", "Work quietly. Let results talk.", "Learn it. Build it. Share it.", "Ask better questions.", "Rest. Then go again.", "The best time is this minute.", "Stuck? Try one more way.", "Make today count."];
 const zips = typeof DecompressionStream !== "undefined"; // older browsers get the whole room in one plain file
 
 /* Materials: colour, roughness, metalness, surface picture and the size (in metres) one copy of it covers */
@@ -56,35 +58,55 @@ export async function buildOffice({ screenW, lite, art, progress }) {
   function want2(n) { wanted.set(n, picture(n, { repeat: false })); return wanted.get(n); }
   const pic = {}; for (const [k, p] of wanted) pic[k] = await p;
 
+  /* The window: daylight falls into the room by the hour. How it spreads was worked out once in plain white; the hour gives it colour and strength. */
+  const sky = makeSky(THREE), dayPic = {}, noDay = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); noDay.needsUpdate = true;
+
+  /* The desk lamp can be switched. The room's light was worked out twice, lamp lit and lamp dark, and the desk also with the mug and books lifted away; the page mixes between them. */
+  const uLamp = { value: 1 }, uGone = { value: new THREE.Vector3() }, dark = {}, lit = {}, whole = { on: { value: null }, off: { value: null }, day: { value: null }, mix: { value: 0 } }, stuff = {}, bare = { on: { value: null }, off: { value: null } }, darkSides = [];
+
   /* The stored light replaces the usual guess at soft light. Live lamps only add their shine. */
   const shaded = (look, size, { plane = null, baked = true, still = 0 } = {}) => {
     const m = new THREE.MeshStandardMaterial({ color: look.color || "#ffffff", roughness: look.rough, metalness: look.metal || 0, envMapIntensity: look.env ?? 1, side: look.two ? THREE.DoubleSide : THREE.FrontSide });
     if (look.map) { m.map = scaled(pic[small(look.map)], size); if (final(look.map) !== small(look.map)) slots.push({ m, key: "map", name: final(look.map), size }); }
     if (look.normal) { m.normalMap = scaled(smooth, look.nsize || size); m.normalScale.setScalar(look.bump ?? 1); slots.push({ m, key: "normalMap", name: final(look.normal), size: look.nsize || size }); }
-    m.defines = { ...m.defines, ...(plane ? { LIGHT_PICTURE: 1 } : baked ? { LIGHT_POINTS: 1 } : {}) };
+    m.defines = { ...m.defines, ...(plane ? { LIGHT_PICTURE: 1, ...(plane === "desk" ? { DESK_PICTURE: 1 } : {}), ...(plane === "floor" ? { FLOOR_PICTURE: 1 } : {}) } : baked ? { LIGHT_POINTS: 1 } : {}) };
     m.onBeforeCompile = (s) => {
-      if (plane) { s.uniforms.uLight = { value: pic["light-" + plane] }; s.uniforms.uDir = towards[plane] ||= { value: evenly }; }
+      if (plane) { s.uniforms.uLight = lit[plane] ||= { value: pic["light-" + plane] }; if (plane === "floor") { s.uniforms.uWholeOn = whole.on; s.uniforms.uWholeOff = whole.off; s.uniforms.uWholeDay = whole.day; s.uniforms.uWhole = whole.mix; for (const k of ["on", "off"]) whole[k].value ||= pic["light-floor"]; whole.day.value ||= noDay; } s.uniforms.uDir = towards[plane] ||= { value: evenly }; s.uniforms.uDayPic = dayPic[plane] ||= { value: noDay }; s.uniforms.uDark = dark[plane] ||= { value: pic["light-" + plane] }; }
+      if (plane === "desk") { s.uniforms.uGone = uGone; s.uniforms.uBare = bare.on; s.uniforms.uBareDark = bare.off; bare.on.value ||= pic["light-desk"]; bare.off.value ||= pic["light-desk"]; }
+      s.uniforms.uLamp = uLamp; s.uniforms.uDay = sky.uDay; s.uniforms.uSun = sky.uSun; s.uniforms.uBeam = sky.uBeam;
       s.uniforms.uStill = { value: still };
       s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
+varying vec3 vAt;
 #ifdef LIGHT_POINTS
-attribute vec4 aLight; attribute vec4 aDir; attribute vec4 aTint; varying vec3 vL; varying vec3 vD; varying vec3 vT;
+varying float vDay; uniform float uLamp; attribute vec4 aDark; attribute vec4 aLight; attribute vec4 aDir; attribute vec4 aTint; varying vec3 vL; varying vec3 vD; varying vec3 vT;
 #endif
 #ifdef LIGHT_PICTURE
 attribute vec2 aSpot; varying vec2 vSpot;
 #endif`).replace("#include <begin_vertex>", `#include <begin_vertex>
+vAt = (modelMatrix * vec4(transformed, 1.)).xyz;
 #ifdef LIGHT_POINTS
-vL = aLight.rgb * aLight.rgb * aLight.rgb; vD = aDir.rgb * 2. - 1.; vT = pow(aTint.rgb, vec3(2.2));
+vDay = aDark.a * aDark.a * aDark.a; vL = mix(aDark.rgb * aDark.rgb * aDark.rgb, aLight.rgb * aLight.rgb * aLight.rgb, uLamp); vD = aDir.rgb * 2. - 1.; vT = pow(aTint.rgb, vec3(2.2));
 #endif
 #ifdef LIGHT_PICTURE
 vSpot = aSpot;
 #endif`);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-uniform float uStill;
+uniform float uStill; uniform float uLamp; varying vec3 vAt; uniform vec3 uDay; uniform vec3 uSun; uniform vec3 uBeam;
+float beam(vec3 p) { // is this point in the patch of sun? Follow the light back to the window, past its bars and the desk top
+  float t = (-3.24 - p.x) / uSun.x; if (t < .02) return 0.; vec3 h = p + uSun * t; float w = .012 + .012 * t; vec2 bars = smoothstep(vec2(.012 - w * .5), vec2(.012 + w), abs(h.zz - vec2(.68, 1.52)));
+  float a = smoothstep(.85 - w, .85 + w, h.y) * (1. - smoothstep(2.39 - w, 2.39 + w, h.y)) * smoothstep(-.15 - w, -.15 + w, h.z) * (1. - smoothstep(2.35 - w, 2.35 + w, h.z)) * bars.x * bars.y;
+  if (p.y < .7) { float k = (.735 - p.y) / uSun.y; vec2 q = abs((p + uSun * k).xz); a *= 1. - (1. - smoothstep(1.13, 1.17, q.x)) * (1. - smoothstep(.44, .48, q.y)); } return a; }
 #ifdef LIGHT_POINTS
-varying vec3 vL; varying vec3 vD; varying vec3 vT;
+varying vec3 vL; varying vec3 vD; varying vec3 vT; varying float vDay;
 #endif
 #ifdef LIGHT_PICTURE
-varying vec2 vSpot; uniform sampler2D uLight; uniform sampler2D uDir;
+varying vec2 vSpot; uniform sampler2D uDayPic; uniform sampler2D uLight; uniform sampler2D uDir; uniform sampler2D uDark; vec3 cube(sampler2D t) { vec3 q = texture2D(t, vSpot).rgb; return q * q * q; }
+#ifdef FLOOR_PICTURE
+uniform sampler2D uWholeOn; uniform sampler2D uWholeOff; uniform sampler2D uWholeDay; uniform float uWhole;
+#endif
+#ifdef DESK_PICTURE
+uniform sampler2D uBare; uniform sampler2D uBareDark; uniform vec3 uGone;
+#endif
 #endif`).replace("#include <color_fragment>", `
 #ifdef LIGHT_POINTS
 diffuseColor.rgb *= vT;
@@ -96,14 +118,24 @@ roughnessFactor = min(roughnessFactor, 1.);`).replace("#include <normal_fragment
 #ifdef USE_NORMALMAP
 vec3 mapN; mapN.xy = (texture2D( normalMap, vNormalMapUv ).xy * 2. - 1.) * normalScale; mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy))); normal = normalize( tbn * mapN );
 #endif`).replace("#include <lights_fragment_maps>", `
-vec3 baked = vec3(uStill), toward = vec3(0.);
+vec3 baked = vec3(uStill * mix(.6, 1., uLamp)), toward = vec3(0.);
 #ifdef LIGHT_POINTS
-baked = vL * ${head.max.toFixed(1)}; toward = vD;
+baked = (vL + vDay * uDay) * ${head.max.toFixed(1)}; toward = vD;
 #endif
 #ifdef LIGHT_PICTURE
-{ vec3 q = texture2D(uLight, vSpot).rgb; baked = q * q * q * ${head.max.toFixed(1)}; toward = texture2D(uDir, vSpot).rgb * 2. - 1.; }
+{ baked = mix(cube(uDark), cube(uLight), uLamp);
+#ifdef DESK_PICTURE
+baked = mix(baked, mix(cube(uBareDark), cube(uBare), uLamp), mix(mix(uGone.x, uGone.y, smoothstep(.755, .785, vSpot.x)), uGone.z, (1. - smoothstep(.34, .351, vSpot.y)) * step(.715, vSpot.x)));
+#endif
+#ifdef FLOOR_PICTURE
+baked = mix(baked, mix(cube(uWholeOff), cube(uWholeOn), uLamp), uWhole); baked += mix(cube(uDayPic).g, cube(uWholeDay).g, uWhole) * uDay;
+#else
+baked += cube(uDayPic).g * uDay;
+#endif
+baked *= ${head.max.toFixed(1)}; toward = texture2D(uDir, vSpot).rgb * 2. - 1.; }
 #endif
 { vec3 td = (viewMatrix * vec4(toward, 0.)).xyz; float flat0 = max(dot(nonPerturbedNormal, td), .3); baked *= clamp(1. + (dot(normal, td) - dot(nonPerturbedNormal, td)) / flat0 * .8, .4, 1.7); }
+if (uBeam.r > .01) baked += uBeam * beam(vAt) * max(0., dot(normal, (viewMatrix * vec4(uSun, 0.)).xyz));
 reflectedLight.directDiffuse = vec3(0.); irradiance = baked;
 float open = smoothstep(-.15, 1.6, dot(baked, vec3(.2126, .7152, .0722))); reflectedLight.directSpecular *= open;
 
@@ -112,7 +144,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
 #endif
 `);
     };
-    m.customProgramCacheKey = () => (plane ? "P" : baked ? "V" : "N") + (look.normal ? "n" : "") + (look.map ? "m" : "");
+    m.customProgramCacheKey = () => (plane ? plane === "desk" ? "D" : plane === "floor" ? "F" : "P" : baked ? "V" : "N") + (look.normal ? "n" : "") + (look.map ? "m" : "");
     return m;
   };
 
@@ -124,18 +156,20 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   for (const p of head.parts) {
     const g = new THREE.BufferGeometry(), c = p.count, attr = (n, T, at, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(from(T, at, c * k, k), k, norm));
     attr("position", Uint16Array, p.pos, 4, true); attr("normal", Int8Array, p.nor, 4, true); attr("uv", Int16Array, p.uv, 2, false); attr("aLight", Uint8Array, p.light, 4, true); if (zips) { g.setAttribute("aDir", new THREE.BufferAttribute(new Uint8Array(c * 4).fill(128), 4, true)); sides.push([g.attributes.aDir, c * 4]); } else attr("aDir", Uint8Array, p.dir, 4, true); attr("aTint", Uint8Array, p.col, 4, true);
+    g.setAttribute("aDark", new THREE.BufferAttribute(new Uint8Array(c * 4), 4, true)); darkSides.push(g.attributes);
     g.setIndex(new THREE.BufferAttribute(from(p.wide ? Uint32Array : Uint16Array, p.idx, p.tris), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, .5, .5), 1);
-    const look = LOOK[p.mat], mesh = new THREE.Mesh(g, shaded(look, (look.size || [1, 1]).map((s) => s * 4000))); mesh.position.set(...p.lo); mesh.scale.set(...p.size); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
+    const look = LOOK[p.mat], mesh = new THREE.Mesh(g, stuff["m:" + p.mat] = shaded(look, (look.size || [1, 1]).map((s) => s * 4000))); mesh.position.set(...p.lo); mesh.scale.set(...p.size); mesh.updateMatrix(); mesh.matrixAutoUpdate = false;
     scene.add(mesh);
   }
-  const flat = (p, look, y = 0, disc = null) => {
+  const flat = (p, look, y = 0, disc = null, hole = null, into = scene) => {
     const g = new THREE.BufferGeometry(), P = [], U = [], S = [], I = [], n = [p.u[1] * p.v[2] - p.u[2] * p.v[1], p.u[2] * p.v[0] - p.u[0] * p.v[2], p.u[0] * p.v[1] - p.u[1] * p.v[0]], l = Math.hypot(...n), pt = (a, b, uv) => { P.push(...p.o.map((o, k) => o + p.u[k] * a + p.v[k] * b + n[k] / l * y)); S.push(a, b); U.push(...uv); };
     if (disc) { const [cx, cz, r] = disc, one = (x, z) => pt((x - p.o[0]) / p.u[0], (z - p.o[2]) / p.v[2], [(x - cx) / r / 2 + .5, .5 - (z - cz) / r / 2]); one(cx, cz); for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2; one(cx + Math.cos(a) * r, cz + Math.sin(a) * r); } for (let i = 1; i <= 96; i++) I.push(0, i + 1, i); }
+    else if (hole) { const A = [0, hole[0], hole[1], 1], B = [0, hole[2], hole[3], 1]; for (const b of B) for (const a of A) pt(a, b, [a * p.uv[0], b * p.uv[1]]); for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (i !== 1 || j !== 1) { const k = j * 4 + i; I.push(k, k + 1, k + 5, k, k + 5, k + 4); } }
     else { for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) pt(a, b, [a * p.uv[0], b * p.uv[1]]); I.push(0, 1, 2, 0, 2, 3); }
     g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setAttribute("aSpot", new THREE.Float32BufferAttribute(S, 2)); g.setAttribute("normal", new THREE.Float32BufferAttribute(P.map((_, i) => n[i % 3] / l), 3)); g.setIndex(I);
-    const m = new THREE.Mesh(g, shaded(look, look.size, { plane: p.name })); scene.add(m); return m;
+    const m = new THREE.Mesh(g, shaded(look, look.size, { plane: p.name })); into.add(m); stuff[disc ? "rug" : p.name] = m; return m;
   };
-  for (const p of head.planes) flat(p, { ...LOOK[p.mat], ...(p.name === "desk" ? { color: p.tint } : {}) });
+  for (const p of head.planes) flat(p, { ...LOOK[p.mat], ...(p.name === "desk" ? { color: p.tint } : {}) }, 0, null, p.name === "left" ? [.3426, .8056, .29138, .82586] : null);
   flat(head.planes.find((p) => p.name === "floor"), { map: "rug", normal: "weave-n", size: [1, 1], nsize: [.0385, .0385], rough: 1, bump: .7, env: .1 }, .004, [.1, .75, 1.75]);
 
   /* Small live things: sign, window view, screen, lights that glow */
@@ -178,17 +212,9 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
     add(new THREE.PlaneGeometry(PICTURE.w * markH, PICTURE.h * markH), new THREE.MeshBasicMaterial({ map: face, color: new THREE.Color().setScalar(1.18), transparent: true, toneMapped: false, depthWrite: false }), PICTURE.x * markH, topY - (PICTURE.top + PICTURE.h / 2) * markH, -1.128 + 58 * size + .001, scene, false).renderOrder = 3;
   }
 
-  const city = canvasTexture(1024, 640, (g, w, h) => {
-    const r = seeded(44), sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, "#070b16"); sky.addColorStop(.6, "#142235"); sky.addColorStop(1, "#4a3426"); g.fillStyle = sky; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(230,235,255,${r() * .6})`; g.fillRect(r() * w, r() * h * .5, 1.6, 1.6); }
-    for (let layer = 0; layer < 3; layer++) for (let x = -20; x < w;) {
-      const bw = 34 + r() * 70, bh = (.2 + r() * .34) * h * (1 - layer * .2), v = 26 - layer * 8;
-      g.fillStyle = `rgb(${v},${v + 5},${v + 13})`; g.fillRect(x, h - bh, bw, bh);
-      for (let wy = h - bh + 9; wy < h; wy += 13) for (let wx = x + 6; wx < x + bw - 7; wx += 11) if (r() < .27) { g.fillStyle = r() < .8 ? `rgba(255,${180 + r() * 50},120,${.35 + r() * .6})` : "rgba(130,220,225,.7)"; g.fillRect(wx, wy, 4, 6); }
-      x += bw + r() * 14;
-    }
-  });
-  const pane = add(new THREE.PlaneGeometry(2.5, 1.55), new THREE.MeshBasicMaterial({ map: city, color: "#d8d8d8" }), -3.285, 1.62, 1.1); pane.rotation.y = Math.PI / 2;
+  const pane = add(new THREE.PlaneGeometry(2.5, 1.55), sky.material, -3.285, 1.62, 1.1, scene, false); pane.rotation.y = Math.PI / 2; pane.visible = false; // only for clicks
+  const glass = new THREE.BufferGeometry(); glass.setAttribute("position", new THREE.Float32BufferAttribute([-1.25, -.775, 0, 3.75, -.775, 0, -1.25, 2.325, 0], 3)); // one triangle, trimmed in the shader, so no seam can show across the view
+  const view = add(glass, sky.material, -3.285, 1.62, 1.1, scene, false); view.rotation.y = Math.PI / 2; view.onBeforeRender = sky.before; view.renderOrder = -2; scene.add(sky.plane.group);
 
   /* Monitor */
   const { y: sy, z: sz, h: sh } = SCREEN, monitor = new THREE.Group(); scene.add(monitor);
@@ -200,7 +226,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   const rim = halo(screenW * 1.75, sh * 2.1, 0, sy, sz - .09, "#8fb7b4", .2);
 
   /* Bulb */
-  const top = .7575; add(new THREE.SphereGeometry(.026, 24, 16), new THREE.MeshBasicMaterial({ color: "#ffe9c8", toneMapped: false }), -.632, 1.232, -.045);
+  const top = .7575; const bulb = add(new THREE.SphereGeometry(.026, 24, 16), new THREE.MeshBasicMaterial({ color: "#ffe9c8", toneMapped: false }), -.632, 1.232, -.045);
   const bulbHalo = halo(.62, .62, -.63, top + .455, 0, "#ff9a4d", .3);
 
   /* Server lights */
@@ -215,18 +241,101 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
 
   /* Lamps that only add shine; the light itself is already stored */
   const shine = (c, i, d, x, y, z) => { const p = new THREE.PointLight(c, i, d, 2); p.position.set(x, y, z); scene.add(p); return p; };
-  shine("#ffab66", 1.1, 3, -.632, 1.2, -.045); shine("#e8e6ff", 5, 9, .6, 3.6, 2.6);
+  const bulbShine = shine("#ffab66", 1.1, 3, -.632, 1.2, -.045); shine("#e8e6ff", 5, 9, .6, 3.6, 2.6);
+
+  const papers = [], outdoors = new THREE.DirectionalLight("#ffffff", 0); outdoors.position.set(-3.2, 2.1, 1.6); outdoors.target.position.set(-.1, .8, .2); scene.add(outdoors, outdoors.target); // for the robot and other live things
+  const paintDay = () => { const [r, g, b] = sky.light, m = Math.max(r, g, b); outdoors.color.setRGB(r / m, g / m, b / m); outdoors.intensity = .62 * m * sky.strength; const p = Math.min(1, .42 + .16 * m * sky.strength); for (const q of papers) q.color.setScalar(p); };
 
   /* What shiny things reflect: this room, seen from above the desk */
-  const reflections = (renderer) => {
+  const reflections = (renderer, lit = true, without = []) => {
     const lamps = new THREE.Group(), card = (c, i, w, h, x, y, z, rx, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide, toneMapped: false })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); lamps.add(m); };
-    card("#ffb67c", 20, 3.3, .05, 0, 2.62, -1.08, 0); card("#ffcf9f", 24, .1, .1, -.62, 1.2, 0, 0); card("#c9d2e6", 1.5, 3.8, 2.6, .6, 4.1, 2.6, Math.PI / 2); card("#9db6e8", 1.6, 2.4, 1.5, -3.2, 1.62, 1.1, 0, Math.PI / 2); card("#2fd9ae", .8, .5, 1.7, 2.42, 1, -.3, 0); card("#ffb67c", 9, .86, .03, -2.42, 1.25, -.98, 0); card("#b8c4c8", .5, screenW, sh, 0, sy, sz + .01, 0);
-    scene.add(lamps); const hidden = [screen, rim, bulbHalo].filter((o) => o.visible); hidden.forEach((o) => { o.visible = false; }); const fog = scene.fog; scene.fog = null; scene.position.set(-.1, -1.25, -.75); scene.updateMatrixWorld(true);
-    const g = new THREE.PMREMGenerator(renderer), t = g.fromScene(scene, .01, .05, 30).texture; g.dispose(); scene.position.set(0, 0, 0); scene.remove(lamps); scene.fog = fog; hidden.forEach((o) => { o.visible = true; }); scene.updateMatrixWorld(true); scene.environment = t;
+    card("#ffb67c", 20, 3.3, .05, 0, 2.62, -1.08, 0); if (lit) card("#ffcf9f", 24, .1, .1, -.62, 1.2, 0, 0); card("#c9d2e6", 1.5, 3.8, 2.6, .6, 4.1, 2.6, Math.PI / 2); { const [r, g, b] = sky.light, m = Math.max(r, g, b); card(new THREE.Color(.62 + (r / m - .62) * sky.strength, .71 + (g / m - .71) * sky.strength, .91 + (b / m - .91) * sky.strength), 1.6 + 2.4 * m * sky.strength, 2.4, 1.5, -3.2, 1.62, 1.1, 0, Math.PI / 2); } card("#2fd9ae", .8, .5, 1.7, 2.42, 1, -.3, 0); card("#ffb67c", 9, .86, .03, -2.42, 1.25, -.98, 0); card("#b8c4c8", .5, screenW, sh, 0, sy, sz + .01, 0);
+    scene.add(lamps); const hidden = [screen, rim, bulbHalo, room.root, ...without].filter((o) => o.visible); hidden.forEach((o) => { o.visible = false; }); const fog = scene.fog; scene.fog = null; scene.position.set(-.1, -1.25, -.75); scene.updateMatrixWorld(true);
+    const g = new THREE.PMREMGenerator(renderer), t = g.fromScene(scene, .01, .05, 30).texture; g.dispose(); scene.position.set(0, 0, 0); scene.remove(lamps); scene.fog = fog; hidden.forEach((o) => { o.visible = true; }); scene.updateMatrixWorld(true); if (lit) scene.environment = t; return t;
   };
 
-  let blink = 0;
-  const animate = (t) => {
+  /* The other half of the room. It is fetched once the first half is on screen, and only shows from inside, so the arrival keeps its open view. */
+  const root = new THREE.Group(), leaf = new THREE.Group(), HINGE = [.51, 0, 4.2225]; root.visible = false; scene.add(root); leaf.position.set(...HINGE); root.add(leaf);
+  const frames = []; let pause = 4;
+  let ajar = 0, wide = 0, hands = null, spill = null;
+  const live = (geo, m, x, y, z, ry = 0, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); root.add(o); return o; }, plain = (more) => new THREE.MeshBasicMaterial({ toneMapped: false, ...more });
+  const room = { root, ready: false, door: null, open(v) { wide = v; }, get ajar() { return ajar; },
+    see(camera) { const p = camera.position, inside = room.ready && p.z < 4.16 && p.y < 2.86 && p.x < 3.26; if (inside !== root.visible) root.visible = inside; if (whole.on.ok) whole.mix.value = inside ? 1 : 0; },
+    async load(settled) {
+      if (!zips) return; // the oldest browsers keep the open room
+      const [h, b, ...t] = await Promise.all([fetch(new URL("rest.json?v=94", HERE)).then((r) => r.json()), load("rest.gz?v=94").then(unzip), ...["light-front", "light-right", "light-ceiling", "day-front", "day-right", "day-ceiling", "whole-floor", "whole-dark-floor", "whole-day-floor"].map((n) => picture(n, { repeat: false }))]), breathe = () => new Promise((r) => setTimeout(r, 24));
+      await settled; const wall = stuff.back.material;
+      for (const p of h.parts) {
+        const g = new THREE.BufferGeometry(), c = p.count, attr = (n, T, at, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(from(T, at, c * k, k, b), k, norm));
+        attr("position", Uint16Array, p.pos, 4, true); attr("normal", Int8Array, p.nor, 4, true); attr("uv", Int16Array, p.uv, 2, false); attr("aLight", Uint8Array, p.light, 4, true); attr("aDir", Uint8Array, p.dir, 4, true); attr("aTint", Uint8Array, p.col, 4, true);
+        const on = g.attributes.aLight.array, both = on.slice(); for (let i = 0, v = 0; i < c; i++) { v = v + b[p.day + i] & 255; both[i * 4 + 3] = v; } g.setAttribute("aDark", new THREE.BufferAttribute(both, 4, true)); // the desk lamp barely reaches this half
+        g.setIndex(new THREE.BufferAttribute(from(p.wide ? Uint32Array : Uint16Array, p.idx, p.tris, 1, b), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, .5, .5), 1);
+        const door = p.zone === "door", m = new THREE.Mesh(g, stuff["m:" + p.mat]); m.position.set(...p.lo.map((v, k) => v - (door ? HINGE[k] : 0))); m.scale.set(...p.size); (door ? leaf : root).add(m); await breathe();
+      }
+      h.planes.forEach((p, i) => { pic["light-" + p.name] = t[i]; (dayPic[p.name] ||= {}).value = t[i + 3]; const m = flat(p, { ...LOOK.plaster, ...(p.name === "ceiling" ? { color: "#5a5654" } : {}) }, 0, null, p.name === "front" ? [.4227, .5773, 0, .7655] : null, root); m.material.normalMap.dispose(); m.material.normalMap = wall.normalMap; });
+      whole.on.value = t[6]; whole.off.value = t[7]; whole.day.value = t[8]; whole.on.ok = true;
+      /* Lamps that glow */
+      live(new THREE.PlaneGeometry(2.6, 1.46), plain({ color: "#efe9e2" }), .3, 2.884, 2, 0, Math.PI / 2); for (const [x, z] of [[-2.3, 3.72], [0, 3.72], [2.2, 3.72], [2.86, 1.62], [2.86, 2.98]]) { live(new THREE.CircleGeometry(.05, 28), plain({ color: "#ffe2b8" }), x, 2.877, z, 0, Math.PI / 2); }
+      const glow = (w, hh, x, y, z, ry, a, c = "#ff9a4d") => live(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ map: blob, color: c, transparent: true, opacity: a, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), x, y, z, ry);
+      live(new THREE.SphereGeometry(.034, 20, 14), plain({ color: "#ffe9c8" }), 2.92, 1.5, 3.8); glow(1.1, 1.1, 2.86, 1.48, 3.62, Math.PI * 1.15, .3); live(new THREE.CylinderGeometry(.134, .199, .298, 64, 1, true), plain({ color: "#d98a4c", transparent: true, opacity: .5, side: THREE.FrontSide, depthWrite: false }), 2.92, 1.49, 3.8);
+      /* What is behind the door: a warm corridor */
+      const hall = canvasTexture(256, 256, (g) => { const q = g.createLinearGradient(0, 0, 0, 256); q.addColorStop(0, "#ffd9a0"); q.addColorStop(.45, "#f0a765"); q.addColorStop(1, "#7a3f1c"); g.fillStyle = q; g.fillRect(0, 0, 256, 256); });
+      live(new THREE.PlaneGeometry(3.6, 2.9), plain({ map: hall }), -.4, 1.3, 5.3, Math.PI); live(new THREE.PlaneGeometry(2.4, 1.1), plain({ color: "#3a1f10" }), -.2, .004, 4.78, 0, -Math.PI / 2);
+      spill = live(new THREE.PlaneGeometry(1.5, 2), new THREE.MeshBasicMaterial({ map: blob, color: "#ff9d50", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), -.35, .012, 3.6, 0, -Math.PI / 2);
+      /* Sign over the door */
+      const exit = canvasTexture(512, 192, (g, w, hh) => { g.fillStyle = "#120c08"; g.fillRect(0, 0, w, hh); g.font = '700 118px "Space Grotesk", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffb27a"; g.shadowColor = "#ff7a2b"; g.shadowBlur = 34; g.fillText("EXIT", w / 2, hh / 2 + 6); g.fillText("EXIT", w / 2, hh / 2 + 6); });
+      const lid = new THREE.Mesh(new RoundedBoxGeometry(.4, .16, .045, 3, .006), mat.black); lid.position.set(0, 2.45, 4.176); root.add(lid); live(new THREE.PlaneGeometry(.38, .1425), plain({ map: exit }), 0, 2.45, 4.1525, Math.PI); glow(.95, .55, 0, 2.45, 4.14, Math.PI, .16);
+      /* Pictures: painted here, in ink and copper */
+      const paper = (w, hh, draw) => { const m = plain({ map: canvasTexture(w, hh, (g) => { const q = g.createLinearGradient(0, 0, w, hh); q.addColorStop(0, "#efe5d3"); q.addColorStop(1, "#e2d4bb"); g.fillStyle = q; g.fillRect(0, 0, w, hh); g.lineCap = g.lineJoin = "round"; draw(g, w, hh); }) }); papers.push(m); return m; };
+      const night = plain({ map: canvasTexture(1024, 1320, (g, w, hh) => { g.fillStyle = "#100e10"; g.fillRect(0, 0, w, hh); const q = g.createRadialGradient(w / 2, 500, 20, w / 2, 500, 620); q.addColorStop(0, "rgb(240 128 60 / .34)"); q.addColorStop(1, "rgb(240 128 60 / 0)"); g.fillStyle = q; g.fillRect(0, 0, w, hh); drawCircuit(g, art, w / 2, 330, 330, 2); drawSymbol(g, art, w / 2, 330, 330); const cap = drawName(g, w / 2, 800, 700); drawTag(g, w / 2, 800 + cap + 44, 700, "#d8cbb4"); }) }); papers.push(night);
+      live(new THREE.PlaneGeometry(.9, 1.16), night, -2.3, 1.62, 4.172, Math.PI);
+      /* Three frames that keep you going: one of them changes every few seconds. Our own words, no borrowed quotes. */
+      await document.fonts?.load('700 80px "Space Grotesk"').catch(() => {});
+      const inks = [["#efe5d3", "#2b1a10", "#d9692a"], ["#17110e", "#f3e9d8", "#f0803c"], ["#c9602a", "#fff4e4", "#2b1409"], ["#24483d", "#f1ead8", "#f0a765"]], write = (g, text, [ground, ink, mark]) => {
+        const w = 520, hh = 700, words = text.split(" "); g.fillStyle = ground; g.fillRect(0, 0, w, hh); g.fillStyle = ink; g.textAlign = "left"; g.textBaseline = "alphabetic"; let size = 116, rows; const breaks = () => { rows = [""]; for (const q of words) { const t = (rows.at(-1) + " " + q).trim(); if (g.measureText(t).width <= w - 92 || !rows.at(-1)) rows[rows.length - 1] = t; else rows.push(q); } return rows.length * size * 1.04 > 470 || rows.some((r) => g.measureText(r).width > w - 92); };
+        do { size -= 4; g.font = `700 ${size}px "Space Grotesk", sans-serif`; } while (breaks() && size > 40); rows.forEach((r, k) => g.fillText(r, 46, 60 + size * (.82 + k * 1.04))); g.fillStyle = mark; g.fillRect(46, hh - 82, 86, 12); };
+      let turnOf = 0, used = 0; const order = [...TALK.keys()].sort(() => Math.random() - .5), upNext = () => TALK[order[used++ % order.length]];
+      for (let i = 0; i < 3; i++) { const sheets = [0, 1].map((k) => { const c = document.createElement("canvas"); c.width = 520; c.height = 700; const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const m = plain({ map, }); papers.push(m); const o = live(new THREE.PlaneGeometry(.52, .7), m, 3.272 - k * .0015, 1.78, 1.6 + i * .7, -Math.PI / 2); o.userData.frame = i; if (k) { o.renderOrder = 1; o.visible = false; } return { m, o, map, g: c.getContext("2d") }; });
+        const f = { sheets, look: i, fade: 0, text: "", change(still) { if (f.fade) return; f.text = upNext(); f.look = (f.look + 1 + (i === 1)) % inks.length; write(sheets[1].g, f.text, inks[f.look]); sheets[1].map.needsUpdate = true; f.fade = still ? 1 : 1e-4; } }; f.text = upNext(); write(sheets[0].g, f.text, inks[i]); sheets[0].map.needsUpdate = true; frames.push(f); }
+      room.pictures = root.children.filter((o) => o.userData.frame === +o.userData.frame);
+      room.turnPage = (i, still) => { frames[i].change(still); pause = 7; }; room.next = (still) => { frames[turnOf++ % 3].change(still); };
+      /* The clock shows the visitor's own time */
+      const dial = paper(512, 512, (g, w) => { g.fillStyle = "#f0e7d6"; g.fillRect(0, 0, w, w); g.translate(w / 2, w / 2); for (let i = 0; i < 60; i++) { g.save(); g.rotate(i * Math.PI / 30); g.fillStyle = i % 5 ? "#8b7862" : "#2b1a10"; g.fillRect(i % 5 ? -1.5 : -5, -236, i % 5 ? 3 : 10, i % 5 ? 12 : 34); g.restore(); } g.fillStyle = "#d9692a"; g.font = '700 26px "Space Grotesk", sans-serif'; g.textAlign = "center"; g.fillText("HARTPLUG", 0, 92); });
+      live(new THREE.CircleGeometry(.214, 64), dial, 2.2, 1.95, 4.164, Math.PI); hands = [[.0085, .115, "#1c120b", 0], [.006, .165, "#1c120b", .002], [.0025, .185, "#d9692a", .004]].map(([w, l, c, z]) => { const s = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(w, l, .002).translate(0, l * .38, 0), plain({ color: c })); s.add(m); s.position.set(2.2, 1.95, 4.158 - z); s.rotation.y = Math.PI; root.add(s); return s; });
+      live(new THREE.CircleGeometry(.011, 24), plain({ color: "#b98a58" }), 2.2, 1.95, 4.15, Math.PI);
+      room.door = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.5)); room.door.position.set(0, 1.25, 4.1); room.door.rotation.y = Math.PI; room.door.visible = false; root.add(room.door); room.door.updateWorldMatrix(true, false); // only for the pointer
+      room.ready = true; paintDay();
+    },
+    tick(t, dt, still) { if (!root.visible) return; ajar += (wide - ajar) * (still ? 1 : Math.min(1, dt * 3.2)); leaf.rotation.y = ajar * .42;
+      if (room.next) { pause -= dt; if (pause < 0) { pause = 4; room.next(still); } for (const f of frames) if (f.fade) { f.fade = Math.min(1, f.fade + (still ? 1 : dt / .9)); const [a, b] = f.sheets; const k = Math.max(.002, f.fade * f.fade * (3 - 2 * f.fade)); b.o.visible = true; b.o.scale.y = k; b.o.position.y = 1.78 + .35 * (1 - k); b.map.repeat.y = k; b.map.offset.y = 1 - k; if (f.fade === 1) { a.g.drawImage(b.g.canvas, 0, 0); a.map.needsUpdate = true; b.o.visible = false; f.fade = 0; } } } if (spill) spill.material.opacity = ajar * .3; if (hands) { const d = new Date(), h = sky.fixed === undefined ? d.getHours() + d.getMinutes() / 60 : sky.hour, m = h % 1 * 60, s = d.getSeconds() + (still ? 0 : d.getMilliseconds() / 1000); hands[0].rotation.z = -h / 12 * Math.PI * 2; hands[1].rotation.z = -(m + (sky.fixed === undefined ? s / 60 : 0)) / 60 * Math.PI * 2; hands[2].rotation.z = -Math.floor(s) / 60 * Math.PI * 2; } },
+  };
+
+  /* Switching the lamp */
+  const bright = new THREE.Color("#ffe9c8"), unlit = new THREE.Color("#4a4036"), mirrors = {}; let since = 9;
+  const level = (v) => { if (v === uLamp.value) return; uLamp.value = v; bulb.material.color.lerpColors(unlit, bright, v); bulbHalo.material.opacity = .3 * v; bulbShine.intensity = 1.1 * v; const m = v > .4 ? mirrors.on : mirrors.off; if (m && scene.environment !== m) scene.environment = m; };
+  const lamp = { on: true, ready: false,
+    flip(instant) { if (!lamp.ready) return false; lamp.on = !lamp.on; since = 0; if (instant) level(lamp.on ? 1 : 0); return true; },
+    async prepare(renderer, without) { // fetched once the visitor is already in the room, so it never delays Start
+      if (!zips) return; // the oldest browsers keep the lamp lit
+      const [b, ...t] = await Promise.all([load("room-lamp.gz?v=89").then(unzip), ...["dark-floor", "dark-back", "dark-left", "dark-desk", "bare-desk", "bare-dark-desk"].map((n) => picture(n, { repeat: false }))]);
+      let at = 0; for (const g of darkSides) { const n = g.aLight.count, on = g.aLight.array, off = g.aDark.array; for (let c = 0; c < 3; c++, at += n) for (let i = 0; i < n; i++) off[i * 4 + c] = on[i * 4 + c] - b[at + i]; g.aDark.needsUpdate = true; } // stored as how much darker each point gets
+      for (const x of t) { renderer.initTexture(x); await new Promise((r) => setTimeout(r, 30)); } ["floor", "back", "left", "desk"].forEach((n, i) => { dark[n].value = t[i]; }); bare.on.value = t[4]; bare.off.value = t[5];
+      const rest = () => new Promise((r) => setTimeout(r, 120)); await sky.loaded; while (sky.loading && sky.strength < 1) await rest(); await rest(); mirrors.on = reflections(renderer, true, without); await rest(); uLamp.value = 0; mirrors.off = reflections(renderer, false, without); uLamp.value = 1; lamp.ready = true;
+    } };
+  sky.load = () => (sky.loaded = (async () => { // begins as soon as the start screen is ready
+    if (!zips) return; const [b, ...t] = await Promise.all([load("room-day.gz?v=92").then(unzip), ...["floor", "back", "left2", "desk"].map((n) => picture("day-" + n, { repeat: false }))]);
+    let at = 0; for (const g of darkSides) { const n = g.aLight.count, a = g.aDark.array; let v = 0; for (let i = 0; i < n; i++) { v = v + b[at + i] & 255; a[i * 4 + 3] = v; } at += n; g.aDark.needsUpdate = true; }
+    ["floor", "back", "left", "desk"].forEach((n, i) => { (dayPic[n] ||= {}).value = t[i]; }); sky.loading = true;
+  })().catch((e) => console.warn("The room keeps its evening light:", e)));
+  sky.settle = () => { sky.fade(1); paintDay(); };
+  const clockTick = () => { if (sky.fixed === undefined) { const d = new Date(); sky.set(d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600, d); } paintDay(); };
+  sky.at = (h) => { sky.fixed = h; if (h === undefined) clockTick(); else { sky.set(h); paintDay(); } }; clockTick(); let looked = 0;
+  const gone = (mug, books, note) => uGone.value.set(mug, books, note).multiplyScalar(lamp.ready ? 1 : 0);
+
+  let blink = 0, was = 0;
+  const animate = (t, seen, still) => {
+    sky.tick(t, seen, still); room.tick(t, Math.min(.1, t - was), still); if (t - looked > 20) { looked = t; clockTick(); } if (sky.loading && sky.strength < 1) { sky.fade(Math.min(1, sky.strength + Math.min(.05, t - was) * .7)); paintDay(); }
+    since += Math.min(.1, t - was); was = t; if (since < 1) level(lamp.on ? since < .07 ? .55 : since < .15 ? .12 : Math.min(1, .12 + (since - .15) * 5) : Math.max(0, 1 - since * 9)); // a small flicker as it comes on
     if (t - blink > .14) { blink = t; for (let n = 0; n < 12; n++) { const i = Math.floor(Math.random() * base.length); tint.copy(base[i]).multiplyScalar(Math.random() < .4 ? .15 : 1); leds.setColorAt(i, tint); glow.setColorAt(i, tint); } leds.instanceColor.needsUpdate = glow.instanceColor.needsUpdate = true; }
     for (const s of steam) { const k = (t * .16 + s.userData.o) % 1; s.position.set(.5 + Math.sin(k * 5 + s.userData.o * 9) * .014, top + .1 + k * .2, -.02); s.scale.setScalar(.035 + k * .08); s.material.opacity = Math.sin(k * Math.PI) * .11; }
   };
@@ -243,5 +352,5 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
       for (const s of mine) { const next = scaled(t, s.size), old = s.m[s.key]; renderer.initTexture(next); s.m[s.key] = next; old.dispose(); }
     } catch { /* that surface simply stays as it is */ }
   };
-  return { repaint, finish, scene, screen, monitor, rim, animate, face, reflections };
+  return { sky, pane, room, lamp, gone, repaint, finish, scene, screen, monitor, rim, animate, face, reflections };
 }

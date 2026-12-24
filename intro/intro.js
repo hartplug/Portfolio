@@ -28,7 +28,7 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=78"), import("./brand.js")]);
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=94"), import("./brand.js")]), meeting = import("./robot.js?v=94").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   let dpr = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
@@ -49,18 +49,30 @@ async function run() {
   office = line("Office"); if (percent) office(percent + "%");
   const { art, world } = await making, { scene, screen } = world;
   fonts.then(world.repaint); // the sign may have been painted before its lettering arrived
+  { const h = parseFloat(new URLSearchParams(location.search).get("hour")); if (h >= 0) world.sky.at(h); } // ?hour=21 shows the office at that hour
   world.reflections(renderer);
   office("built"); await wait(pace);
 
+  const nextShape = () => { try { const all = [...site.element.firstChild.contentDocument.querySelectorAll(".li-states button")], at = all.findIndex((b) => b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-current") === "true"); all[(at + 1) % all.length].click(); } catch { /* phones show a picture on the monitor, so nothing changes there */ } }; // when he presses Enter
+  /* The robot who lives on the desk. If he can't be made, the office carries on without him. */
+  const bubble = $("bubble"), headAt = new THREE.Vector3(); let robot = null;
+  try { robot = (await meeting)?.makeRobot(THREE, scene, { calm, touch: lite, sky: world.sky, lamp: world.lamp, gone: world.gone, enter: nextShape }); } catch (e) { console.warn("Robot unavailable:", e); }
+  const speak = () => {
+    const words = outside > .15 || round > .3 && robot.top(headAt).project(camera) && (headAt.z > 1 || Math.abs(headAt.x) > 1 || Math.abs(headAt.y) > 1.2) ? "" : mode === "desk" || mode === "fly" ? robot.words : ""; bubble.classList.toggle("is-on", !!words); if (!words) return;
+    if (bubble.textContent !== words) { bubble.setAttribute("aria-live", robot.polite ? "polite" : "off"); bubble.textContent = words; } // only the greeting is read out
+    robot.top(headAt).project(camera); const w = bubble.offsetWidth, x = (headAt.x + 1) / 2 * innerWidth, y = (1 - headAt.y) / 2 * innerHeight, left = Math.min(innerWidth - w - 12, Math.max(12, x - w / 2));
+    bubble.style.transform = `translate(${left.toFixed(1)}px, ${(y - bubble.offsetHeight - 14).toFixed(1)}px)`; bubble.style.setProperty("--tip", `${(x - left).toFixed(1)}px`);
+  };
+
   const camera = new THREE.PerspectiveCamera(35, 1, .02, 40), look = new THREE.Vector3(), middle = new THREE.Vector3(0, SCREEN.y, SCREEN.z);
   const css = lite ? null : new CSS3DRenderer({ element: $("monitor-layer") }), cssScene = new THREE.Scene();
-  const from = new THREE.Vector3(), aim = new THREE.Vector3(), desk = new THREE.Vector3(), half = () => Math.tan(camera.fov * Math.PI / 360);
+  const from = new THREE.Vector3(), aim = new THREE.Vector3(), desk = new THREE.Vector3(), FOV = 35, half = () => Math.tan(FOV * Math.PI / 360);
   let path, aims;
   let site = null;
   if (lite) { // dark until the picture of the main page arrives; the drawn screen steps in only if it can't
     screen.material.dispose(); screen.material = new THREE.MeshBasicMaterial({ color: "#07090b", toneMapped: false });
     const show = (map) => { screen.material.map = map; screen.material.color.set("#ffffff"); screen.material.needsUpdate = true; };
-    new THREE.TextureLoader().loadAsync("room/monitor.webp?v=80").then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; show(t); })
+    new THREE.TextureLoader().loadAsync("room/monitor.webp?v=94").then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; show(t); })
       .catch(() => fonts.then(() => show(welcome(THREE, brand, art))));
   } else {
     const link = line("Portfolio link");
@@ -86,29 +98,52 @@ async function run() {
     path = new THREE.CatmullRomCurve3([[5.6, 6.6, 8.4], [4.3, 3.7, 6.7], [1.9, 2, 4.2]].map((p) => new THREE.Vector3(...p).multiplyScalar(far)).concat(desk.clone()), false, "centripetal");
     aims = new THREE.CatmullRomCurve3([[0, .5, .2], [0, .75, 0], [0, 1.02, -.1], [0, SCREEN.y + .02, SCREEN.z]].map((p) => new THREE.Vector3(...p)));
   }
-  size(); addEventListener("resize", size);
+  const settle = () => { size(); robot?.place(innerWidth / innerHeight < .9); };
+  settle(); addEventListener("resize", settle);
 
   /* Looking around: the camera circles the monitor. The mouse leans it, dragging (or the arrow keys) turns it further, the wheel steps back. */
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), arm = new THREE.Vector3(), ball = new THREE.Spherical(), REST = lite ? 1.12 : 1.4;
   let turn = 0, tilt = 0, yaw = 0, pitch = 0, back = resting && !calm ? .5 : resting ? REST : 1, backTo = resting ? REST : 1, sway = 0, touched = performance.now(), drag = null, dragged = false;
   const awake = () => { touched = performance.now(); };
-  const turnBy = (dx, dy) => { turn = clamp(turn + dx, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy, -.12, .55); $("hint").classList.add("is-off"); awake(); };
+  /* Turning all the way round. Near the desk the camera circles the monitor; further round it stands in the middle of the room and looks about. round: 0 at the desk, 1 in the room */
+  const TAU = Math.PI * 2, wrap = (a) => a - TAU * Math.round(a / TAU), soft = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, eye = new THREE.Vector3(), ahead = new THREE.Vector3(), front = new THREE.Vector3();
+  let round = 0, nod = 0, nodTo = 0; const home = $("home"), sides = [$("left"), $("right")];
+  const whole = () => world.room.ready;
+  const turnBy = (dx, dy) => { // dx > 0 looks left
+    turn += dx; if (!whole()) turn = clamp(turn, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy * (1 - round), -.12, .55); nodTo = clamp(nodTo + dy * round * .9, -.55, .5); $("hint").classList.add("is-off"); awake();
+  };
+  const face = (a) => { turn += wrap(a - turn); nodTo = 0; tilt = 0; awake(); $("hint").classList.add("is-off"); }; // the short way round
+  sides.forEach((b, i) => b.addEventListener("click", () => { if (outTo) lookOut(false); const q = Math.PI / 2, d = i ? -1 : 1; turn = (Math.round(turn / q) + d) * q; nodTo = tilt = 0; keyed = true; $("hint").classList.add("is-off"); awake(); }));
+  home.addEventListener("click", () => { face(0); enter.hidden = false; });
+  /* The door: come close to it and it opens a little, with a word before you go */
+  const card = $("goodbye"); let cardOn = false, waved = -1e9, nearDoor = false, keyed = false;
+  const goodbye = (on, focus) => { if (cardOn === on) return; cardOn = on; card.classList.toggle("is-on", on); card.inert = !on; world.room.open(on ? 1 : nearDoor ? .4 : 0); if (!on) waved = performance.now(); if (on && focus) card.querySelector("a").focus({ preventScroll: true }); };
+  const atDoor = (near) => { if (near === nearDoor) return; nearDoor = near; if (!cardOn) world.room.open(near ? .4 : 0); if (near && performance.now() - waved > 1500) goodbye(true); };
+  card.inert = true; for (const id of ["stay", "stay-x"]) $(id).addEventListener("click", () => { goodbye(false); (mode === "desk" ? home : canvas).focus?.({ preventScroll: true }); });
+  for (const a of card.querySelectorAll("a")) a.href = new URL(a.dataset.page, url).href;
+  /* Looking out of the window: the camera glides over to it and back */
+  let outside = 0, outTo = 0; const view = $("outside"), seat = new THREE.Vector3(), sight = new THREE.Vector3(), told = $("time");
+  const lookOut = (on) => {
+    if (mode !== "desk" || !!outTo === on) return; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); if (on) { told.textContent = world.sky.words(); world.sky.plane.soon(); } turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
+  };
+  view.addEventListener("click", () => { const on = !outTo; lookOut(on); if (on) robot?.tap({ kind: "window" }); });
+  addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (cardOn) { goodbye(false); home.focus({ preventScroll: true }); } else if (outTo) { lookOut(false); view.focus({ preventScroll: true }); } else if (mode === "desk" && round > .5) face(0); });
   let mode = "wait", clock = 0, glide = 0, px = 0, py = 0, sx = 0, sy = 0, hot = false, pull = 0;
   const startPos = new THREE.Vector3(), startAim = new THREE.Vector3(), endPos = new THREE.Vector3();
   const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, smooth = (t) => t * t * t * (t * (6 * t - 15) + 10);
 
   const arrive = () => {
-    mode = "desk"; state("desk"); enter.hidden = false; say("");
+    mode = "desk"; state("desk"); enter.hidden = false; view.hidden = false; say(""); { const a = parseFloat(new URLSearchParams(location.search).get("look")); if (a) (async () => { while (!whole()) await wait(100); face(-a * Math.PI / 180); if (calm) yaw = turn; })(); } // ?look=180 arrives facing the door
     $("enter-text").textContent = lite ? "Tap the screen to enter" : "Click the screen to enter";
-    enter.focus({ preventScroll: true });
-    $("hint").textContent = lite ? "Drag to look around" : "Move the mouse to look around, drag to go further"; $("hint").hidden = false;
+    enter.focus({ preventScroll: true }); if (robot && !robot.alive) setTimeout(() => robot.start(resting ? "" : "back", camera), 300); robot?.arrived();
+    $("hint").textContent = lite ? "Drag to look all around the room" : "Drag to look all around the room"; $("hint").hidden = false; setTimeout(() => $("hint").classList.add("is-off"), 9000); // it sits over the keyboard, where the robot works
   };
   const begin = () => {
     boot.classList.add("is-off"); boot.inert = true; clock = 0;
-    if (calm || returning) { glide = 1; arrive(); } else { mode = "fly"; state("fly"); }
+    if (calm || returning) { glide = 1; arrive(); } else { mode = "fly"; state("fly"); robot?.start("welcome", camera); }
   };
   const go = () => {
-    if (mode !== "desk") return;
+    if (mode !== "desk") return; view.hidden = home.hidden = true; sides.forEach((b) => { b.hidden = true; }); goodbye(false); told.classList.remove("is-on");
     if (calm) { mode = "gone"; leave(false); return; }
     mode = "enter"; state("enter"); root.classList.add("is-entering"); clock = 0; hot = false; $("hint").classList.add("is-off"); canvas.classList.remove("is-hot");
     startPos.copy(camera.position); startAim.copy(look);
@@ -120,32 +155,35 @@ async function run() {
   /* Pointer */
   const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
   const onScreen = (e) => { spot.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(spot, camera); return ray.intersectObject(world.monitor, true).length > 0; };
+  const nearest = (a, glass) => glass && (!a || glass.distance < a.distance) ? { kind: "window", distance: glass.distance, point: glass.point } : a;
+  const under = (e) => { if (outside > .1) return null; const screenHit = (onScreen(e), ray.intersectObject(world.monitor, true)[0]), what = outside > .1 ? null : nearest(robot?.pick(ray), ray.intersectObject(world.pane)[0]); { const d = world.room.door && round > .4 ? ray.intersectObject(world.room.door)[0] : null; if (d && (!what || d.distance < what.distance) && (!screenHit || d.distance < screenHit.distance)) return { kind: "door", distance: d.distance, point: d.point }; } { const f = world.room.pictures && round > .4 ? ray.intersectObjects(world.room.pictures)[0] : null; if (f && (!what || f.distance < what.distance) && (!screenHit || f.distance < screenHit.distance)) return { kind: "frame", i: f.object.userData.frame, distance: f.distance }; } return what && (!screenHit || what.distance < screenHit.distance) ? what : screenHit ? "screen" : null; }; // whatever is nearest to the visitor
   addEventListener("pointermove", (e) => {
     if (drag && drag.id === e.pointerId) {
-      if (!dragged && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) { dragged = true; canvas.classList.add("is-dragging"); }
-      if (dragged && mode === "desk") turnBy((drag.x - e.clientX) / innerWidth * (lite ? 1.9 : 1.6), (e.clientY - drag.y) / innerHeight * .9);
+      if (!dragged && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) { dragged = true; canvas.classList.add("is-dragging"); if (drag.him) drag.held = robot.grab(); }
+      if (dragged && drag.held) { onScreen(e); robot.carry(ray); awake(); } else if (dragged && mode === "desk" && !drag.him) turnBy((e.clientX - drag.x) / innerWidth * (lite ? 2.2 : 2.6), (e.clientY - drag.y) / innerHeight * .9);
       drag.x = e.clientX; drag.y = e.clientY;
     }
     if (e.pointerType === "touch") return;
     awake(); if (dragged && drag) return; // the drag alone turns the room
     px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5;
-    hot = mode === "desk" && e.target === canvas && onScreen(e); canvas.classList.toggle("is-hot", hot); enter.classList.toggle("is-hot", hot);
+    const what = mode === "desk" && e.target === canvas ? under(e) : null; hot = what === "screen"; canvas.classList.toggle("is-hot", hot || !!what && what.kind !== "desk"); atDoor(what?.kind === "door" || cardOn && !!e.target.closest?.("#goodbye")); if (mode === "desk") robot?.look(px * 2, -py * 2, what?.kind); enter.classList.toggle("is-hot", hot);
   }, { passive: true });
-  canvas.addEventListener("pointerdown", (e) => { awake(); dragged = false; if (e.isPrimary && e.button === 0) drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener("pointerdown", (e) => { awake(); dragged = false; if (e.isPrimary && e.button === 0) { const what = mode === "desk" ? under(e) : null; drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, him: ["head", "body", "antenna"].includes(what?.kind) }; if (mode === "desk") robot?.look(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, what?.kind); } });
   for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => {
-    if (drag && dragged && e.pointerType !== "touch" && !calm) { // carry on from here: the lean now belongs to where the mouse was let go
+    if (drag?.held) robot.drop();
+    if (drag && dragged && !drag.him && e.pointerType !== "touch" && !calm) { // carry on from here: the lean now belongs to where the mouse was let go
       const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5, dx = nx - px, dy = ny - py;
-      px = nx; py = ny; sx += dx; sy += dy; turn -= dx * .72; yaw -= dx * .72; tilt += dy * .4; pitch += dy * .4;
+      const l = .72 - round * 1.02; px = nx; py = ny; sx += dx; sy += dy; turn -= dx * l; yaw -= dx * l; tilt += dy * .4 * (1 - round); pitch += dy * .4 * (1 - round);
     }
     drag = null; canvas.classList.remove("is-dragging"); });
   addEventListener("wheel", (e) => { if (mode !== "desk") return; awake(); backTo = clamp(backTo * Math.exp(clamp(e.deltaY, -60, 60) * .0016), .8, lite ? 1.5 : 2.3); }, { passive: true });
-  addEventListener("keydown", (e) => { const k = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (k && mode === "desk") { e.preventDefault(); turnBy(...k); } });
-  canvas.addEventListener("click", (e) => { if (dragged) { dragged = false; return; } if (mode === "fly") pull = 1; else if (onScreen(e)) go(); });
+  addEventListener("keydown", (e) => { const k = { ArrowLeft: [.16, 0], ArrowRight: [-.16, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (k && mode === "desk") { e.preventDefault(); if (round > .5) k[1] *= -1; keyed = true; turnBy(...k); } });
+  canvas.addEventListener("click", (e) => { if (dragged) { dragged = false; return; } if (mode === "fly") pull = 1; else { const what = under(e); if (what === "screen") go(); else if (what?.kind === "window") { lookOut(true); robot?.tap(what); } else if (what?.kind === "door") { waved = -1e9; goodbye(true); } else if (what?.kind === "frame") world.room.turnPage(what.i, calm); else if (mode === "desk") robot?.tap(what); } });
   enter.addEventListener("click", go);
   addEventListener("keydown", (e) => { if (mode === "fly" && (e.key === "Enter" || e.key === " " || e.key === "Escape")) { e.preventDefault(); pull = 1; } });
 
   /* Frame loop */
-  let last = performance.now(), slow = 0, count = 0, drawn = 0;
+  let wasLeft = false, last = performance.now(), slow = 0, count = 0, drawn = 0;
   const frame = (now) => {
     requestAnimationFrame(frame);
     if (mode === "desk" && now - touched > 30000 && now - last < 30) return; // left alone: half the frames, to spare the battery
@@ -163,33 +201,56 @@ async function run() {
     } else if (mode === "desk") { from.copy(desk); aims.getPoint(1, aim); } else if (mode === "wait") { path.getPoint(0, from); aims.getPoint(0, aim); }
     if (mode === "enter") {
       const t = Math.min(1, clock / 1.7), k = ease(t);
-      camera.position.lerpVectors(startPos, endPos, k); look.lerpVectors(startAim, middle, Math.min(1, k * 1.15));
+      camera.position.lerpVectors(startPos, endPos, k); look.lerpVectors(startAim, middle, Math.min(1, k * 1.15)); if (camera.fov !== FOV) { camera.fov += (FOV - camera.fov) * k; if (t === 1) camera.fov = FOV; camera.updateProjectionMatrix(); }
       if (t === 1) { mode = "gone"; const exact = site && Math.abs(innerWidth / innerHeight - aspect) < .01; setTimeout(() => leave(exact), 60); }
     } else {
       const s = calm ? 0 : mode === "desk" ? 1 : glide * glide, still = mode === "desk" && !calm && now - touched > (resting ? 2500 : 9000);
       sway += ((still ? 1 : 0) - sway) * Math.min(1, dt * .8);
-      const drift = sway * s, k = Math.min(1, dt * 7);
+      const drift = sway * s * (1 - round), k = Math.min(1, dt * 7);
       yaw += (turn - yaw) * k; pitch += (tilt - pitch) * k;
       back += (backTo - back) * Math.min(1, dt * (resting && now - touched > 200 ? 1.1 : 5));
       const wide = Math.max(0, back - 1); aim.y -= wide * .16;
       ball.setFromVector3(arm.subVectors(from, aim));
-      ball.radius *= back; ball.theta += yaw + sx * .72 * s + Math.sin(now / 5200) * .26 * drift; ball.theta = clamp(ball.theta, -.75, lite ? .52 : .85); // never behind the chair or the walls
+      ball.radius *= back; ball.theta += wrap(yaw) + sx * .72 * s + Math.sin(now / 5200) * .26 * drift; ball.theta = clamp(ball.theta, -.75, lite ? .52 : .85); // never behind the chair or the walls
       ball.phi = clamp(ball.phi - pitch + sy * .4 * s - (.05 + Math.sin(now / 7400) * .05) * drift - wide * .06, .35, 1.54);
       camera.position.setFromSpherical(ball).add(aim); look.copy(aim);
       if (mode === "desk") camera.position.x = Math.max(-3.05, camera.position.x); // stay on this side of the left wall
+      { // from the desk out into the room, and round
+        round = mode === "desk" && whole() ? soft(.5, 1.12, Math.abs(wrap(yaw))) : 0; nod += (nodTo - nod) * k; if (round < .02) nodTo = 0;
+        if (round > 0) {
+          const head = yaw + (calm ? 0 : sx * (.72 * (1 - round) - .3 * round)), up = clamp(nod - (calm ? 0 : sy * .16) - .035, -.62, .52); front.set(-Math.sin(head), 0, -Math.cos(head));
+          eye.set(.15, 1.5, 1.62).addScaledVector(front, -.95 * clamp(back, .6, 1.25)); eye.x = clamp(eye.x, -2.5, 2.4); eye.z = clamp(eye.z, .7, 3.6);
+          ahead.copy(front).multiplyScalar(Math.cos(up) * 2); ahead.y = Math.sin(up) * 2; ahead.add(eye); camera.position.lerp(eye, round); look.lerp(ahead, round);
+        }
+      }
+      outside = calm ? outTo : outside + clamp(outTo - outside, -dt / 1.9, dt / 1.9);
+      if (outside > 0) { // the sun or moon sets where he looks
+        const k = smooth(outside), slim = camera.aspect < 1, mid = 1.1 + clamp(world.sky.body * 3.2, -.55, .55) * (slim ? 0 : .45), aim = slim ? clamp(world.sky.body * 3.9, -.72, .72) : 0, dist = slim ? 3.9 : clamp(2.75 / (2 * half() * camera.aspect), 2.5, 3.6);
+        seat.set(-3.28 + dist, 1.66 - tilt * .5 - (calm ? 0 : sy * .18), mid + (slim ? 0 : .12) + (calm ? 0 : sx * .5) - wrap(turn) * .8); sight.set(-3.28, 1.67 + (calm ? 0 : -sy * .12), mid + aim + wrap(turn) * .9); seat.x = clamp(seat.x, -2.9, slim ? .75 : .5); camera.position.lerp(seat, k); look.lerp(sight, k);
+      }
+      const fov = FOV + ((camera.aspect < 1 ? 64 : 52) - FOV) * round * (1 - smooth(outside)); if (Math.abs(fov - camera.fov) > .001) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      front.subVectors(look, camera.position).normalize(); if (site) site.element.style.visibility = outside > .7 || front.dot(ahead.subVectors(middle, camera.position).normalize()) < .25 ? "hidden" : "";
+      if (mode === "desk") { // the buttons follow what you are looking at
+        const away = round > .5 && !outTo; if (home.hidden === away) { home.hidden = !away; enter.hidden = away || !!outTo; if (away && document.activeElement === document.body) home.focus({ preventScroll: true }); }
+        if (whole() && sides[0].hidden) sides.forEach((b) => { b.hidden = false; });
+        const facing = round > .9 && Math.abs(wrap(yaw - Math.PI)) < .3; if (facing && keyed && Math.abs(yaw - turn) < .05) { keyed = false; if (performance.now() - waved > 1500) goodbye(true); } if (cardOn && Math.abs(wrap(yaw - Math.PI)) > .8) { goodbye(false); atDoor(false); }
+        if (!facing && Math.abs(yaw - turn) < .05) keyed = false;
+      }
     }
-    camera.lookAt(look);
+    camera.lookAt(look); world.room.see(camera);
     world.rim.material.opacity += ((hot ? .5 : .2) - world.rim.material.opacity) * Math.min(1, dt * 8);
-    if (!calm) world.animate(now / 1000); world.face(camera);
+    { const left = wrap(yaw) > .5 && wrap(yaw) < 2.7 || outside > .3; if (left && !wasLeft) world.sky.plane.soon(3); wasLeft = left; if (calm) { world.sky.tick(8); world.room.tick(8, .05, true); } else world.animate(now / 1000, left && mode === "desk", false); } world.face(camera);
+    if (robot) { robot.update(dt, camera); speak(); }
     renderer.render(scene, camera); css?.render(cssScene, camera);
   };
+  if (location.hostname === "localhost") Object.assign(window, { robot, world, camera, office: { renderer, scene } });
   renderer.compile(scene, camera); requestAnimationFrame(frame);
 
   /* Coming back with the Back button */
   addEventListener("pageshow", (e) => { if (!e.persisted) return; root.classList.remove("is-fading", "is-entering"); glide = 1; last = performance.now(); awake(); size(); arrive(); });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (mode !== "gone") { mode = "gone"; leave(false); } });
 
-  state("ready"); world.finish(renderer).then(() => { root.dataset.surfaces = "full"; });
+  state("ready"); world.sky.load().then(() => { if (calm) world.sky.settle(); }); const dressed = world.finish(renderer); world.room.load(dressed.catch(() => {})).then(() => { root.dataset.room = world.room.ready ? "whole" : "open"; }).catch((e) => console.warn("The room stays open at the back:", e)); dressed.then(async () => { root.dataset.surfaces = "full"; while (mode !== "desk") await wait(250); return world.lamp.prepare(renderer, robot?.body || []); }).then(() => { root.dataset.lamp = world.lamp.ready ? "ready" : "fixed"; }).catch((e) => console.warn("The lamp stays lit:", e));
   if (returning) { begin(); return; }
   await wait(pace); say(calm ? "Ready." : "Ready when you are.");
   start.hidden = false; start.onclick = begin; start.focus({ preventScroll: true });
