@@ -28,10 +28,10 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=96"), import("./brand.js")]), meeting = import("./robot.js?v=96").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=101"), import("./brand.js")]), meeting = import("./robot.js?v=101").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   let dpr = Math.min(devicePixelRatio || 1, lite ? 1.6 : 1.75);
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+  renderer.localClippingEnabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   engine("ready");
   // The monitor takes the shape of the visitor's window, so the zoomed-in screen matches the real page exactly.
   const aspect = lite ? 1.6 : Math.min(1.95, Math.max(1.35, innerWidth / innerHeight)), screenW = SCREEN.h * aspect;
@@ -55,8 +55,8 @@ async function run() {
 
   const nextShape = () => { try { const all = [...site.element.firstChild.contentDocument.querySelectorAll(".li-states button")], at = all.findIndex((b) => b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-current") === "true"); all[(at + 1) % all.length].click(); } catch { /* phones show a picture on the monitor, so nothing changes there */ } }; // when he presses Enter
   /* The robot who lives on the desk. If he can't be made, the office carries on without him. */
-  const bubble = $("bubble"), headAt = new THREE.Vector3(); let robot = null;
-  try { robot = (await meeting)?.makeRobot(THREE, scene, { calm, touch: lite, sky: world.sky, lamp: world.lamp, gone: world.gone, enter: nextShape }); } catch (e) { console.warn("Robot unavailable:", e); }
+  const bubble = $("bubble"), headAt = new THREE.Vector3(); let robot = null, chasing = false, chase = 0, speed = 0; const prey = new THREE.Vector3(), spy = new THREE.Vector3();
+  try { robot = (await meeting)?.makeRobot(THREE, scene, { calm, touch: lite, sky: world.sky, lamp: world.lamp, gone: world.gone, enter: nextShape, turnTo: (deg, along) => { face(-deg / 180 * Math.PI); chasing = !!along && !!robot?.far; } }); } catch (e) { console.warn("Robot unavailable:", e); }
   const speak = () => {
     const words = outside > .15 || round > .3 && robot.top(headAt).project(camera) && (headAt.z > 1 || Math.abs(headAt.x) > 1 || Math.abs(headAt.y) > 1.2) ? "" : mode === "desk" || mode === "fly" ? robot.words : ""; bubble.classList.toggle("is-on", !!words); if (!words) return;
     if (bubble.textContent !== words) { bubble.setAttribute("aria-live", robot.polite ? "polite" : "off"); bubble.textContent = words; } // only the greeting is read out
@@ -107,13 +107,13 @@ async function run() {
   const awake = () => { touched = performance.now(); };
   /* Turning all the way round. Near the desk the camera circles the monitor; further round it stands in the middle of the room and looks about. round: 0 at the desk, 1 in the room */
   const TAU = Math.PI * 2, wrap = (a) => a - TAU * Math.round(a / TAU), soft = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, eye = new THREE.Vector3(), ahead = new THREE.Vector3(), front = new THREE.Vector3();
-  let round = 0, nod = 0, nodTo = 0; const home = $("home"), sides = [$("left"), $("right")];
+  let toured = false, round = 0, nod = 0, nodTo = 0; const home = $("home"), sides = [$("left"), $("right")];
   const whole = () => world.room.ready;
   const turnBy = (dx, dy) => { // dx > 0 looks left
-    turn += dx; if (!whole()) turn = clamp(turn, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy * (1 - round), -.12, .55); nodTo = clamp(nodTo + dy * round * .9, -.55, .5); $("hint").classList.add("is-off"); awake();
+    chasing = false; turn += dx; if (!whole()) turn = clamp(turn, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy * (1 - round), -.12, .55); nodTo = clamp(nodTo + dy * round * .9, -.55, .5); $("hint").classList.add("is-off"); awake();
   };
-  const face = (a) => { turn += wrap(a - turn); nodTo = 0; tilt = 0; awake(); $("hint").classList.add("is-off"); }; // the short way round
-  sides.forEach((b, i) => b.addEventListener("click", () => { if (outTo) lookOut(false); const q = Math.PI / 2, d = i ? -1 : 1; turn = (Math.round(turn / q) + d) * q; nodTo = tilt = 0; keyed = true; $("hint").classList.add("is-off"); awake(); }));
+  const face = (a) => { chasing = false; turn += wrap(a - turn); nodTo = 0; tilt = 0; awake(); $("hint").classList.add("is-off"); }; // the short way round
+  sides.forEach((b, i) => b.addEventListener("click", () => { if (outTo) lookOut(false); chasing = false; const q = Math.PI / 2, d = i ? -1 : 1; turn = (Math.round(turn / q) + d) * q; nodTo = tilt = 0; keyed = true; $("hint").classList.add("is-off"); awake(); }));
   home.addEventListener("click", () => { face(0); enter.hidden = false; });
   /* The door: come close to it and it opens a little, with a word before you go */
   const card = $("goodbye"); let cardOn = false, waved = -1e9, nearDoor = false, keyed = false;
@@ -126,7 +126,7 @@ async function run() {
   const more = $("sky-next"); let touchedSky = false; const tale = () => world.sky.words() + (world.sky.scene === "clear" && !touchedSky && !calm ? " · Tap the sky" : "");
   more.addEventListener("click", () => { world.sky.next(); awake(); });
   const lookOut = (on) => {
-    if (mode !== "desk" || !!outTo === on) return; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); if (on) { told.textContent = tale(); world.sky.plane.soon(); } more.hidden = !on || calm; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
+    if (mode !== "desk" || !!outTo === on) return; chasing = false; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); if (on) { told.textContent = tale(); world.sky.plane.soon(); } more.hidden = !on || calm; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
   };
   view.addEventListener("click", () => { const on = !outTo; lookOut(on); if (on) robot?.tap({ kind: "window" }); });
   addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (cardOn) { goodbye(false); home.focus({ preventScroll: true }); } else if (outTo) { lookOut(false); view.focus({ preventScroll: true }); } else if (mode === "desk" && round > .5) face(0); });
@@ -231,11 +231,17 @@ async function run() {
         const k = smooth(outside), slim = camera.aspect < 1, mid = 1.1 + clamp(world.sky.body * 3.2, -.55, .55) * (slim ? 0 : .45), aim = slim ? clamp(world.sky.body * 3.9, -.72, .72) : 0, dist = slim ? 3.9 : clamp(2.75 / (2 * half() * camera.aspect), 2.5, 3.6);
         seat.set(-3.28 + dist, 1.66 - tilt * .5 - (calm ? 0 : sy * .18), mid + (slim ? 0 : .12) + (calm ? 0 : sx * .5) - wrap(turn) * .8); sight.set(-3.28, 1.67 + (calm ? 0 : -sy * .12), mid + aim + wrap(turn) * .9); seat.x = clamp(seat.x, -2.9, slim ? .75 : .5); camera.position.lerp(seat, k); look.lerp(sight, k);
       }
-      const fov = FOV + ((camera.aspect < 1 ? 64 : 52) - FOV) * round * (1 - smooth(outside)); if (Math.abs(fov - camera.fov) > .001) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      { // travelling with the robot: the view glides to where his ring leads, and home when he goes home
+        const him = robot?.far; if (chasing && !him) face(0); const want = chasing && him && !outTo ? 1 : 0; if (him) { const k = chase < .02 ? 1 : 1 - Math.exp(-dt * 2.6), narrow = camera.aspect < 1 ? .12 : 0; ahead.copy(him.from).lerp(him.at, -narrow); spy.lerp(ahead, k); prey.lerp(him.at, k); }
+        speed += (want - chase) * dt * 14 - speed * dt * 7.4; chase = clamp(chase + speed * dt, 0, 1); if (!want && chase < .002) chase = speed = 0;
+        if (chase) { const e = chase; look.sub(camera.position).normalize(); camera.position.lerp(ahead.copy(spy).add(front.set(sx * .16, -sy * .1, 0)), e); ahead.subVectors(prey, camera.position).normalize(); look.lerp(ahead, e).normalize().multiplyScalar(2).add(camera.position); }
+      }
+      const fov = FOV + ((camera.aspect < 1 ? 64 : 52) - FOV) * round * (1 - smooth(outside)) * (1 - chase) + chase * ((camera.aspect < 1 ? 50 : 40) - FOV); if (Math.abs(fov - camera.fov) > .001) { camera.fov = fov; camera.updateProjectionMatrix(); }
       front.subVectors(look, camera.position).normalize(); if (site) site.element.style.visibility = outside > .7 || front.dot(ahead.subVectors(middle, camera.position).normalize()) < .25 ? "hidden" : "";
       if (mode === "desk") { // the buttons follow what you are looking at
         const away = round > .5 && !outTo; if (home.hidden === away) { home.hidden = !away; enter.hidden = away || !!outTo; if (away && document.activeElement === document.body) home.focus({ preventScroll: true }); }
         if (whole() && sides[0].hidden) sides.forEach((b) => { b.hidden = false; });
+        if (round > .85 && !toured && !chasing && !calm) { toured = true; $("hint").textContent = `${lite ? "Tap" : "Click"} a shelf, the sofa or the window ledge: the robot will take you there`; $("hint").classList.remove("is-off"); setTimeout(() => $("hint").classList.add("is-off"), 6500); }
         const facing = round > .9 && Math.abs(wrap(yaw - Math.PI)) < .3; if (facing && keyed && Math.abs(yaw - turn) < .05) { keyed = false; if (performance.now() - waved > 1500) goodbye(true); } if (cardOn && Math.abs(wrap(yaw - Math.PI)) > .8) { goodbye(false); atDoor(false); }
         if (!facing && Math.abs(yaw - turn) < .05) keyed = false;
       }
@@ -243,7 +249,7 @@ async function run() {
     camera.lookAt(look); world.room.see(camera);
     world.rim.material.opacity += ((hot ? .5 : .2) - world.rim.material.opacity) * Math.min(1, dt * 8);
     { const left = wrap(yaw) > .5 && wrap(yaw) < 2.7 || outside > .3; if (left && !wasLeft) world.sky.plane.soon(3); wasLeft = left; if (outTo && world.sky.news) told.textContent = tale(); if (calm) { world.sky.tick(8); world.room.tick(8, .05, true); } else world.animate(now / 1000, left && mode === "desk", false); } world.face(camera);
-    if (robot) { robot.update(dt, camera); speak(); }
+    if (robot) { robot.update(dt, camera); speak(); robot.through(renderer, camera, (c) => world.room.see(c)); }
     renderer.render(scene, camera); css?.render(cssScene, camera);
   };
   if (location.hostname === "localhost") Object.assign(window, { robot, world, camera, office: { renderer, scene } });

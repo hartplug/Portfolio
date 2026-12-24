@@ -3,8 +3,9 @@
    Click him and he stops and stands by; click again and he carries on. With nobody around he simply stands and waits.
    The mug, books and some keys are cut out of the finished room while the page runs, so the room's own shapes stay as they are. */
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
+import { makePortals } from "./portal.js?v=101";
 
-export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: true, ready: false, flip() {} }, gone = () => {}, enter = () => {}, sky = { hour: 21, night: true, bright: 0, strength: 0 } } = {}) {
+export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: true, ready: false, flip() {} }, gone = () => {}, enter = () => {}, turnTo = () => {}, sky = { hour: 21, night: true, bright: 0, strength: 0 } } = {}) {
   const DESK = .7575, MUG = [.5, DESK, -.02], PILE = [.77, .02], SIDE = [-.785, .2];
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), any = (list) => list[Math.floor(Math.random() * list.length)];
@@ -56,6 +57,8 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
   const fold = (b, w, flat = .2) => { b.halves.forEach((h, i) => { h.rotation.y = (i ? -1 : 1) * mix(Math.PI / 2, flat, w); }); b.back.visible = w < .05; };
   for (const b of books) { b.real = cut(["cloth", "paper", "brass"], (x, y, z) => y > DESK + b.from && y < DESK + b.to && Math.hypot(x - PILE[0], z - PILE[1]) < .16); b.on = "pile"; bind(b); }
 
+  /* On the wall shelf: the last book always leans, and the one beside it can be pulled out */
+  const BOARD = 1.295, inRow = (a, b) => cut(["cloth", "paper", "brass"], (x, y, z) => y > BOARD - .002 && y < 1.6 && z < -.95 && x > a && x < b), leaner = { body: calm ? null : inRow(-2.5205, -2.42), k: 0 }, pulled = { body: calm ? null : inRow(-2.5645, -2.5205), k: 0 };
   /* The notebook and its pen */
   const onNote = (x, z) => { const a = x - .62, b = z - .27; return Math.abs(a * Math.cos(.25) + b * Math.sin(.25)) < .09 && Math.abs(-a * Math.sin(.25) + b * Math.cos(.25)) < .125; };
   const note = { long: .22, deep: .16, thick: .012, cover: "#3d3a42", mark: "#ee8a4a", blank: true, lay: 0, show: 0, pen: "book" }; bind(note);
@@ -151,13 +154,15 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
   const route = (a, b) => { const cost = { [a]: 0 }, came = {}, todo = new Set(Object.keys(SPOT)); while (todo.size) { let n = null; for (const k of todo) if (cost[k] !== undefined && (n === null || cost[k] < cost[n])) n = k; if (n === null || n === b) break; todo.delete(n); for (const w of WAYS) if (w.includes(n)) { const o = w[0] === n ? w[1] : w[0], c = cost[n] + far(n, o); if (cost[o] === undefined || c < cost[o]) { cost[o] = c; came[o] = n; } } } const path = []; for (let n = b; n !== a; n = came[n]) path.unshift(n); return path; };
   const floor = (x, z) => { const a = x - .62, b = z - .27, u = a * Math.cos(.25) + b * Math.sin(.25), v = -a * Math.sin(.25) + b * Math.cos(.25); return Math.abs(u) < .085 && Math.abs(v) < .115 ? .0135 : x > -.49 && x < .53 && z > 0 && z < .4 ? .005 : 0; }; // the notebook and the mat are a small step up
 
+  const portal = calm ? null : makePortals(T, scene, { touch }), clip = new T.Plane(V(0, 1, 0), 99); if (!calm) group.traverse((o) => { if (o.material) o.material.clippingPlanes = [clip]; }); // he is cut off cleanly where the ring stands
+  let ground = DESK, away = "", crossing = false;
   let size = .28, tall = false, spot = "homeL", heading = "", x = -.5, z = .3, y = 0, dir = 0, gait = 0, pace = 0, words = "", polite = false, wordsLeft = 0, cheer = 0, love = -1, camera = null, clock = 0, alive = false, here = 0;
   let busy = false, hurry = false, air = 0, grip = null, roll = 0; // busy = holding something; grip = where the visitor's pointer is carrying him
   const pose = { joy: 0, talk: 0, lookX: 0, lookY: 0, nod: 0, tilt: 0, lean: 0, sit: 0, hop: 0, roll: 0, spin: 0, yaw: 0, twist: 0, shut: 0, dizzy: 0, squash: 0 }, eased = { ...pose };
   const calmDown = () => { for (const k in pose) pose[k] = 0; eased.dizzy = 0; arms[0].goal = arms[1].goal = null; };
-  const out = V(), at = (f, l, h) => out.set(x + Math.sin(dir) * f + Math.cos(dir) * l, DESK + y + h, z + Math.cos(dir) * f - Math.sin(dir) * l); // ahead, to his left, up
+  const out = V(), at = (f, l, h) => out.set(x + Math.sin(dir) * f + Math.cos(dir) * l, ground + y + h, z + Math.cos(dir) * f - Math.sin(dir) * l); // ahead, to his left, up
   const say = (t, sec = 2.2, greeting = false) => { words = t; wordsLeft = sec; polite = greeting; };
-  const toCamera = () => camera ? clamp(Math.atan2(camera.position.x - x, camera.position.z - z), -.8, .8) : 0;
+  const toCamera = () => away ? ZONES[away].yaw + (zoneSeen(away) ? clamp(near(Math.atan2(camera.position.x - x, camera.position.z - z) - ZONES[away].yaw), -.7, .7) : 0) : camera ? clamp(Math.atan2(camera.position.x - x, camera.position.z - z), -.8, .8) : 0;
   const hands = (l, r) => { arms[0].goal = l; arms[1].goal = r; }, own = (a, b, c) => ({ v: V(a, b, c) }), world = (v) => ({ v: v.clone(), world: true });
 
   /* The visitor's pointer */
@@ -241,12 +246,104 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     hurry ||= !!line; if (line) say(line, 1.7); yield walk("lamp"); yield turn(0); yield hold(.4, (u) => { pose.lookX = -.9; pose.lookY = -.9; pose.nod = -.12; pose.tilt = .08; arms[0].goal = own(-.27, .66, .06); });
     yield hold(.34, (u) => { pose.hop = Math.sin(u * Math.PI / 2) * .16; arms[0].goal = world(findBob()); }); yield hold(.2, (u) => { tug = u; pose.hop = .16 * (1 - u * .7); arms[0].goal = world(findBob()); }); lamp.flip(); tug = 0; swing = .34; swingT = 0; pose.hop = 0; yield hold(.35, () => { arms[0].goal = own(-.27, .6, .08); }); calmDown();
   }
+  /* Things for his other jobs: a glowing plan he checks step by step, and three small lights to juggle */
+  const plan3 = (() => { const c = document.createElement("canvas"); c.width = 512; c.height = 300; const q = c.getContext("2d"), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(.29, .17), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false })); m.visible = false; m.renderOrder = 6; scene.add(m);
+    return { m, draw(done, flow) { // done = steps ticked so far, with the running one part way
+      q.clearRect(0, 0, 512, 300); q.fillStyle = "rgb(24 13 7 / .74)"; q.strokeStyle = "rgb(255 170 100 / .85)"; q.lineWidth = 3; q.beginPath(); q.roundRect(4, 4, 504, 292, 20); q.fill(); q.stroke(); q.textAlign = "center"; q.fillStyle = "#ffcf9a"; q.font = '500 27px "DM Mono", monospace'; q.fillText(done >= 3 ? "All steps work" : "Checking the steps", 256, 50);
+      ["Collect", "Sort", "Send"].forEach((w, i) => { const x0 = 98 + i * 158, k = clamp(done - i), y0 = 150; if (i < 2) { q.strokeStyle = "rgb(255 170 100 / .4)"; q.lineWidth = 5; q.beginPath(); q.moveTo(x0 + 46, y0); q.lineTo(x0 + 112, y0); q.stroke(); if (done > i + 1) { q.fillStyle = "#ffe2b8"; q.beginPath(); q.arc(x0 + 46 + 66 * ((flow * 1.3 + i * .4) % 1), y0, 7, 0, 7); q.fill(); } }
+        q.fillStyle = k >= 1 ? "#d9692a" : "rgb(255 150 80 / .16)"; q.strokeStyle = "#ffb066"; q.lineWidth = 5; q.beginPath(); q.arc(x0, y0, 41, 0, 7); q.fill(); q.beginPath(); q.arc(x0, y0, 41, -1.571, -1.571 + 6.283 * k); q.stroke(); if (k >= 1) { q.strokeStyle = "#fff4e4"; q.lineWidth = 8; q.lineCap = "round"; q.lineJoin = "round"; q.beginPath(); q.moveTo(x0 - 17, y0 + 1); q.lineTo(x0 - 4, y0 + 14); q.lineTo(x0 + 18, y0 - 13); q.stroke(); }
+        q.fillStyle = "#ffe9cf"; q.font = '500 29px "DM Mono", monospace'; q.fillText(w, x0, 245); }); t.needsUpdate = true; } }; })();
+  const orbs = calm ? [] : ["#ffb066", "#ff7a3c", "#ffe2b8"].map((c) => { const m = new T.Mesh(new T.SphereGeometry(.0125, 18, 14), new T.MeshBasicMaterial({ color: c, toneMapped: false })); m.visible = false; scene.add(m); return m; });
+  /* ---------- The rings: he draws one, steps in, and steps out somewhere else ---------- */
+  const ZONES = { // where he stands, which way he faces, the ring behind him, how the other ring looks at it (eye, look), and where the visitor is taken to watch (from, at)
+    shelf: { ground: BOARD, x: -2.355, z: -1.07, yaw: 0, R: .185, ring: [-2.355, BOARD + .186, -1.172], eye: [-2.27, 1.56, -.22], look: [-2.41, 1.445, -1.08], from: [-1.72, 1.6, .5], at: [-2.38, 1.5, -1.08], press: [-2.92, 1.22, -1.2, -1.9, 1.68, -.93] },
+    top: { ground: 1.735, x: -2.42, z: -1.07, yaw: 0, R: .2, ring: [-2.42, 1.937, -1.172], eye: [-2.3, 2, -.2], look: [-2.42, 1.89, -1.08], from: [-1.72, 1.85, .5], at: [-2.38, 1.84, -1.08], press: [-2.92, 1.68, -1.2, -1.9, 2.1, -.93] },
+    sofa: { ground: .497, x: 2.6, z: 1.88, yaw: -Math.PI / 2, R: .21, ring: [2.74, .71, 1.88], eye: [1.62, .98, 1.8], look: [2.62, .66, 1.9], from: [.72, 1.3, 1.95], at: [2.6, .68, 2], press: [2.32, .12, 1.3, 3.28, .98, 3.3] },
+    table: { ground: .4715, x: 1.955, z: 2.27, yaw: -Math.PI / 2, R: .19, ring: [2.07, .664, 2.27], eye: [1.1, .92, 2.2], look: [1.96, .62, 2.27], from: [.6, 1.2, 2.45], at: [1.96, .62, 2.27], press: [1.68, .3, 2, 2.28, .52, 2.58] },
+    ledge: { ground: .815, x: -3.158, z: 1.1, yaw: Math.PI / 2, R: .2, ring: [-3.236, 1.017, 1.1], eye: [-2.2, 1.12, 1.16], look: [-3.2, .985, 1.1], from: [-1.3, 1.3, 1.3], at: [-3.2, 1.12, 1.1], press: [-3.34, .66, -.32, -3.06, .9, 2.52] },
+    rack: { ground: 1.982, x: 2.4, z: -.68, yaw: -.5, R: .2, ring: [2.449, 2.184, -.77], eye: [1.95, 2.3, .2], look: [2.4, 2.13, -.7], from: [1.2, 1.95, 1.35], at: [2.4, 1.98, -.6], press: [2.06, 0, -1.12, 2.78, 2.06, -.36] },
+    cabinet: { ground: .642, x: 3, z: .72, yaw: -Math.PI / 2, R: .19, ring: [3.1, .834, .72], eye: [2.2, 1.05, .75], look: [3, .8, .72], from: [1.75, 1.35, .2], at: [3, .8, .55], press: [2.82, .05, -.1, 3.29, .95, .95] },
+  }, spotAt = V(), watch = { from: V(), at: V() }; let aimAt = "";
+  for (const n in ZONES) { const o = ZONES[n], d = Math.atan2(o.x - .15, 1.62 - o.z) * 180 / Math.PI; o.turn = Math.sign(d) * Math.max(66, Math.abs(d)); }
+  const zoneSeen = (n) => { if (!camera) return false; const o = ZONES[n]; spotAt.set(o.x, o.ground + .15, o.z).project(camera); return spotAt.z < 1 && Math.abs(spotAt.x) < .93 && Math.abs(spotAt.y) < .93; };
+  const deskSeen = () => { spotAt.set(0, DESK + .2, .2).project(camera); return spotAt.z < 1 && Math.abs(spotAt.x) < .95; };
+  const onDesk = (n) => { const [a, b] = SPOT[n], R = tall ? .172 : .2; return { ground: DESK, x: a, z: b, yaw: 0, R, ring: [a, DESK + R + .002, b - .16], eye: [a * .8, DESK + .4, b + .95], look: [a * .9, DESK + .17, b] }; };
+  const cutAt = (p, on) => { if (!on) { clip.normal.set(0, 1, 0); clip.constant = 99; return; } clip.normal.set(Math.sin(p.yaw), 0, Math.cos(p.yaw)); clip.constant = -(clip.normal.x * p.ring[0] + clip.normal.z * p.ring[2]) - .002; };
+  function* cast(a, b, line) { // facing the visitor, his hand draws the circle that appears behind him
+    yield turn(a.yaw); busy = true; portal.put(0, a); portal.put(1, b); if (line) say(line, 2); const circle = (t, u) => { const w = Math.PI / 2 - u * Math.PI * 4; arms[1].goal = own(.2 + Math.cos(w) * .17, .56 + Math.sin(w) * .2, .26); arms[0].goal = own(-.27, .44, .2); pose.lookX = Math.cos(w) * .5; pose.lookY = -Math.sin(w) * .4; };
+    yield hold(1.5, (u, t) => { circle(t, u); pose.lean = -.05; portal.trace(0, u); portal.trace(1, u); }); portal.widen(0); portal.widen(1); yield hold(.55, (u) => { pose.joy = 1; pose.lookX = pose.lookY = 0; hands(own(-.36, .5 + .16 * u, .06), own(.36, .5 + .16 * u, .06)); }); calmDown();
+  }
+  function* cross(a, b, midway) { // in at a, out at b
+    yield turn(a.yaw + Math.PI); crossing = true; const inward = [-Math.sin(a.yaw), -Math.cos(a.yaw)], deep = Math.abs((a.ring[0] - a.x) * inward[0] + (a.ring[2] - a.z) * inward[1]) + .1; cutAt(a, true);
+    yield hold(.75, (u, t, dt) => { x = a.x + inward[0] * deep * u; z = a.z + inward[1] * deep * u; gait += dt * 17; pace = 1; pose.lean = .1; }); midway?.(); ground = b.ground; y = 0; dir = b.yaw; const o = [Math.sin(b.yaw), Math.cos(b.yaw)], back = Math.abs((b.x - b.ring[0]) * o[0] + (b.z - b.ring[2]) * o[1]) + .1; cutAt(b, true); x = b.x - o[0] * back; z = b.z - o[1] * back; group.position.set(x, ground, z); yield hold(.22);
+    yield hold(.75, (u, t, dt) => { x = b.x - o[0] * back * (1 - u); z = b.z - o[1] * back * (1 - u); gait += dt * 17; pace = 1; pose.lean = .06; }); cutAt(b, false); crossing = false; pose.lean = 0; pace = 0; x = b.x; z = b.z;
+  }
+  const PERCH = () => tall ? ["edge", "front"] : ["homeL", "left", "edge", "front", "right"], nearest = (px, pz) => PERCH().sort((a, b) => Math.hypot(SPOT[a][0] - px, SPOT[a][1] - pz) - Math.hypot(SPOT[b][0] - px, SPOT[b][1] - pz))[0];
+  const follow = (n) => { aimAt = n; turnTo(ZONES[n].turn, true); }; // the visitor's view goes where he goes
+  function* brisk(job) { for (const s of job) { yield (dt) => !!next || s(dt); if (next) break; } if (pulled.k) { const k = pulled.k; yield hold(.2, (u) => { pulled.k = k * (1 - u); }); pulled.k = 0; } if (leaner.k % 1) leaner.k = 1; } // another place was pressed: he stops what he is doing there
+  const row = () => { // the two books that move
+    for (const [o, m] of [[pulled, () => M.makeTranslation(0, 0, ease(0, 1, pulled.k) * .052)], [leaner, () => { const k = ease(0, 1, leaner.k); return M.makeTranslation(-2.4685 - .0172 * k, BOARD, 0).multiply(N.makeRotationZ(.16 * k)).multiply(N.makeTranslation(2.4685, -BOARD, 0)); }]]) if (o.was !== o.k) { o.was = o.k; o.body.move(m()); }
+  };
+  const visit = {
+    *shelf() {
+      say(any(["Hello from the shelf!", "Up here!"]), 2); yield hold(2, (u, t) => { pose.joy = 1; pose.talk = t < 1.2 ? .5 : 0; arms[1].goal = WAVE(t); }); calmDown(); if (halt()) return;
+      yield turn(-Math.PI / 2); const FRONT = -.985, touchBook = (bx, h, dz = 0) => hands(world(tmp.set(bx, BOARD + h, FRONT + dz)), { ...world(tmp.set(bx + .02, BOARD + h * .55, FRONT + dz)), far: true });
+      const tidyRow = function* () { // looks along the row, pulls one out, reads the back of it, slides it home
+        say(any(["Let me see…", "Which one is this?"]), 1.6); yield hold(.8, (u) => { pose.lean = .12 * u; pose.lookY = -.2; pose.yaw = .25; touchBook(-2.5, .12); arms[0].goal.far = true; }); yield hold(.7, (u) => { pulled.k = u; pose.lean = .12; pose.yaw = .3; touchBook(-2.51, .12, .052 * u); arms[0].goal.far = true; }); pulled.k = 1;
+        yield hold(1.5, (u, t) => { pose.lean = .14; pose.yaw = .3; pose.lookY = .3; pose.lookX = Math.sin(t * 4) * .5; pose.tilt = .12; touchBook(-2.51, .12 + Math.sin(t * 3) * .02, .055); arms[0].goal.far = true; }); say(any(["A classic. Back you go.", "Good one. Next time!"]), 1.8);
+        yield hold(.6, (u) => { pulled.k = 1 - u; pose.lean = .16; pose.tilt = 0; pose.yaw = .3; touchBook(-2.51, .12, .055 * (1 - u)); arms[0].goal.far = true; }); pulled.k = 0;
+      };
+      yield* tidyRow(); calmDown();
+      if (leaner.k > .5) { yield hold(.45, (u) => { leaner.k = 1 - u * u; pose.lean = -.1; pose.talk = .8; }); leaner.k = 0; say("Not you again!", 1.6); yield hold(.8, (u, t) => { pose.lean = -.08; pose.talk = .6; hands(own(-.34, .5, .06), own(.34, .5, .06)); }); calmDown(); } else say("This one always leans.", 1.8);
+      const push = (u) => { const px = -2.425 - .034 * ease(0, 1, u); hands(world(tmp.set(px, BOARD + .13, -1.03)), world(tmp.set(px, BOARD + .07, -1.1))); pose.lean = .1 + .1 * u; }; yield hold(.6, () => push(0)); yield hold(.9, (u) => { leaner.k = u; push(u); }); leaner.k = 1;
+      yield hold(1, (u, t) => { const k = Math.max(0, Math.sin(t * 13)); hands(world(tmp.set(-2.452, BOARD + .11, -1.03 + .0)), { ...world(tmp.set(-2.47, BOARD + .212 + k * .022, -1.06)), far: true }); pose.hop = .06; }); calmDown(); // two little pats on top
+      yield turn(toCamera); say(any(["All tidy!", "Much better."]), 1.8); yield hold(1.8, (u, t) => { pose.joy = 1; pose.talk = t < 1 ? .5 : 0; pose.hop = Math.abs(Math.sin(t * 6)) * .05; hands(own(-.3, .5, .1), own(.3, .5, .1)); });
+    },
+    *sofa() {
+      yield hold(.7, (u) => { pose.sit = 1; pose.hop = Math.sin(u * Math.PI) * .25; }); say(any(["Best seat in the house.", "Ooh, comfy!"]), 2.2); yield hold(2.4, (u, t) => { pose.sit = 1; pose.joy = 1; pose.hop = Math.abs(Math.sin(t * 6)) * .07 * (1 - u); pose.talk = t < 1.2 ? .5 : 0; hands(own(-.3, .22, .1), own(.3, .22, .1)); });
+      if (halt()) return; say(any(["You should sit down too.", "This is where ideas land."]), 2.4); yield hold(2.8, (u, t) => { pose.sit = 1; pose.lean = -.12; pose.lookX = Math.sin(t * 1.4) * .5; pose.yaw = pose.lookX * .4; pose.talk = t < 1.5 ? .4 : 0; arms[1].goal = u > .5 ? WAVE(t) : null; }); pose.sit = pose.lean = 0; yield hold(.35);
+    },
+    *top() {
+      say(any(["Top shelf!", "Ooh, nice and high."]), 2); yield hold(1.8, (u, t) => { pose.joy = 1; pose.talk = t < 1 ? .5 : 0; arms[1].goal = WAVE(t); }); calmDown(); yield turn(Math.PI / 2); say("This one needs a polish.", 1.9); // the copper shape
+      yield hold(2.8, (u, t) => { pose.lean = .14; pose.lookY = .2; pose.hop = .02 + Math.abs(Math.sin(t * 6)) * .012; const w = t * 9; for (const [i, h] of [[0, .1], [1, .075]]) arms[i].goal = { ...world(tmp.set(-2.235, 1.735 + h + Math.sin(w + i * 3) * .022, -1.03 + Math.cos(w + i * 3) * .022 - i * .06)), far: true }; }); calmDown(); yield turn(toCamera); say(any(["Shiny!", "Now it sparkles."]), 1.7); yield hold(1.7, (u, t) => { pose.joy = 1; pose.talk = t < .9 ? .5 : 0; pose.hop = Math.abs(Math.sin(t * 6)) * .06; hands(own(-.3, .6, .1), own(.3, .6, .1)); });
+    },
+    *table() {
+      yield hold(.5, (u) => { pose.hop = Math.sin(u * Math.PI) * .2; }); say(any(["These are good books.", "Standing on knowledge!"]), 2.2); yield hold(2, (u, t) => { pose.nod = .3; pose.lookY = 1; pose.lookX = Math.sin(t * 3) * .5; pose.talk = t < 1.2 ? .45 : 0; }); calmDown();
+      yield hold(3, (u, t) => { pose.sit = 1; pose.joy = 1; pose.roll = Math.sin(t * 3) * .06; arms[1].goal = u > .3 ? WAVE(t) : null; }); pose.sit = 0; calmDown(); yield hold(.3);
+    },
+    *rack() {
+      say(any(["Whoa, it’s warm up here!", "Hello from the servers!"]), 2.2); yield hold(2, (u, t) => { pose.joy = 1; pose.talk = t < 1.2 ? .5 : 0; arms[1].goal = WAVE(t); }); calmDown(); yield hold(2, (u, t) => { pose.lean = .24 * ease(0, .3, u); pose.nod = .35; pose.lookY = 1; pose.lookX = Math.sin(t * 5) * .5; pose.tilt = Math.sin(t * 2) * .05; }); calmDown();
+      say(any(["Blink, blink, blink. I like it.", "So many little lights!"]), 2.2); yield hold(2.2, (u, t) => { pose.joy = 1; pose.talk = t < 1.3 ? .5 : 0; const b = Math.sin(t * 7); pose.roll = b * .08; hands(own(-.3, .5 + b * .1, .12), own(.3, .5 - b * .1, .12)); });
+    },
+    *cabinet() {
+      say(any(["More books? I love it here.", "A quiet corner."]), 2.2); yield hold(2, (u, t) => { pose.joy = 1; pose.talk = t < 1.2 ? .5 : 0; arms[1].goal = WAVE(t); }); calmDown(); yield turn(Math.PI); // the books stand on his right
+      yield hold(1.8, (u, t) => { pose.lean = .1; const h = .19 + Math.abs(Math.sin(t * 6)) * .03; hands({ ...world(tmp.set(2.98, .642 + h, .55)), far: true }, { ...world(tmp.set(3.05, .642 + h, .55)), far: true }); }); calmDown(); yield turn(toCamera); say("All in order.", 1.6); yield hold(1.7, (u, t) => { pose.joy = 1; pose.talk = t < .9 ? .5 : 0; pose.hop = Math.abs(Math.sin(t * 6)) * .05; });
+    },
+    *ledge() {
+      yield turn(-Math.PI / 2 + .35); say(outlook(), 2.4); yield hold(2.8, (u, t) => { pose.nod = -.14; pose.lookY = -.3; pose.tilt = Math.sin(t * 2) * .07; hands(own(-.14, .52, .27), own(.14, .52, .27)); }); calmDown(); if (halt()) return;
+      yield turn(toCamera); say(any(["What a view from here!", "I could watch this all day."]), 2.2); yield hold(2.6, (u, t) => { pose.sit = 1; pose.joy = 1; pose.talk = t < 1.4 ? .5 : 0; arms[1].goal = WAVE(t); pose.roll = Math.sin(t * 3) * .05; }); pose.sit = 0; yield hold(.35);
+    },
+  };
+  let wantZone = "", wantSpot = "";
   const does = {
+    *portal() { // only when a place is pressed: through the ring, and the visitor's view goes along
+      let to = wantZone || "shelf"; wantZone = ""; if (!deskSeen()) follow(to); const from = nearest(x, z), a = onDesk(from); yield walk(from); yield* cast(a, ZONES[to], any(["Watch this!", "Shortcut!", "Come with me!"])); follow(to); yield* cross(a, ZONES[to]); let far2 = false;
+      for (;;) {
+        away = to; hurry = false; yield* brisk(visit[to]()); calmDown(); pose.sit = 0;
+        for (let i = 0; i < 2 && !next && zoneSeen(to); i++) { yield* brisk((function* () { yield turn(toCamera); yield fidget(); calmDown(); yield hold(1.5, gaze); })()); calmDown(); } // no hurry to leave
+        if (next !== "portal" || !wantZone || wantZone === to) break; const n = wantZone; next = wantZone = ""; yield hold(.2); follow(n); yield* cast(ZONES[to], ZONES[n], any(["Next stop!", "On we go!", "Hold on!"])); yield* cross(ZONES[to], ZONES[n], () => { away = n; }); to = n; far2 = true; // straight on to the next place
+      }
+      if (next === "portal") next = ""; if (far2) { portal.put(0, a); portal.widen(0); } calmDown(); if (!next) say(any(["Back to work!", "Time to go."]), 1.6);
+      yield* cross(ZONES[to], a, () => { away = aimAt = ""; }); spot = from; heading = ""; portal.close(1); yield hold(.25); portal.close(0); busy = false; if (next) return; say(any(["Did you miss me?", "Ta-da!", "Home again!"]), 1.7); yield hold(1.7, (u, t) => { pose.joy = 1; pose.talk = .6; pose.hop = Math.abs(Math.sin(t * 6)) * .1; hands(own(-.32, .68, .08), own(.32, .68, .08)); });
+    },
+    *hop() { // the far end of the desk was pressed
+      const p = nearest(x, z), q = wantSpot && wantSpot !== p ? wantSpot : p === "right" || p === "front" ? PERCH()[0] : PERCH().at(-1); wantSpot = ""; yield walk(p); const a = onDesk(p), b = onDesk(q); yield* cast(a, b, any(["Why walk?", "Now you see me…"])); yield* cross(a, b); spot = q; heading = ""; portal.close(0); yield hold(.3); portal.close(1); busy = false; if (next) return; say(any(["Over here!", "Here I am!", "Too slow!"]), 1.7); yield hold(1.7, (u, t) => { pose.joy = 1; pose.talk = .6; arms[1].goal = WAVE(t); });
+    },
     *welcome() { // already on the desk when Start is pressed, waving while the camera flies in
       let t = 0, second = false; say(`${greeting()} Welcome!`, 2.8, true); yield (dt) => {
         t += dt; const e = near(toCamera() - dir); dir += clamp(e, -dt * 3, dt * 3); const up = clamp((camera.position.y - 1.2) / 4); pose.nod = -.32 * up; pose.lookY = -.7 * up; pose.joy = t % 3.4 < 2.2 ? 1 : 0; pose.talk = .5; pose.hop = Math.abs(Math.sin(t * 5)) * .1; pose.tilt = Math.sin(t * 2.5) * .06;
         arms[1].goal = WAVE(t); arms[0].goal = t % 3.4 < 1.7 ? own(-.335 - Math.sin(t * 9.5) * .075, .58, .12) : null; if (t > 3 && !second) { second = true; say("Come in, come in!", 2.4); } return here2; };
-      calmDown(); love = 0; say("It’s my pleasure having you in my space.", 3.9, true); yield nice(3.8); calmDown(); yield hold(.4, gaze); say(`${touch ? "Tap" : "Click"} me, or anything on my desk!`, 4); yield hold(3.6, (u, t) => { gaze(); pose.talk = t < 2 ? .5 * Math.abs(Math.sin(t * 9)) : 0; arms[1].goal = own(.36, .42, .16); });
+      calmDown(); love = 0; say("It’s my pleasure having you in my space.", 3.9, true); yield nice(3.8); calmDown(); yield hold(.4, gaze); say(`${touch ? "Tap" : "Click"} me, or anything on my desk!`, 3.6); yield hold(3.6, (u, t) => { gaze(); pose.talk = t < 2 ? .5 * Math.abs(Math.sin(t * 9)) : 0; arms[1].goal = own(.36, .42, .16); }); if (halt()) return; say(`Look around and ${touch ? "tap" : "click"} a shelf or the sofa. I’ll meet you there!`, 4.4); yield hold(3.8, (u, t) => { gaze(); pose.joy = t < 1.2 ? 1 : 0; pose.talk = t < 2.4 ? .5 * Math.abs(Math.sin(t * 9)) : 0; arms[0].goal = own(-.36, .5 + Math.sin(t * 6) * .03, .1); });
     },
     *back() { yield hold(.7, (u, t) => { here = ease(0, .4, t); pose.hop = Math.sin(clamp(t / .5) * Math.PI) * .4; }); here = 1; say("Welcome back!", 2, true); yield hold(2.2, (u, t) => { arms[1].goal = WAVE(t); pose.joy = 1; pose.talk = .5; }); },
     *type() {
@@ -311,6 +408,24 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     *wipe() { // keeps the monitor clean
       const s = any(["wipeL", "wipeR"]); yield walk(s); yield turn(Math.PI); say(any(["A little dusty here…", "Let me clean this."]), 1.8); rag.visible = true; yield hold(3.2, (u, t) => { pose.hop = .1 + Math.sin(t * 3) * .03; pose.nod = -.15; pose.roll = Math.sin(t * 6) * .05; const hx = x + Math.sin(t * 6) * .05, hy = DESK + .2 + Math.sin(t * 3) * .018; rag.position.set(hx, hy, -.122); arms[0].goal = { ...world(tmp.set(hx, hy, -.112)), far: true }; }); rag.visible = false; calmDown(); yield turn(toCamera); say(any(["Squeaky clean!", "Now it shines."]), 1.5); yield hold(1.4, () => { pose.joy = 1; pose.talk = .5; });
     },
+    *flow() { // opens a glowing plan beside him and checks it, step by step
+      yield walk(tall ? "front" : "left"); const s = tall ? -1 : 1; yield turn(0); say(any(["Let me check the steps.", "Is everything running?"]), 1.9); const m = plan3.m, px = x + s * .235, py = DESK + .235; m.position.set(px, py, z + .02); m.rotation.y = -s * .12; plan3.draw(0, 0); m.scale.setScalar(.001); m.visible = true;
+      yield hold(.6, (u) => { const k = ease(0, 1, u); m.scale.set(k, Math.max(.001, ease(.3, 1, u)), 1); hands(own(-.2 - .12 * u, .5, .2), own(.2 + .12 * u, .5, .2)); pose.yaw = s * .5 * u; }); calmDown(); yield turn(s * .8); let t0 = 0;
+      const arm = s > 0 ? 0 : 1, look3 = (i) => { pose.yaw = s * .35; pose.nod = -.04; pose.lookX = s * (.1 + i * .3); }; // the hand nearest to the panel
+      for (let i = 0; i < 3 && !halt(); i++) { const at2 = s > 0 ? i : 2 - i; yield hold(1.05, (u, t, dt) => { t0 += dt; plan3.draw(i + ease(.25, .9, u), t0); look3(at2); arms[s > 0 ? 1 : 0].goal = { ...world(tmp.set(px + (i - 1) * .089, py - .004 + Math.sin(t * 9) * .003, z + .045)), far: true }; pose.lean = .06 * i; }); }
+      calmDown(); if (!halt()) { yield turn(toCamera); say(any(["Everything works!", "All three, done."]), 1.8); yield hold(2, (u, t, dt) => { t0 += dt; plan3.draw(3, t0); pose.joy = 1; pose.talk = t < 1 ? .5 : 0; pose.hop = Math.abs(Math.sin(t * 6)) * .06; arms[arm ? 1 : 0].goal = own(arm ? .33 : -.33, .55, .12); }); }
+      calmDown(); yield hold(.35, (u) => { m.scale.set(1, Math.max(.001, 1 - u), 1); }); m.visible = false;
+    },
+    *juggle() { // three little lights
+      yield walk(tall ? "front" : any(["homeL", "right"])); yield turn(toCamera); say(any(["Three at once. Watch!", "Look, no hands… well, two."]), 1.9); const T0 = .95, drop3 = Math.random() < .35; let caught = 0;
+      yield hold(5.2, (u, t) => { const grow = ease(0, .08, u) * (1 - ease(.95, 1, u)); orbs.forEach((o, i) => { const c = t / T0 + i / 1.5, n = Math.floor(c), f = c - n, d = n % 2 ? 1 : -1, w = (f * 2 - 1) * d; o.visible = true; o.scale.setScalar(Math.max(.001, grow)); o.position.copy(at(.07, -w * .108, .125 + Math.sin(f * Math.PI) * .235)); if (f < .1 || f > .9) caught = d; });
+        pose.nod = -.16; pose.lookY = -.6; pose.lookX = Math.sin(t * 5) * .4; pose.talk = .25; pose.roll = Math.sin(t * 6.6) * .03; const b = Math.sin(t * Math.PI / T0 * 1.5) * .035; hands(own(-.37, .4 + b, .24), own(.37, .4 - b, .24)); });
+      orbs.forEach((o) => { o.visible = false; }); calmDown(); say(drop3 ? "Phew, that was close!" : any(["Ta-da!", "Easy!"]), 1.6); yield hold(1.5, (u, t) => { pose.joy = 1; pose.talk = .5; hands(own(-.33, .62, .08), own(.33, .62, .08)); });
+    },
+    *exercise() { // a short break: star jumps, then side stretches
+      yield walk(tall ? "front" : any(["homeL", "right"])); yield turn(toCamera); say(any(["Quick stretch!", "Time to move!"]), 1.7); yield hold(3.4, (u, t) => { const k = Math.abs(Math.sin(t * 4.6)); pose.hop = k * .13; pose.joy = 1; hands(own(-.3 + .06 * k, .28 + .5 * k, .06), own(.3 - .06 * k, .28 + .5 * k, .06)); }); calmDown();
+      yield hold(3, (u, t) => { const b = Math.sin(t * 2.1); pose.roll = b * .2; pose.tilt = b * .1; hands(b > 0 ? own(-.1, .84, .06) : own(-.27, .3, .1), b > 0 ? own(.27, .3, .1) : own(.1, .84, .06)); }); calmDown(); say("Batteries feel great!", 1.6); yield hold(1.4, (u, t) => { pose.joy = 1; pose.talk = .5; pose.hop = Math.abs(Math.sin(t * 6)) * .05; });
+    },
     *window() { yield walk(tall ? "edge" : "homeL"); yield turn(-1.05); yield hold(1.2, (u) => { pose.nod = -.1; pose.lookY = -.3; pose.yaw = -.35 * ease(0, .4, u); pose.lookX = -.6; arms[0].goal = u > .3 ? own(-.36, .5, .14) : null; }); say(outlook(), 2.4); yield hold(2.4, (u, t) => { pose.nod = -.1; pose.yaw = -.35; pose.lookX = -.5; pose.joy = 1; pose.talk = t < 1.4 ? .45 : 0; pose.tilt = Math.sin(t * 2) * .06; }); calmDown(); yield turn(toCamera); },
     *edge() { yield walk("edge"); yield turn(0); yield hold(1.7, (u, t) => { pose.lean = .3 * ease(0, .3, u); pose.nod = .3; pose.lookY = 1; pose.roll = Math.sin(t * 5) * .05; }); say("Whoa, that’s high!", 1.9); yield hold(1.5, (u, t) => { pose.lean = -.14; pose.nod = 0; pose.lookY = 0; pose.talk = .8; hands(own(-.36, .47 + Math.sin(t * 22) * .07, .03), own(.36, .47 - Math.sin(t * 22) * .07, .03)); }); calmDown(); yield turn(toCamera); yield hold(1, () => { pose.joy = 1; }); },
     *dance() { if (!tall && spot !== "right" && spot !== "homeL") yield walk(any(["homeL", "right"])); else if (tall) yield walk("front"); yield turn(toCamera); yield hold(3.4, (u, t) => { const b = Math.sin(t * 7.5); pose.joy = 1; pose.talk = .5; pose.roll = b * .13; pose.hop = Math.abs(b) * .07; pose.tilt = -b * .12; hands(own(-.3, .42 + b * .16, .14), own(.3, .42 - b * .16, .14)); gait += .16; pace = .7; }); pace = 0; pose.roll = pose.tilt = 0; yield* twirl(); },
@@ -351,7 +466,7 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
   }
   let bag = [], doing = "", next = "", target = "front", clicks = [];
   const pickOne = () => {
-    if (!bag.length) { bag = ["type", "mug", "read", "stack", "lamp", "edge", "dance", "show", "read", "write", "mouse", "wipe", "window"].sort(() => Math.random() - .5); if (bag.at(-1) === doing) bag.unshift(bag.pop()); }
+    if (!bag.length) { bag = ["type", "mug", "read", "stack", "lamp", "edge", "dance", "show", "read", "write", "mouse", "wipe", "window", "flow", "flow", "juggle", "exercise"].sort(() => Math.random() - .5); if (bag.at(-1) === doing) bag.unshift(bag.pop()); }
     let n = bag.pop(); if (n === "lamp" && (!lamp.ready || byVisitor)) n = "wave"; if (lamp.ready && !lamp.on && !byVisitor && Math.random() < .6) n = "lamp"; return n;
   };
   function* life(first) {
@@ -359,10 +474,10 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     for (;;) { if (n) { doing = n; yield* does[n](); calmDown(); pace = 0; } doing = ""; if (!next && !resting && clock - Math.max(point.t, seen.t) > 60) resting = true; if (!next) yield* resting ? wait() : standby(present() ? 7 + Math.random() * 7 : 3 + Math.random() * 4); calmDown(); if (next) { n = next; next = ""; } else if (resting) n = ""; else { hurry = false; byVisitor &&= !lamp.on; n = pickOne(); } }
   }
   let plan = null, step = null;
-  const ask = (n) => { seen.t = clock; hurry = true; if (n === "lamp") byVisitor = true; if (busy) { next = n; say(any(["One second!", "Let me put this down first.", "Almost done!"]), 1.6); return; } next = ""; calmDown(); pose.spin = eased.spin = 0; tug = 0; words = ""; here = 1; plan = life(n); step = null; };
+  const ask = (n) => { seen.t = clock; hurry = true; if (n === "lamp") byVisitor = true; if (busy) { next = n; say(any(away || crossing || portal?.on ? ["Coming!", "On my way!"] : ["One second!", "Let me put this down first.", "Almost done!"]), 1.6); return; } next = ""; calmDown(); pose.spin = eased.spin = 0; tug = 0; words = ""; here = 1; plan = life(n); step = null; };
 
   const move = (dt) => {
-    clock += dt; pace *= Math.exp(-dt * 9);
+    clock += dt; portal?.update(dt); pace *= Math.exp(-dt * 9);
     if (grip) { // carried by the visitor's pointer
       const k = 1 - Math.exp(-dt * 11), was = x; x += (grip.x - x) * k; z += (.31 - z) * k; air += (grip.y - air) * k; roll += (clamp((x - was) / Math.max(dt, .004) * -.9, -.7, .7) - roll) * Math.min(1, dt * 8); gait += dt * 15; pace = .8; pose.talk = .6; pose.lookY = .5; hands(own(-.36, .5 + Math.sin(clock * 13) * .1, .05), own(.36, .5 - Math.sin(clock * 13) * .1, .05));
     } else roll *= Math.exp(-dt * 8);
@@ -370,14 +485,14 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     if (cheer > 0) cheer -= dt; if (wordsLeft > 0 && (wordsLeft -= dt) <= 0) words = ""; if (love >= 0 && (love += dt) > 4) love = -1; point.rub = Math.max(0, point.rub - dt * .5);
     const k = 1 - Math.exp(-dt * 10), free = !arms[0].goal && !arms[1].goal; for (const n in pose) eased[n] = n === "spin" || n === "dizzy" ? pose[n] : eased[n] + (pose[n] - eased[n]) * k;
     y += (floor(x, z) - y) * (1 - Math.exp(-dt * 16)); const e = eased, bounce = cheer > 0 ? Math.abs(Math.sin(cheer * 9)) * (busy ? .03 : .1) : 0, walkOn = clamp(pace) * (1 - e.sit), sw = Math.sin(gait), breathe = Math.sin(clock * 2.1) * .009;
-    group.position.set(x, DESK + y + air, z); group.rotation.set(0, dir + e.spin, 0); group.scale.setScalar(size * Math.max(.001, here));
+    group.position.set(x, ground + y + air, z); group.rotation.set(0, dir + e.spin, 0); group.scale.setScalar(size * Math.max(.001, here));
     rig.position.y = e.hop + bounce - e.sit * .062 + walkOn * Math.abs(Math.cos(gait)) * .018 - e.squash * .05; rig.scale.set(1 - breathe * .6 + e.squash * .5, 1 + breathe - e.squash * .7, 1 - breathe * .6 + e.squash * .5); rig.rotation.set(e.lean, walkOn * sw * .07 + e.twist, e.roll + roll + walkOn * sw * .045); shade.position.y = .008 - air / size; shade.material.opacity = 1 - clamp((e.hop + bounce) * 1.4 + air * 5, 0, .8);
     head.rotation.set(e.nod, e.lookX * .12 + e.yaw, e.tilt - walkOn * sw * .03);
     feet.forEach((f, i) => { const s = i ? 1 : -1, w = Math.sin(gait) * s, up = Math.max(0, Math.cos(gait) * s); f.position.set(f.userData.x * (1 + e.sit * .25), .058 + (e.hop + bounce) * .9 + walkOn * up * .06 + e.sit * .012, walkOn * w * .085 + e.sit * .185); f.rotation.x = walkOn * up * .3 - e.sit * .95; });
-    group.updateMatrixWorld(true); setCup(); setBooks();
+    group.updateMatrixWorld(true); if (portal) row(); setCup(); setBooks();
     swingT += dt; swing *= Math.exp(-dt * .9); chain.rotation.z = Math.sin(swingT * 7.4) * swing; chain.position.y = chainTop - tug * .022;
     for (const s of steam) { s.position.x += cupAt.x - MUG[0]; s.position.y += cupAt.y - MUG[1]; s.position.z += cupAt.z - MUG[2]; }
-    puck.body.move(M.makeTranslation(puck.x, -puck.press * .0015, puck.z)); puck.wheel.move(M); puck.press = Math.max(0, puck.press - dt * 4); if (doing !== "mouse") { arrow.m.visible = false; const k = 1 - Math.exp(-dt * 8); puck.x -= puck.x * k; puck.z -= puck.z * k; } if (doing !== "wipe") rag.visible = false;
+    puck.body.move(M.makeTranslation(puck.x, -puck.press * .0015, puck.z)); puck.wheel.move(M); puck.press = Math.max(0, puck.press - dt * 4); if (doing !== "mouse") { arrow.m.visible = false; const k = 1 - Math.exp(-dt * 8); puck.x -= puck.x * k; puck.z -= puck.z * k; } if (doing !== "wipe") rag.visible = false; if (doing !== "flow") plan3.m.visible = false; if (doing !== "juggle") for (const o of orbs) o.visible = false;
     if (arrow.m.visible) arrow.m.position.set(.06 + puck.x * 9 + .012, 1.2 - puck.z * 9 - .014, -.126); const tapLife = arrow.tap.userData; arrow.tap.visible = tapLife.life < 1; if (arrow.tap.visible) { if (!tapLife.life) arrow.tap.position.set(.06 + puck.x * 9, 1.2 - puck.z * 9, -.1265); tapLife.life += dt / .5; arrow.tap.scale.setScalar(.6 + tapLife.life * 1.6); arrow.tap.material.opacity = Math.max(0, 1 - tapLife.life); }
     for (const s of signs) { const u = s.userData; s.visible = u.life < 1; if (!s.visible) continue; u.life += dt / 1.7; s.position.set(u.x + Math.sin(u.life * 6) * .008, DESK + .045 + u.life * .17, .2 - u.life * .03); s.material.opacity = Math.sin(Math.min(1, u.life) * Math.PI); }
     ring.visible = ring.userData.life < 1; if (ring.visible) { ring.userData.life += dt / .6; ring.scale.setScalar(.5 + ring.userData.life * 1.2); ring.material.opacity = Math.max(0, 1 - ring.userData.life); }
@@ -393,16 +508,26 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
 
   /* What is under the pointer: him, or something he can use */
   const area = (kind, ax, ay, az, bx, by, bz) => ({ kind, box: new T.Box3(V(ax, DESK + ay, az), V(bx, DESK + by, bz)) });
-  const areas = [area("lamp", -.93, 0, -.22, -.735, .02, -.02), area("lamp", -.91, 0, -.18, -.81, .4, -.09), area("lamp", -.74, .43, -.16, -.52, .57, .08), area("lamp", -.63, .2, -.015, -.57, .46, .055), area("mug", .455, 0, -.07, .575, .095, .03), area("books", .645, 0, -.09, .9, .085, .13), area("mouse", .285, 0, .155, .355, .035, .265), area("write", .535, 0, .16, .705, .022, .38), area("type", -.29, 0, .122, .17, .03, .278)], sideArea = area("books", SIDE[0] - .12, 0, SIDE[1] - .12, SIDE[0] + .12, .085, SIDE[1] + .12), deskArea = area("desk", -1.14, -.01, -.45, 1.14, 0, .455);
+  const areas = [area("lamp", -.93, 0, -.22, -.735, .02, -.02), area("lamp", -.91, 0, -.18, -.81, .4, -.09), area("lamp", -.74, .43, -.16, -.52, .57, .08), area("lamp", -.63, .2, -.015, -.57, .46, .055), area("mug", .455, 0, -.07, .575, .095, .03), area("books", .645, 0, -.09, .9, .085, .13), area("mouse", .285, 0, .155, .355, .035, .265), area("write", .535, 0, .16, .705, .022, .38), area("type", -.29, 0, .122, .17, .03, .278)], zoneAreas = calm ? [] : Object.keys(ZONES).map((n) => ({ kind: "zone", name: n, box: new T.Box3(V(...ZONES[n].press.slice(0, 3)), V(...ZONES[n].press.slice(3))) })), sideArea = area("books", SIDE[0] - .12, 0, SIDE[1] - .12, SIDE[0] + .12, .085, SIDE[1] + .12), deskArea = area("desk", -1.14, -.01, -.45, 1.14, 0, .455);
   const hitAt = V(), pick = (ray) => {
-    let best = null; const seen = (kind, d, p) => { if (!best || d < best.distance) best = { kind, distance: d, point: p.clone() }; };
+    let best = null; const seen = (kind, d, p, name) => { if (!best || d < best.distance) best = { kind, name, distance: d, point: p.clone() }; };
     if (alive) { const h = ray.intersectObject(rig, true)[0]; if (h) { let o = h.object, k = o === tip ? "antenna" : "body"; while (o && o !== head) o = o.parent; seen(k === "body" && o ? "head" : k, h.distance, h.point); } }
-    for (const a of pileOf("side").length ? [...areas, sideArea, deskArea] : [...areas, deskArea]) if (ray.ray.intersectBox(a.box, hitAt) && (a.kind !== "lamp" || lamp.ready)) seen(a.kind, hitAt.distanceTo(ray.ray.origin), hitAt);
+    { const h = portal?.pick(ray); if (h) seen(h.kind, h.distance, h.point); }
+    for (const a of pileOf("side").length ? [...areas, sideArea, ...zoneAreas, deskArea] : [...areas, ...zoneAreas, deskArea]) if (ray.ray.intersectBox(a.box, hitAt) && (a.kind !== "lamp" || lamp.ready)) seen(a.kind, hitAt.distanceTo(ray.ray.origin), hitAt, a.name);
     return best;
+  };
+  const summon = (n) => { // a place in the room was pressed
+    resting = false; seen.t = clock; if (!n) { next = "wave"; turnTo(0); return; } // the desk: home again
+    if (away === n && !crossing) { if (next === "portal") next = ""; cheer = 1.2; if (!words) say("I’m right here!", 1.4); follow(n); return; } wantZone = n;
+    if (away || crossing || portal.on && busy) { next = "portal"; say(any(["Next stop!", "Coming!"]), 1.4); return; }
+    if (!busy) { ask("portal"); return; }
+    const held = books.map((b) => [b, b.lift, b.open]), c = cup.held, n0 = [note.lift, note.lay, note.show]; hurry = true; next = ""; calmDown(); words = ""; step = null; // hands full: everything glides back to its place first
+    plan = (function* () { yield hold(.4, (u) => { const k = 1 - u; for (const [b, l, o] of held) { b.lift = l * k; b.open = o * k; b.leaf.visible = false; } cup.held = c * k; cup.tip *= k; note.pen = "book"; note.lift = n0[0] * k; note.lay = n0[1] * k; note.show = n0[2] * k; }); for (const [b] of held) b.lift = b.open = 0; cup.held = cup.tip = 0; cup.h = .032; Object.assign(note, { lift: 0, lay: 0, show: 0 }); busy = false; yield* life("portal"); })();
   };
   const PLAY = ["tickle", "jump", "twirl", "peekaboo", "wave", "antenna", "dizzy", "landed", "pat"];
   const poke = (part) => { // clicking him: he plays, then stops working and stands by; the next click sends him back to work
     seen.t = clock; clicks = clicks.filter((t) => clock - t < 3.2); clicks.push(clock);
+    if (away || crossing || portal?.on) { cheer = 1.4; love = 0; if (!words) say(any(["Hi there!", "Hehe!", "Nice to see you here!"]), 1.6); return; }
     if (busy) { resting = !resting; next = ""; say(resting ? any(["Okay, I’ll stop after this.", "Sure, let me put this down."]) : "Okay, carrying on!", 1.8); return; }
     if (clicks.length >= 4) { clicks = []; resting = true; ask("dizzy"); return; } if (doing === "dizzy") return;
     if (resting && !PLAY.includes(doing)) { resting = false; ask(pickOne()); say(any(["Back to work!", "Let’s go!", "On it!"]), 1.6); return; }
@@ -422,17 +547,19 @@ export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: 
     tap(what) { // something was clicked
       if (!alive || !what) return; const k = what.kind; if (calm) { if (k === "lamp") { byVisitor = true; lamp.flip(true); } return; } point.t = clock;
       if (["head", "body", "antenna"].includes(k)) return poke(k); seen.t = clock;
-      if (k === "desk") { target = Object.keys(SPOT).filter((n) => !["keys", "mug", "type", "wipeL", "wipeR", "mouse"].includes(n)).sort((a, b) => Math.hypot(SPOT[a][0] - what.point.x, SPOT[a][1] - what.point.z) - Math.hypot(SPOT[b][0] - what.point.x, SPOT[b][1] - what.point.z))[0]; ring.position.set(what.point.x, DESK + .0065, what.point.z); ring.userData.life = 0; ask("come"); return; }
+      if (k === "ring0" || k === "ring1") return k === "ring0" && away ? follow(away) : turnTo(0); if (k === "zone") return summon(what.name);
+      if (k === "desk") { if (away || crossing) return summon(""); const far2 = nearest(what.point.x, what.point.z); if (!busy && !portal.on && Math.abs(what.point.x - x) > .5 && Math.abs(SPOT[far2][0] - x) > .3 && what.point.z > .1) { resting = false; wantSpot = far2; ring.position.set(what.point.x, DESK + .0065, what.point.z); ring.userData.life = 0; ask("hop"); return; } target = Object.keys(SPOT).filter((n) => !["keys", "mug", "type", "wipeL", "wipeR", "mouse"].includes(n)).sort((a, b) => Math.hypot(SPOT[a][0] - what.point.x, SPOT[a][1] - what.point.z) - Math.hypot(SPOT[b][0] - what.point.x, SPOT[b][1] - what.point.z))[0]; ring.position.set(what.point.x, DESK + .0065, what.point.z); ring.userData.life = 0; ask("come"); return; }
       resting = false; const n = k === "books" ? (Math.random() < .35 ? "stack" : "read") : k; if (doing === n && n !== "lamp") { say("I’m on it!", 1.3); return; } ask(n); if (!busy && !words && n !== "lamp") say(any(["Sure!", "On it!", "Okay!"]), 1.1);
     },
-    grab() { if (!alive || calm || busy) { if (busy) say("Careful, my hands are full!", 1.6); return false; } calmDown(); plan = step = null; next = ""; tug = 0; pose.spin = eased.spin = 0; doing = "held"; here = 1; seen.t = clock; grip = { x, y: .03 }; say(any(["Wheee!", "Up we go!", "I’m flying!"]), 1.8); return true; },
+    grab() { if (!alive || calm || busy) { if (busy) say(away || crossing || portal?.on ? "Careful, I’m travelling!" : "Careful, my hands are full!", 1.6); return false; } calmDown(); plan = step = null; next = ""; tug = 0; pose.spin = eased.spin = 0; doing = "held"; here = 1; seen.t = clock; grip = { x, y: .03 }; say(any(["Wheee!", "Up we go!", "I’m flying!"]), 1.8); return true; },
     carry(ray) { if (!grip) return; const o = ray.ray.origin, d = ray.ray.direction, t = (.31 - o.z) / d.z; if (t > 0) { grip.x = clamp(o.x + d.x * t, tall ? -.42 : -.95, tall ? .42 : .95); grip.y = clamp(o.y + d.y * t - DESK - size * .5, .02, .55); } },
     drop() {
       if (!grip) return; grip = null; calmDown(); const list = ["homeL", "left", "edge", "front", "right"]; const to = list.sort((a, b) => Math.abs(SPOT[a][0] - x) - Math.abs(SPOT[b][0] - x))[0]; let v = 0; heading = ""; step = null; doing = "fall";
       plan = (function* () { yield (dt) => { v += dt * 2.6; air = Math.max(0, air - v * dt); const k = 1 - Math.exp(-dt * 9); x += (SPOT[to][0] - x) * k; z += (SPOT[to][1] - z) * k; pose.talk = .8; hands(own(-.38, .62, .02), own(.38, .62, .02)); return air === 0 && Math.abs(SPOT[to][0] - x) < .004; }; [x, z] = SPOT[to]; spot = to; calmDown(); yield* life("landed"); })();
     },
-    pick, top(v) { return v.set(0, 1.14, 0).applyMatrix4(rig.matrixWorld); }, body: [group],
-    get words() { return words; }, get polite() { return polite; }, get alive() { return alive; }, get state() { return { doing, spot, x, z, air, busy, cup: cup.held, books: books.map((b) => b.on[0] + b.lift.toFixed(1)).join(), lamp: lamp.on, next, resting, note: note.lift }; },
-    skipTo(n) { resting = false; seen.t = clock; Object.assign(note, { lift: 0, lay: 0, show: 0, pen: "book" }); cup.held = cup.tip = 0; cup.h = .032; busy = false; hurry = false; books.forEach((b, i) => { b.lift = b.open = 0; b.on = "pile"; b.slot = i; b.leaf.visible = false; }); words = ""; spot = tall ? "front" : "homeL"; [x, z] = SPOT[spot]; calmDown(); here = 1; plan = life(n); step = null; next = ""; }, parts: { mug, books, keys }, does,
+    pick, top(v) { if (away && !zoneSeen(away) && portal.rings[0].on && deskSeen()) return v.set(0, 1.08, 0).applyMatrix4(portal.rings[0].group.matrixWorld); return v.set(0, 1.14, 0).applyMatrix4(rig.matrixWorld); }, body: [group, ...(portal?.body || [])], through(renderer, view, see) { portal?.refresh(renderer, view, see); },
+    get words() { return words; }, get polite() { return polite; }, get alive() { return alive; }, get state() { return { doing, spot, x, z, air, busy, cup: cup.held, books: books.map((b) => b.on[0] + b.lift.toFixed(1)).join(), lamp: lamp.on, next, resting, note: note.lift, away, crossing, ring: portal?.rings.map((r) => +r.open.toFixed(2)).join(), y: ground, lean: leaner.k, pull: pulled.k }; },
+    get far() { if (!aimAt) return null; watch.from.set(...ZONES[aimAt].from); watch.at.set(...ZONES[aimAt].at); return watch; }, // where the view goes while he is away, and what it looks at
+    skipTo(n, zone = "") { wantZone = zone; resting = false; seen.t = clock; Object.assign(note, { lift: 0, lay: 0, show: 0, pen: "book" }); cup.held = cup.tip = 0; cup.h = .032; busy = false; hurry = false; books.forEach((b, i) => { b.lift = b.open = 0; b.on = "pile"; b.slot = i; b.leaf.visible = false; }); words = ""; spot = tall ? "front" : "homeL"; [x, z] = SPOT[spot]; calmDown(); here = 1; ground = DESK; away = aimAt = wantSpot = ""; crossing = false; portal.off(); cutAt(null, false); plan = life(n); step = null; next = ""; }, parts: { mug, books, keys }, does,
   };
 }

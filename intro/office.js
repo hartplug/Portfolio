@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
-import { makeSky } from "./sky.js?v=96";
+import { makeSky } from "./sky.js?v=101";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
 
@@ -259,6 +259,14 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   const frames = []; let pause = 4;
   let ajar = 0, wide = 0, hands = null, spill = null;
   const live = (geo, m, x, y, z, ry = 0, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); root.add(o); return o; }, plain = (more) => new THREE.MeshBasicMaterial({ toneMapped: false, ...more });
+  /* The vase on the cabinet was stored with too few pieces for a close look: a smooth one goes over it, lit by the light stored for the old one */
+  const mend = (old) => {
+    const g = new THREE.LatheGeometry(new THREE.SplineCurve([[.052, 0], [.077, .03], [.09, .09], [.073, .16], [.038, .2], [.0345, .235], [.042, .252], [.0385, .252], [.029, .236], [.03, .205]].map((q) => new THREE.Vector2(...q))).getPoints(44), 56), at = g.attributes.position, o = old.geometry.attributes, near = [], C = [3.05, .64, .15];
+    for (let i = 0; i < o.position.count; i++) { const v = [0, 1, 2].map((k) => o.position.getComponent(i, k) * old.scale.getComponent(k) + old.position.getComponent(k) - C[k]); if (Math.hypot(v[0], v[2]) < .1 && v[1] > -.01 && v[1] < .27) near.push([i, v]); }
+    if (!near.length) return; const sum = {}; for (const n of ["aLight", "aDark", "aDir", "aTint"]) if (o[n]) sum[n] = new o[n].array.constructor(at.count * o[n].itemSize);
+    for (let i = 0; i < at.count; i++) { const w = near.map(([j, v]) => { const d = (v[0] - at.getX(i)) ** 2 + (v[1] - at.getY(i)) ** 2 + (v[2] - at.getZ(i)) ** 2; return [1 / (d * d + 1e-8), j]; }), all = w.reduce((t, q) => t + q[0], 0); for (const n in sum) { const z = o[n].itemSize; for (let c = 0; c < z; c++) sum[n][i * z + c] = Math.round(w.reduce((t, q) => t + q[0] * o[n].array[q[1] * z + c], 0) / all); } }
+    for (const n in sum) g.setAttribute(n, new THREE.BufferAttribute(sum[n], o[n].itemSize, o[n].normalized)); const m = new THREE.Mesh(g, old.material); m.position.set(...C); root.add(m);
+  };
   const room = { root, ready: false, door: null, open(v) { wide = v; }, get ajar() { return ajar; },
     see(camera) { const p = camera.position, inside = room.ready && p.z < 4.16 && p.y < 2.86 && p.x < 3.26; if (inside !== root.visible) root.visible = inside; if (whole.on.ok) whole.mix.value = inside ? 1 : 0; },
     async load(settled) {
@@ -270,7 +278,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
         attr("position", Uint16Array, p.pos, 4, true); attr("normal", Int8Array, p.nor, 4, true); attr("uv", Int16Array, p.uv, 2, false); attr("aLight", Uint8Array, p.light, 4, true); attr("aDir", Uint8Array, p.dir, 4, true); attr("aTint", Uint8Array, p.col, 4, true);
         const on = g.attributes.aLight.array, both = on.slice(); for (let i = 0, v = 0; i < c; i++) { v = v + b[p.day + i] & 255; both[i * 4 + 3] = v; } g.setAttribute("aDark", new THREE.BufferAttribute(both, 4, true)); // the desk lamp barely reaches this half
         g.setIndex(new THREE.BufferAttribute(from(p.wide ? Uint32Array : Uint16Array, p.idx, p.tris, 1, b), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, .5, .5), 1);
-        const door = p.zone === "door", m = new THREE.Mesh(g, stuff["m:" + p.mat]); m.position.set(...p.lo.map((v, k) => v - (door ? HINGE[k] : 0))); m.scale.set(...p.size); (door ? leaf : root).add(m); await breathe();
+        const door = p.zone === "door", m = new THREE.Mesh(g, stuff["m:" + p.mat]); m.position.set(...p.lo.map((v, k) => v - (door ? HINGE[k] : 0))); m.scale.set(...p.size); (door ? leaf : root).add(m); if (p.mat === "ceramic") mend(m); await breathe();
       }
       h.planes.forEach((p, i) => { pic["light-" + p.name] = t[i]; (dayPic[p.name] ||= {}).value = t[i + 3]; const m = flat(p, { ...LOOK.plaster, ...(p.name === "ceiling" ? { color: "#5a5654" } : {}) }, 0, null, p.name === "front" ? [.4227, .5773, 0, .7655] : null, root); m.material.normalMap.dispose(); m.material.normalMap = wall.normalMap; });
       whole.on.value = t[6]; whole.off.value = t[7]; whole.day.value = t[8]; whole.on.ok = true;
