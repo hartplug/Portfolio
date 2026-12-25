@@ -4,8 +4,8 @@
    With nobody around he simply carries on; told to stop, he stands awake and looks about until somebody points at him.
    The mug, books and some keys are cut out of the finished room while the page runs, so the room's own shapes stay as they are. */
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
-import { makePortals } from "./portal.js?v=117";
-import { makeWays } from "./desk.js?v=117";
+import { makePortals } from "./portal.js?v=126";
+import { makeWays } from "./desk.js?v=126";
 
 export function makeRobot(T, scene, { calm = false, touch = false, lamp = { on: true, ready: false, flip() {} }, gone = () => {}, enter = () => {}, turnTo = () => {}, sky = { hour: 21, night: true, bright: 0, strength: 0 } } = {}) {
   const DESK = .7575, MUG = [.5, DESK, -.02], PILE = [.77, .02], SIDE = [-.7, .3];

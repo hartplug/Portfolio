@@ -28,7 +28,7 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=117"), import("./brand.js")]), meeting = import("./robot.js?v=117").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=126"), import("./brand.js")]), meeting = import("./robot.js?v=126").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   /* Sharpness: light while the camera flies in, then a step sharper at a time for as long as this machine stays just as smooth */
   const full = Math.min(devicePixelRatio || 1, lite ? 2.6 : 2), LEVELS = [...new Set((lite ? [1.25, 1.6, 2, 2.6] : [1, 1.25, 1.5, 1.75, 2]).map((v) => Math.min(full, v)))].sort((a, b) => a - b);
@@ -80,9 +80,9 @@ async function run() {
   if (lite) { // dark until the picture of the main page arrives; the drawn screen steps in only if it can't
     screen.material.dispose(); screen.material = new THREE.MeshBasicMaterial({ color: "#07090b", toneMapped: false });
     const show = (map) => { screen.material.map = map; screen.material.color.set("#ffffff"); screen.material.needsUpdate = true; };
-    const shapes = import("./shapes.js?v=117").catch((e) => { console.warn("The monitor keeps a still picture:", e); return null; });
+    const shapes = import("./shapes.js?v=126").catch((e) => { console.warn("The monitor keeps a still picture:", e); return null; });
     shapes.then(async (kit) => { // the page without its moving shape; the office draws the shape itself, changing just as it does on a computer
-      const t = await new THREE.TextureLoader().loadAsync(kit ? "room/monitor-bare.webp?v=117" : "room/monitor.webp?v=94"); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; show(t);
+      const t = await new THREE.TextureLoader().loadAsync(kit ? "room/monitor-bare.webp?v=126" : "room/monitor.webp?v=94"); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; show(t);
       if (kit) { alive = kit.makeShapes(THREE, screenW, SCREEN.h); alive.group.position.set(0, SCREEN.y, SCREEN.z + .002); scene.add(alive.group); if (location.hostname === "localhost") window.shapes = alive; }
     })
       .catch(() => fonts.then(() => show(welcome(THREE, brand, art))));
