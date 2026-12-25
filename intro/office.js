@@ -3,8 +3,9 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
-import { makeLamp } from "./lamp.js?v=126";
-import { makeSky } from "./sky.js?v=126";
+import { makeLamp } from "./lamp.js?v=127";
+import { makeSky } from "./sky.js?v=127";
+import { makeBack, makeMist } from "./extras.js?v=127";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
 
@@ -231,7 +232,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   /* Monitor */
   const { y: sy, z: sz, h: sh } = SCREEN, monitor = new THREE.Group(); scene.add(monitor);
   box(screenW + .02, sh + .02, .022, mat.black, 0, sy, sz - .0125, monitor, .006);
-  box(screenW * .55, sh * .55, .05, mat.black, 0, sy, sz - .045, monitor, .02);
+  monitor.add(makeBack(THREE, { RoundedBox: RoundedBoxGeometry, screenW, screen: SCREEN, max: head.max, shaded, LOOK, brass: mat.brass, glow: mat.glow, symbol: solid })); // made to be looked at from behind
   box(.05, .003, .003, mat.brass, 0, sy - sh / 2 - .005, sz - .0012, monitor);
   const screen = add(new THREE.PlaneGeometry(screenW, sh), new THREE.MeshBasicMaterial({ color: 0, opacity: 0, transparent: true, blending: THREE.NoBlending, fog: false }), 0, sy, sz, monitor);
   screen.renderOrder = 1;
@@ -279,7 +280,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   /* The other half of the room. It is fetched once the first half is on screen, and only shows from inside, so the arrival keeps its open view. */
   const root = new THREE.Group(), leaf = new THREE.Group(), HINGE = [.51, 0, 4.2225]; root.visible = false; scene.add(root); leaf.position.set(...HINGE); root.add(leaf);
   const frames = []; let pause = 4;
-  let ajar = 0, wide = 0, hands = null, spill = null;
+  let mist = null, ajar = 0, wide = 0, hands = null, spill = null;
   const live = (geo, m, x, y, z, ry = 0, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); root.add(o); return o; }, plain = (more) => new THREE.MeshBasicMaterial({ toneMapped: false, ...more });
   /* The vase on the cabinet was stored with too few pieces for a close look: a smooth one goes over it, lit by the light stored for the old one */
   const mend = (old) => {
@@ -307,7 +308,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
     see(camera) { const p = camera.position, inside = room.ready && (room.above || p.z < 4.16 && p.y < 2.86 && p.x < 3.26); if (inside !== root.visible) root.visible = inside; if (room.ready) openUp(room.above && !(p.z < 4.16 && p.y < 2.6 && p.x < 3.26) ? p.x > 3.2 ? "base" : "right" : ""); if (whole.on.ok) whole.mix.value = inside ? 1 : 0; },
     async load(settled, renderer) {
       if (!zips) return; // the oldest browsers keep the open room
-      const [h, b, ...t] = await Promise.all([fetch(new URL("rest.json?v=94", HERE)).then((r) => r.json()), load("rest.gz?v=94").then(unzip), ...["light-front", "light-right", "light-ceiling", "day-front", "day-right", "day-ceiling", "whole-floor", "whole-dark-floor", "whole-day-floor"].map((n) => picture(n, { repeat: false }))]), breathe = () => new Promise((r) => setTimeout(r, 24));
+      const [h, b, ...t] = await Promise.all([fetch(new URL("rest.json?v=127", HERE)).then((r) => r.json()), load("rest.gz?v=127").then(unzip), ...["light-front", "light-right", "light-ceiling", "day-front", "day-right", "day-ceiling", "whole-floor", "whole-dark-floor", "whole-day-floor"].map((n) => picture(n, { repeat: false }))]), breathe = () => new Promise((r) => setTimeout(r, 24));
       await settled; await gentle(); const wall = stuff.back.material; for (const x of t) { renderer.initTexture(x); await gentle(); }
       for (const p of h.parts) {
         const g = new THREE.BufferGeometry(), c = p.count, attr = (n, T, at, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(from(T, at, c * k, k, b), k, norm));
@@ -333,6 +334,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
       const paper = (w, hh, draw) => { const m = plain({ map: canvasTexture(w, hh, (g) => { const q = g.createLinearGradient(0, 0, w, hh); q.addColorStop(0, "#efe5d3"); q.addColorStop(1, "#e2d4bb"); g.fillStyle = q; g.fillRect(0, 0, w, hh); g.lineCap = g.lineJoin = "round"; draw(g, w, hh); }) }); papers.push(m); return m; };
       const night = plain({ map: canvasTexture(1024, 1320, (g, w, hh) => { g.fillStyle = "#100e10"; g.fillRect(0, 0, w, hh); const q = g.createRadialGradient(w / 2, 500, 20, w / 2, 500, 620); q.addColorStop(0, "rgb(240 128 60 / .34)"); q.addColorStop(1, "rgb(240 128 60 / 0)"); g.fillStyle = q; g.fillRect(0, 0, w, hh); drawCircuit(g, art, w / 2, 330, 330, 2); drawSymbol(g, art, w / 2, 330, 330); const cap = drawName(g, w / 2, 800, 700); drawTag(g, w / 2, 800 + cap + 44, 700, "#d8cbb4"); }) }); papers.push(night);
       live(new THREE.PlaneGeometry(.9, 1.16), night, -2.3, 1.62, 4.172, Math.PI);
+      mist = makeMist(THREE, { calm: matchMedia("(prefers-reduced-motion: reduce)").matches }); root.add(mist.group); // the diffuser on the window ledge
       /* Three frames that keep you going: one of them changes every few seconds. Our own words, no borrowed quotes. */
       await document.fonts?.load('700 80px "Space Grotesk"').catch(() => {});
       const inks = [["#efe5d3", "#2b1a10", "#d9692a"], ["#17110e", "#f3e9d8", "#f0803c"], ["#c9602a", "#fff4e4", "#2b1409"], ["#24483d", "#f1ead8", "#f0a765"]], write = (g, text, [ground, ink, mark]) => {
@@ -350,7 +352,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
       room.door = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.5)); room.door.position.set(0, 1.25, 4.1); room.door.rotation.y = Math.PI; room.door.visible = false; root.add(room.door); room.door.updateWorldMatrix(true, false); // only for the pointer
       await warm(renderer); await gentle(); room.ready = true; paintDay();
     },
-    tick(t, dt, still) { if (!root.visible) return; ajar += (wide - ajar) * (still ? 1 : Math.min(1, dt * 3.2)); leaf.rotation.y = ajar * .42;
+    tick(t, dt, still) { if (!root.visible) return; mist?.tick(t, sky.light); ajar += (wide - ajar) * (still ? 1 : Math.min(1, dt * 3.2)); leaf.rotation.y = ajar * .42;
       if (room.next) { pause -= dt; if (pause < 0) { pause = 4; room.next(still); } for (const f of frames) if (f.fade) { f.fade = Math.min(1, f.fade + (still ? 1 : dt / .9)); const [a, b] = f.sheets; const k = Math.max(.002, f.fade * f.fade * (3 - 2 * f.fade)); b.o.visible = true; b.o.scale.y = k; b.o.position.y = 1.78 + .35 * (1 - k); b.map.repeat.y = k; b.map.offset.y = 1 - k; if (f.fade === 1) { a.g.drawImage(b.g.canvas, 0, 0); a.map.needsUpdate = true; b.o.visible = false; f.fade = 0; } } } if (spill) spill.material.opacity = ajar * .3; if (hands) { const d = new Date(), h = sky.fixed === undefined ? d.getHours() + d.getMinutes() / 60 : sky.hour, m = h % 1 * 60, s = d.getSeconds() + (still ? 0 : d.getMilliseconds() / 1000); hands[0].rotation.z = -h / 12 * Math.PI * 2; hands[1].rotation.z = -(m + (sky.fixed === undefined ? s / 60 : 0)) / 60 * Math.PI * 2; hands[2].rotation.z = -Math.floor(s) / 60 * Math.PI * 2; } },
   };
 
@@ -373,8 +375,9 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   })().catch((e) => console.warn("The room keeps its evening light:", e)));
   /* the city outside, for a computer or a phone; made ready off to the side so nothing stutters */
   sky.dress = async (renderer) => { const small = lite || renderer.capabilities.maxTextureSize < 4096;
-    const get = async (n) => { const r = await fetch(new URL(`room/city-${n}${small ? "-s" : ""}.webp?v=126`, import.meta.url)); if (!r.ok) throw new Error("no city"); const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: "premultiply", imageOrientation: "flipY", colorSpaceConversion: "none" }), x = new THREE.Texture(b); x.flipY = false; x.anisotropy = 2; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.needsUpdate = true; renderer.initTexture(x); b.close?.(); return x; };
-    await sky.city(get); try { const [{ makeTraffic }, map, deep] = await Promise.all([import("./traffic.js?v=126"), get("road"), get("deep").catch(() => null)]); sky.live(makeTraffic(THREE, sky.u, { small }), map, deep); } catch (e) { console.warn("The roads stay quiet:", e); } };
+    const get = async (n) => { const r = await fetch(new URL(`room/city-${n}${small ? "-s" : ""}.webp?v=127`, import.meta.url)); if (!r.ok) throw new Error("no city"); const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: "premultiply", imageOrientation: "flipY", colorSpaceConversion: "none" }), x = new THREE.Texture(b); x.flipY = false; x.anisotropy = 2; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.needsUpdate = true; renderer.initTexture(x); b.close?.(); return x; };
+    await sky.city(async (n) => { const a = await get(n); sky.rest.then(() => get("round-" + n)).then((b) => { a.mate = b; }).catch(() => {}); return a; }); /* the city further round follows once everything else is in place */ try { const [{ makeTraffic }, map, deep] = await Promise.all([import("./traffic.js?v=127"), get("road"), get("deep").catch(() => null)]); sky.live(makeTraffic(THREE, sky.u, { small }), map, deep); } catch (e) { console.warn("The roads stay quiet:", e); } };
+  sky.rest = new Promise((r) => { sky.further = r; });
   sky.settle = () => { sky.fade(1); paintDay(); };
   const clockTick = () => { if (sky.fixed === undefined) { const d = new Date(); sky.set(d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600, d); } paintDay(); };
   sky.at = (h) => { sky.fixed = h; if (h === undefined) clockTick(); else { sky.set(h); paintDay(); } }; clockTick(); let looked = 0; sky.moved = paintDay; // rain, lightning and the northern lights reach into the room

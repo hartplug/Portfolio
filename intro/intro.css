@@ -120,3 +120,14 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--night)
 
 /* On phones the arrows wait under the desk, so they never cover the name on the monitor */
 @media (max-aspect-ratio: 1/1) { .side { top: 80%; } .is-asked .side { top: 61%; } }
+
+/* Places to stand in the office */
+.views { position: fixed; z-index: 4; top: max(14px, env(safe-area-inset-top)); left: calc(max(14px, env(safe-area-inset-left)) + 166px); display: flex; gap: 8px; }
+.views button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 3px; background: rgb(8 8 12 / .62); color: var(--ivory); font: inherit; cursor: pointer; transition: color .2s; }
+.views button:hover { color: var(--ember); }
+.views .views-reset { background: var(--ivory); color: #160a04; }
+.views .views-reset:hover { background: #fff; color: #160a04; }
+.is-entering .views, .is-asked .views { opacity: 0; pointer-events: none; }
+@media (max-width: 900px) { .views { top: calc(max(14px, env(safe-area-inset-top)) + 52px); right: 14px; left: max(14px, env(safe-area-inset-left)); flex-wrap: wrap; gap: 6px; } .views button { padding: 0 12px; font-size: 13px; } }
+@media (min-width: 381px) and (max-width: 760px) { .views .views-reset { position: fixed; top: max(14px, env(safe-area-inset-top)); left: calc(max(14px, env(safe-area-inset-left)) + 164px); } }
+@media (max-width: 480px) { .views-reset span { display: none; } }
