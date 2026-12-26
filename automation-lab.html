@@ -7,7 +7,7 @@
   <title>Automation Discovery Studio — Taiwo Philip</title>
   <meta property="og:type" content="website">
   <meta property="og:title" content="Automation Discovery Studio — Taiwo Philip">
-  <meta property="og:description" content="A guided, local-only session to map a repetitive workflow and prepare an illustrative automation brief.">
+  <meta property="og:description" content="Choose a job you repeat every week and watch it done by hand and automated, side by side. Leave with a one-page brief.">
   <meta property="og:url" content="https://taiwophilip.com/automation-lab.html">
   <meta property="og:image" content="https://taiwophilip.com/images/share-card.jpg?v=67">
   <meta property="og:image:type" content="image/jpeg">
@@ -15,14 +15,15 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="The HARTPLUG office: a wooden desk with Taiwo Philip’s portfolio on the monitor, under the HARTPLUG sign">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="description" content="A guided, local-only session to map a repetitive workflow and prepare an illustrative automation brief.">
+  <meta name="description" content="Choose a job you repeat every week and watch it done by hand and automated, side by side. Leave with a one-page brief.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=65">
+  <script type="importmap">{"imports":{"three":"./intro/vendor/three.module.min.js"}}</script>
   <script type="module" crossorigin src="assets/theme-BkcT7Kio.js"></script>
   <script type="module" crossorigin src="assets/app-BFlTXSau.js"></script>
-  <script type="module" src="js/automation-studio.js?v=121"></script>
+  <script type="module" src="js/discovery.js?v=149"></script>
   <link rel="stylesheet" crossorigin href="assets/theme-8mEABCsq.css">
   <link rel="stylesheet" crossorigin href="assets/automationLab-Cp7foqLx.css">
   <link rel="stylesheet" crossorigin href="assets/lab-editorial-L86wDwg7.css">
@@ -30,8 +31,9 @@
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css?v=115">
 <link rel="stylesheet" href="pages.css?v=70">
-<link rel="stylesheet" href="cta.css">
 <link rel="stylesheet" href="automation-studio.css">
+<link rel="stylesheet" href="labs/robot-guide.css?v=147">
+<link rel="stylesheet" href="labs/discovery.css?v=147">
 <link rel="stylesheet" href="nav.css?v=94">
 <script src="js/footer.js?v=115" defer></script>
 <script src="js/studio-mark.js?v=64" defer></script>
@@ -43,30 +45,35 @@
     <header class="automation-intro wrap">
       <p class="eyebrow">LAB <span>/</span> GUIDED DISCOVERY</p>
       <h1>Make the work<br>visible. <em>Then improve it.</em></h1>
-      <p class="lead">A structured working session to map one repetitive process, explore a practical automation opportunity, and leave with a brief you control.</p>
-      <p class="automation-privacy"><span aria-hidden="true">↳</span> This guided demo uses deterministic browser logic—not live AI. Answers stay in this tab’s memory and are not sent or saved by this page.</p>
+      <p class="lead">Choose a job you do every week. My robot takes notes, then shows it done by hand and with some steps automatic, side by side.</p>
+      <p class="automation-privacy">This is a simulation, not live AI. Your answers stay on this page.</p>
     </header>
 
-    <section class="automation-session wrap" aria-label="Automation discovery session">
-      <nav class="st-progress" aria-label="Session stages"><ol id="stage-list"></ol></nav>
-      <button id="studio-strip" class="st-strip" type="button" aria-label="Show your live workflow summary"></button>
-      <div class="st-desk">
-        <div class="st-main">
-          <form id="stage-content" novalidate></form>
-          <p id="feedback" class="st-feedback" role="status" aria-live="polite"></p>
-          <div class="st-actions">
-            <button id="back" class="st-ghost" type="button">← Back</button>
-            <div><button id="clear" class="st-quiet" type="button">Clear answers</button><button id="restart" class="st-quiet" type="button">Restart</button></div>
-            <button id="continue" class="cta" type="button"><span>Continue</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></button>
-          </div>
-        </div>
-        <aside id="studio-live" class="st-live" aria-label="Your workflow, live"></aside>
-      </div>
+    <section class="ds lab3d wrap" id="discovery" aria-label="Automation discovery session">
+      <div class="ds-tell"><div class="ds-part ds-first"><h2 id="ds-h1">Pick a task you repeat</h2><div class="ds-cards" data-cards role="group" aria-labelledby="ds-h1"></div>
+        <div class="ds-own st-field" data-own hidden><label for="ds-task">What is the task called?</label><input id="ds-task" type="text" maxlength="60" autocomplete="off" placeholder="For example, updating the stock list"></div></div>
+      <div class="ds-bot" data-bot-notes></div>
+      <div class="ds-part ds-three"><h2>Tell him three things</h2><div class="ds-ask">
+        <div><label for="ds-volume" data-unit>How many a week?</label><div class="ds-num"><input id="ds-volume" type="number" inputmode="numeric" min="1" max="10000" aria-describedby="ds-volume-e"><input id="ds-volume-r" type="range" min="1" max="300" aria-label="How many a week, slider"></div><span class="st-error" id="ds-volume-e" role="alert"></span></div>
+        <div><label for="ds-minutes">How many minutes does each one take?</label><div class="ds-num"><input id="ds-minutes" type="number" inputmode="numeric" min="1" max="480" aria-describedby="ds-minutes-e"><input id="ds-minutes-r" type="range" min="1" max="120" aria-label="Minutes each, slider"></div><span class="st-error" id="ds-minutes-e" role="alert"></span></div>
+        <div><h3 id="ds-stuck-h">Where does it get stuck?</h3><div class="ds-stucks" data-stucks role="group" aria-labelledby="ds-stuck-h"></div></div></div></div></div>
+      <div class="ds-part"><h2>Watch the same week, two ways</h2><p class="ds-sub">My robot plays you on both sides. On the left he does every step by hand. On the right he only does the steps you keep.</p>
+        <div class="ds-stage" data-stage><canvas data-canvas tabindex="0" role="img" aria-label="A model world. On one side a small robot works through a pile of papers at a desk by hand. On the other, the same papers move along a line of four steps, each done by the robot or by a machine. Arrow keys turn it."></canvas><div class="ds-labels" data-labels></div>
+          <div class="ds-side"><h3>By hand</h3><strong data-left>0 h</strong><span data-left-note></span></div><div class="ds-side"><h3>With your choices</h3><strong data-right>0 h</strong><span data-right-note></span></div>
+          <p class="ds-plain">The 3D view is not available on this device. The clocks, switches and results all still work.</p><button class="ds-run" type="button" data-run><span>Start the week</span></button><p class="ds-hint">Press a step to switch it. Drag to look around.</p></div>
+        <p class="st-hide" data-live role="status"></p><ol class="ds-steps" data-steps></ol>
+        <div class="ds-result"><div><p class="ds-big" data-big></p><p class="ds-care" data-care></p></div><dl class="ds-bars"><dt>By hand</dt><i aria-hidden="true"><u></u></i><dd data-now></dd><dt>Still by a person</dt><i aria-hidden="true"><u data-bar></u></i><dd data-keep></dd></dl>
+          <p class="ds-fine">The clocks count a person’s time. This is a simple estimate from your own numbers: each step counts the same, and the one that gets stuck counts double. Real results depend on your tools, and machines need some checking too.</p></div></div>
+      <div class="ds-part"><h2>Take your brief</h2><details class="ds-extra"><summary>Add more detail (optional)</summary><div data-extra></div></details>
+        <article class="st-sheet" data-paper aria-label="Your automation brief"></article>
+        <div class="ds-send"><div class="ds-bot" data-bot-check></div><div class="ds-give"><h3>Happy with it?</h3><ol class="ds-checks" data-checks></ol>
+          <button class="ds-mail" type="button" data-hand><span>Give it to the robot</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><a class="ds-mail" data-mail href="#" hidden><span>Send it to Taiwo</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7 2.8M21 3l-6.5 18-4.5-7.700M21 3 10 13.300"/></svg></a><p data-after>He checks your request first. Nothing is sent yet.</p></div></div>
+        <details class="ds-letter" data-letter><summary>Read or change the email first</summary><label class="st-hide" for="ds-draft">Email text</label><textarea id="ds-draft" rows="14"></textarea><button type="button" data-copy>Copy the text</button><p data-copied role="status"></p></details></div>
       <noscript><p>The studio needs JavaScript. You can also describe your process from the <a href="contact.html">Contact page</a>.</p></noscript>
     </section>
     <aside class="automation-disclaimer wrap">
-      <span>PERSONAL LAB / DETERMINISTIC DEMO</span>
-      <span>Illustrative planning only. No live integrations, deployments, savings estimates, or implementation guarantees.</span>
+      <span>PERSONAL LAB / SIMULATION</span>
+      <span>For planning only. Nothing here is connected to real tools, and the times are estimates, not promises.</span>
     </aside>
   </main>
   <div class="ascii-footer" hidden></div> <!-- keeps the older script from adding its cream footer -->

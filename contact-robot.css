@@ -1,0 +1,4 @@
+/* The robot on the Contact page takes the place of the written card; the card comes back where 3D is not available */
+.cr-side { --rg-h: 330px; min-height: 406px; } .cr-top { display: none; } .has-robot .cx-card { display: none; } .cx:not(.has-robot) .cr-side { min-height: 0; } .cx .rg p.rg-say { margin: 0 0 10px; }
+@media (min-width: 941px) { .cx-side { top: 98px; gap: 14px; } } @media (min-width: 941px) and (max-height: 760px) { .cr-side { --rg-h: 260px; min-height: 336px; } }
+@media (max-width: 940px) { .cr-top { --rg-h: 300px; display: block; width: min(100%, 380px); min-height: 376px; margin: 28px auto 0; } .cr-side { --rg-h: 300px; width: min(100%, 380px); min-height: 376px; margin-inline: auto; } }

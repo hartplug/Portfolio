@@ -1,0 +1,23 @@
+/* Lab page only: the four card buttons, and the AI Status Orb card's layout. */
+.lab-page { --go: #d3bd8a; --go-ink: #14110a; --go-text: #f0ece5; } [data-theme="forest"] .lab-page { --go: #b9d99a; --go-ink: #0b1c11; --go-text: #f0e6d6; }
+.lab-page .cta.lab-cta.lab-cta.lab-cta { position: relative; isolation: isolate; overflow: hidden; width: auto; max-width: 100%; min-height: 50px; margin-top: 24px; padding: 0 18px 0 20px; justify-content: flex-start; gap: 16px; border: 1px solid color-mix(in srgb, var(--go) 55%, transparent); border-radius: 11px; background: color-mix(in srgb, var(--go) 7%, transparent); color: var(--go-text); box-shadow: none; font-weight: 500; font-size: 16px; transition: color .25s, border-color .25s; }
+.lab-page .cta.lab-cta::before { position: absolute; z-index: -1; inset: -1px; background: var(--go); content: ""; transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.lab-page .cta.lab-cta i { width: 20px; height: 20px; border-radius: 0; background: none; color: var(--go); transition: transform .3s cubic-bezier(.2, .8, .2, 1), color .25s; } .lab-page .cta.lab-cta svg { width: 20px; height: 20px; stroke-width: 1.8; }
+.lab-page .cta.lab-cta:active { transform: scale(.985) !important; }
+.lab-page .cta.lab-cta.lab-cta.lab-cta:focus-visible { outline: 2px solid var(--go); outline-offset: 4px; }
+@media (hover: hover) { .lab-page .cta.lab-cta.lab-cta.lab-cta:hover { transform: none; border-color: var(--go); color: var(--go-ink); box-shadow: none; } .lab-page .cta.lab-cta:hover::before { transform: none; } .lab-page .cta.lab-cta:hover i { transform: translateX(5px); color: var(--go-ink); } .lab-page .cta[data-orb-demo]:hover i { transform: none; } }
+
+/* the orb card: words on the left, orb on the right, one row of states under both */
+.theme-editorial .lab-note.lab-note-orb { grid-template-columns: minmax(0, 1fr) minmax(0, 230px); column-gap: 32px; row-gap: 0; align-items: center; align-content: start; }
+:root:root:root .lab-note-orb .lab-note-index, :root:root:root .lab-note-orb .lab-note-index span { font-size: 12px; line-height: 1.5; letter-spacing: .05em; }
+:root:root:root .lab-note-orb .lab-note-main > p { font: 400 15px/1.6 "Space Grotesk", Arial, sans-serif; }
+.theme-editorial .lab-note-orb .lab-note-main { grid-column: 1; grid-row: 2; align-self: start; }
+.theme-editorial .lab-note-orb .lab-note-orb-visual { grid-column: 2; grid-row: 2; width: 100%; max-width: 230px; margin: 0; justify-self: end; background: none; }
+.theme-editorial .lab-note-orb-visual .orb-halo { inset: 4%; box-sizing: border-box; border-color: color-mix(in srgb, rgb(var(--orb-accent, 211, 189, 138)) 30%, transparent); background: radial-gradient(circle, rgba(var(--orb-accent, 211, 189, 138), .07), transparent 70%); box-shadow: none; transition: border-color .4s; }
+.theme-editorial .lab-note-orb .lab-orb-controls { grid-column: 1 / -1; grid-row: 3; justify-self: stretch; align-self: start; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 22px; padding: 4px; border: 1px solid rgba(211, 189, 138, .16); border-radius: 11px; }
+.theme-editorial .lab-note-orb .lab-orb-controls .orb-state { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 4px; border: 0; border-radius: 7px; background: transparent; color: #b3aea3; font: 500 13px/1 "Space Grotesk", Arial, sans-serif; letter-spacing: 0; transition: background .2s, color .2s; }
+.theme-editorial .lab-note-orb .lab-orb-controls .orb-state:hover { color: #f0ece5; } .theme-editorial .lab-note-orb .lab-orb-controls .orb-state.active { background: rgba(211, 189, 138, .16); color: #f4ead0; } .lab-note-orb .orb-state:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
+.theme-editorial .lab-note-orb .lab-orb-disclaimer { grid-column: 1 / -1; grid-row: 4; margin-top: 12px; color: #98938a; font-size: 11px; letter-spacing: .03em; }
+.lab-page .lab-note-orb .lab-cta { grid-row: 5; justify-self: start; }
+@media (max-width: 800px) { .theme-editorial .lab-note.lab-note-orb { grid-template-columns: minmax(0, 1fr); } .theme-editorial .lab-note-orb .lab-note-orb-visual { grid-column: 1; grid-row: 3; width: min(100%, 260px); max-width: 260px; margin: 20px auto 0; justify-self: center; } .theme-editorial .lab-note-orb .lab-orb-controls { grid-row: 4; } .theme-editorial .lab-note-orb .lab-orb-disclaimer { grid-row: 5; } .lab-page .lab-note-orb .lab-cta { grid-row: 6; } }
+@media (prefers-reduced-motion: reduce) { .lab-page .cta.lab-cta::before, .lab-page .cta.lab-cta i { transition: none; } }

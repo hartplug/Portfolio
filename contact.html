@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=65">
+  <script type="importmap">{"imports":{"three":"./intro/vendor/three.module.min.js"}}</script>
   <script type="module" crossorigin src="assets/theme-BkcT7Kio.js"></script>
   <script type="module" crossorigin src="assets/app-BFlTXSau.js"></script>
   <link rel="stylesheet" crossorigin href="assets/theme-8mEABCsq.css">
@@ -27,10 +28,13 @@
 <link rel="stylesheet" href="footer.css?v=115">
 <link rel="stylesheet" href="pages.css?v=70">
 <link rel="stylesheet" href="contact.css?v=125">
+<link rel="stylesheet" href="labs/robot-guide.css?v=147">
+<link rel="stylesheet" href="contact-robot.css?v=147">
 <link rel="stylesheet" href="nav.css?v=94">
 <script src="js/footer.js?v=115" defer></script>
 <script src="js/studio-mark.js?v=64" defer></script>
 <script src="js/contact.js" defer></script>
+<script type="module" src="js/contact-robot.js?v=148"></script>
 </head>
 <body>
 <div class="statusbar"><span><i class="dot"></i> PROJECT ENQUIRIES // WELCOME</span><span id="clock">ABUJA · WAT</span></div>
@@ -39,6 +43,7 @@
   <p class="eyebrow">Contact</p>
   <h1>Let’s talk <em>scope.</em></h1>
   <p class="lead">For AWS deployments, cloud setup, IAM/cloud operations, or document and workflow automation. Tell me what your business needs; I’ll reply to discuss scope and a quote.</p>
+  <div class="cr-top" data-bot-top></div>
   <section class="cx" aria-label="Project enquiry">
     <form class="cx-form" data-enquiry novalidate>
       <fieldset><legend>What do you need?</legend>
@@ -64,6 +69,7 @@
       </div>
     </form>
     <div class="cx-side">
+      <div class="cr-side" data-bot-side></div>
       <div class="cx-card" aria-hidden="true">
         <div class="cx-mark"><img src="images/studio-symbol.webp" width="746" height="474" alt=""><p><b>Taiwo Philip</b>Abuja, Nigeria</p></div>
         <dl>

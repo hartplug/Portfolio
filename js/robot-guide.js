@@ -1,0 +1,12 @@
+/* The robot who takes the visitor's notes: his canvas, his speech bubble and where he stands. Used by the Discovery Studio and the Contact page.
+   createGuide({ hosts }) puts him in the host nearest the middle of the screen. Without 3D only his words are shown. Nothing here is stored or sent. */
+export function createGuide({ hosts, hello = "", plain: onPlain }) {
+  const box = document.createElement("div"); box.className = "rg"; box.innerHTML = '<p class="rg-say" aria-hidden="true"></p><canvas aria-hidden="true"></canvas>'; const words = box.firstChild, canvas = box.lastChild, live = document.createElement("p"); live.className = "rg-live"; live.setAttribute("role", "status"); hosts[0].before(live);
+  let bot = null, lines = [], told = 0, booted = false, here = null;
+  const place = () => { let best = null, d = 1e9; for (const h of hosts) { if (!h.offsetParent) continue; const r = h.getBoundingClientRect(), n = Math.abs((r.top + r.bottom) / 2 - innerHeight / 2); if (n < d) { d = n; best = h; } } if (best && best !== here) { here = best; best.append(box); bot?.wake(); } if (best && d < innerHeight * 1.4) boot(); };
+  const plain = () => { bot = null; box.classList.remove("is-ready"); box.classList.add("is-plain"); onPlain?.(); };
+  async function boot() { if (booted) return; booted = true; try { const [{ supported }, { mountNotes }] = await Promise.all([import("../labs/js/studio.js"), import("../labs/js/note-robot.js?v=147")]); if (!supported()) return plain(); bot = mountNotes(canvas); bot.lost = plain; bot.note(lines); box.classList.add("is-ready"); box.bot = bot; if (hello && words.textContent === hello) bot.talk(1.8); } catch (e) { console.warn("Robot unavailable:", e); plain(); } }
+  const say = (text, { glad = 0, quiet = false } = {}) => { if (words.textContent !== text) { words.textContent = text; words.classList.remove("is-new"); void words.offsetWidth; words.classList.add("is-new"); } if (glad) bot?.glad(glad); bot?.talk(Math.min(2.6, .7 + text.length * .028)); clearTimeout(told); if (!quiet) told = setTimeout(() => { live.textContent = text; }, 900); };
+  if (hello) words.textContent = hello; for (const h of hosts) h.classList.add("rg-host"); addEventListener("scroll", place, { passive: true }); addEventListener("resize", place); place(); setTimeout(place, 800);
+  return { box, say, note(list) { lines = list; bot?.note(list); }, tick: (i) => bot?.tick(i), stamp: () => bot?.stamp(), clear: () => bot?.clear(), fly: () => bot?.fly(), glad: (s) => bot?.glad(s) };
+}

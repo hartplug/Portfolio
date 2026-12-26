@@ -1,6 +1,6 @@
 /* The Observatory card on the Lab page: a picture of the model, replaced by the live model on larger screens. */
-.model-card { position: relative; aspect-ratio: 5 / 3; margin: 12px -23px; background: url(poster-observatory.jpg) center / cover; }
-[data-theme="forest"] .model-card { background-image: url(poster-observatory-forest.jpg); }
+.model-card { position: relative; aspect-ratio: 5 / 3; margin: 12px -23px; background: url(plant-obsidian.jpg) center / cover; }
+[data-theme="forest"] .model-card { background-image: url(plant-forest.jpg); }
 .model-card canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; pointer-events: none; transition: opacity .9s; }
 .model-card.is-ready canvas { opacity: 1; } .model-card.is-plain canvas { display: none; }
 @media (max-width: 800px) { .model-card { margin-inline: -12px; } }

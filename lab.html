@@ -19,6 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=65">
+  <script type="module" src="js/status-orb.js?v=144"></script>
   <script type="module" crossorigin src="assets/theme-BkcT7Kio.js"></script>
   <script type="module" crossorigin src="assets/app-BFlTXSau.js"></script>
   <link rel="stylesheet" crossorigin href="assets/theme-8mEABCsq.css">
@@ -27,8 +28,9 @@
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css?v=115">
 <link rel="stylesheet" href="pages.css?v=70">
-<link rel="stylesheet" href="labs/card.css">
+<link rel="stylesheet" href="labs/card.css?v=137">
 <link rel="stylesheet" href="cta.css">
+<link rel="stylesheet" href="labs/lab-cards.css?v=140">
 <link rel="stylesheet" href="nav.css?v=94">
 <script src="js/footer.js?v=115" defer></script>
 <script src="js/studio-mark.js?v=64" defer></script>
@@ -59,12 +61,12 @@
   <section class="lab-notes wrap" aria-label="More experiments">
     <article class="lab-note">
       <div class="lab-note-index">02 <span>/ GUIDED DISCOVERY STUDIO</span></div>
-      <div class="lab-note-main"><h2>Automation Discovery Studio</h2><p>Map a repetitive workflow, identify its constraints, and prepare an illustrative brief. A deterministic personal lab—not a live AI service or deployed integration.</p><a class="cta lab-cta" href="automation-lab.html"><span>Open guided studio</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a></div>
+      <div class="lab-note-main"><h2>Automation Discovery Studio</h2><p>Pick a job you repeat every week and watch it done by hand and automated, side by side. A simulation, not a live AI service.</p><a class="cta lab-cta" href="automation-lab.html"><span>Open guided studio</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a></div>
     </article>
     <article class="lab-note lab-note-orb">
       <div class="lab-note-index">03 <span>/ INTERFACE STUDY</span></div>
       <div class="lab-note-main"><h2>AI Status Orb</h2><p>A particle interface exploring how a system might communicate listening, reasoning, searching, and completed states.</p></div>
-      <div class="lab-note-orb-visual"><div class="orb-halo" aria-hidden="true"></div><canvas id="ai-orb" role="img" aria-label="Small animated particle orb preview in Listening state"></canvas><p class="orb-fallback" hidden>WebGL preview unavailable</p></div>
+      <div class="lab-note-orb-visual"><div class="orb-halo" aria-hidden="true"></div><canvas id="status-orb" role="img" aria-label="Small animated particle orb preview in Listening state"></canvas><p class="orb-fallback" hidden>WebGL preview unavailable</p></div>
       <div class="lab-orb-controls" role="group" aria-label="Choose orb preview state">
         <button type="button" class="orb-state active" data-state="listening" aria-pressed="true">Listening</button><button type="button" class="orb-state" data-state="reasoning" aria-pressed="false">Reasoning</button><button type="button" class="orb-state" data-state="searching" aria-pressed="false">Searching</button><button type="button" class="orb-state" data-state="done" aria-pressed="false">Done</button>
       </div>
@@ -101,7 +103,7 @@
   </footer>
 <script type="module">
 const card = document.querySelector("[data-model-card]"); // loads only when the card comes near the screen
-new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); import("./labs/js/observatory3d.js").then((m) => m.mountCard(card)).catch(() => {}); }, { rootMargin: "300px" }).observe(card);
+new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); import("./labs/js/plant.js?v=137").then((m) => m.mountCard(card)).catch(() => {}); }, { rootMargin: "300px" }).observe(card);
 </script>
   <script src="js/idle.js?v=43" defer></script>
 </body></html>
