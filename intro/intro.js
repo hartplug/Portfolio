@@ -28,7 +28,7 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand, { makeRig }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=132"), import("./brand.js"), import("./explore.js?v=132")]), meeting = import("./robot.js?v=127").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand, { makeRig }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=134"), import("./brand.js"), import("./explore.js?v=132")]), meeting = import("./robot.js?v=134").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   /* Sharpness: light while the camera flies in, then a step sharper at a time for as long as this machine stays just as smooth */
   const full = Math.min(devicePixelRatio || 1, lite ? 2.6 : 2), LEVELS = [...new Set((lite ? [1.25, 1.6, 2, 2.6] : [1, 1.25, 1.5, 1.75, 2]).map((v) => Math.min(full, v)))].sort((a, b) => a - b);
@@ -51,7 +51,7 @@ async function run() {
   office = line("Office"); if (percent) office(percent + "%");
   const { art, world } = await making, { scene, screen } = world;
   fonts.then(world.repaint); // the sign may have been painted before its lettering arrived
-  { const h = parseFloat(new URLSearchParams(location.search).get("hour")); if (h >= 0) world.sky.at(h); const s = new URLSearchParams(location.search).get("sky"); if (["rain", "storm", "rainbow", "aurora", "meteors", "fireworks", "birds"].includes(s)) world.sky.show(s); } // ?hour=21 shows the office at that hour
+  { const h = parseFloat(new URLSearchParams(location.search).get("hour")); if (h >= 0) world.sky.at(h); const s = new URLSearchParams(location.search).get("sky"); if (["aurora", "meteors", "fireworks", "birds"].includes(s)) world.sky.show(s); } // ?hour=21 shows the office at that hour
   world.reflections(renderer);
   office("built"); await wait(pace);
 
@@ -169,7 +169,7 @@ async function run() {
   const more = $("sky-next"); let touchedSky = false; const tale = () => world.sky.words() + (world.sky.scene === "clear" && !touchedSky && !calm ? " · Tap the sky" : "");
   more.addEventListener("click", () => { world.sky.next(); awake(); });
   const lookOut = (on) => {
-    if (mode !== "desk" || !!outTo === on) return; if (on && rig.on) homeward(); chasing = false; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); const place = $("place"); place.classList.toggle("is-on", on); place.setAttribute("aria-hidden", String(!on)); if (on) { told.textContent = tale(); world.sky.plane.soon(); } more.hidden = !on || calm; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
+    if (mode !== "desk" || !!outTo === on) return; if (on && rig.on) homeward(); chasing = false; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); const place = $("place"); place.classList.toggle("is-on", on); place.setAttribute("aria-hidden", String(!on)); if (on) { told.textContent = tale(); world.sky.plane.soon(); } $("sky-next-text").textContent = world.sky.night ? "Change the sky" : "Send some birds"; more.hidden = !on || calm; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
   };
   /* Two fingers: spreading them comes closer, pinching steps back */
   const fingers = new Map(); let gap = 0, mid2 = null;

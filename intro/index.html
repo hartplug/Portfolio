@@ -25,21 +25,21 @@
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
   <link rel="modulepreload" href="vendor/three.module.min.js">
   <link rel="modulepreload" href="vendor/CSS3DRenderer.js">
-  <link rel="modulepreload" href="office.js?v=132">
+  <link rel="modulepreload" href="office.js?v=134">
   <link rel="modulepreload" href="vendor/RoundedBoxGeometry.js">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="room/room-first.gz?v=78">
   <link rel="preload" as="fetch" crossorigin="anonymous" href="room/room.json?v=66">
   <link rel="preload" as="image" crossorigin="anonymous" href="room/monitor.webp?v=94" media="(pointer: fine)">
   <link rel="preload" as="image" crossorigin="anonymous" href="room/monitor-bare.webp?v=127" media="(pointer: coarse)">
   <link rel="modulepreload" href="brand.js">
-  <link rel="modulepreload" href="sky.js?v=132">
+  <link rel="modulepreload" href="sky.js?v=134">
   <link rel="modulepreload" href="lamp.js?v=127">
   <link rel="modulepreload" href="extras.js?v=132">
   <link rel="modulepreload" href="explore.js?v=132">
-  <link rel="modulepreload" href="robot.js?v=127">
+  <link rel="modulepreload" href="robot.js?v=134">
   <link rel="modulepreload" href="portal.js?v=127">
   <link rel="modulepreload" href="desk.js?v=127">
-  <script type="module" src="intro.js?v=132"></script>
+  <script type="module" src="intro.js?v=134"></script>
 </head>
 <body>
   <!-- The portfolio's address lives here and nowhere else. Change this one link to point the intro somewhere new. -->
@@ -65,7 +65,7 @@
     <button class="outside" id="outside" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="1"/><path d="M12 3.5v17M4 12h16"/></svg><span id="outside-text">Look outside</span></button>
     <div class="views" id="views" role="group" aria-label="Views of the office" hidden><button type="button" data-view="room">Full room</button><button class="views-reset" id="view-reset" type="button" aria-label="Reset view" hidden>Reset<span> view</span></button></div>
     <p class="place" id="place" aria-hidden="true"><span>Independence Avenue, Abuja</span><small>Map data © OpenStreetMap contributors</small></p>
-    <button class="sky-next" id="sky-next" type="button" hidden><span class="enter-dot" aria-hidden="true"></span><span>Change the sky</span></button>
+    <button class="sky-next" id="sky-next" type="button" hidden><span class="enter-dot" aria-hidden="true"></span><span id="sky-next-text">Change the sky</span></button>
     <p class="time" id="time" role="status"></p>
     <button class="side side-left" id="left" type="button" aria-label="Look left" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="side side-right" id="right" type="button" aria-label="Look right" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
