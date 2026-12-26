@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
 import { makeLamp } from "./lamp.js?v=127";
-import { makeSky } from "./sky.js?v=134";
+import { makeSky } from "./sky.js?v=156";
 import { makeBack, makeMist } from "./extras.js?v=132";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
@@ -379,7 +379,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
   /* the city outside, for a computer or a phone; made ready off to the side so nothing stutters */
   sky.dress = async (renderer) => { const small = lite || renderer.capabilities.maxTextureSize < 4096;
     const get = async (n) => { const r = await fetch(new URL(`room/city-${n}${small ? "-s" : ""}.webp?v=127`, import.meta.url)); if (!r.ok) throw new Error("no city"); const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: "premultiply", imageOrientation: "flipY", colorSpaceConversion: "none" }), x = new THREE.Texture(b); x.flipY = false; x.anisotropy = 2; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.needsUpdate = true; renderer.initTexture(x); b.close?.(); return x; };
-    await sky.city(async (n) => { const a = await get(n); sky.rest.then(() => get("round-" + n)).then((b) => { a.mate = b; }).catch(() => {}); return a; }); /* the city further round follows once everything else is in place */ try { const [{ makeTraffic }, map, deep] = await Promise.all([import("./traffic.js?v=127"), get("road"), get("deep").catch(() => null)]); sky.live(makeTraffic(THREE, sky.u, { small }), map, deep); } catch (e) { console.warn("The roads stay quiet:", e); } };
+    await sky.city(async (n) => { const a = await get(n); sky.rest.then(() => get("round-" + n)).then((b) => { a.mate = b; }).catch(() => {}); return a; }); /* the city further round follows once everything else is in place */ try { const [{ makeTraffic }, map, deep] = await Promise.all([import("./traffic.js?v=155"), get("road"), get("deep").catch(() => null)]); sky.live(makeTraffic(THREE, sky.u, { small }), map, deep); } catch (e) { console.warn("The roads stay quiet:", e); } };
   sky.rest = new Promise((r) => { sky.further = r; });
   sky.settle = () => { sky.fade(1); paintDay(); };
   const clockTick = () => { if (sky.fixed === undefined) { const d = new Date(); sky.set(d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600, d); } paintDay(); };

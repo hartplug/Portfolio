@@ -28,7 +28,7 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand, { makeRig }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=151"), import("./brand.js"), import("./around.js?v=153")]), meeting = import("./robot.js?v=134").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand, { makeRig }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=156"), import("./brand.js"), import("./around.js?v=154")]), meeting = import("./robot.js?v=134").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   /* Sharpness: light while the camera flies in, then a step sharper at a time for as long as this machine stays just as smooth */
   const full = Math.min(devicePixelRatio || 1, lite ? 2.6 : 2), LEVELS = [...new Set((lite ? [1.25, 1.6, 2, 2.6] : [1, 1.25, 1.5, 1.75, 2]).map((v) => Math.min(full, v)))].sort((a, b) => a - b);
@@ -132,7 +132,7 @@ async function run() {
 
   /* Looking around: the camera circles the monitor. The mouse leans it, dragging (or the arrow keys) turns it further, the wheel steps back. */
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), arm = new THREE.Vector3(), ball = new THREE.Spherical(), REST = lite ? 1.12 : 1.4;
-  let turn = 0, tilt = 0, yaw = 0, pitch = 0, back = resting && !calm ? .5 : resting ? REST : 1, backTo = resting ? REST : 1, sway = 0, touched = performance.now(), drag = null, dragged = false;
+  let turn = 0, tilt = 0, yaw = 0, pitch = 0, back = resting && !calm ? .5 : resting ? REST : 1, backTo = resting ? REST : 1, sway = 0, ebb = 0, touched = performance.now(), drag = null, dragged = false;
   const awake = () => { touched = performance.now(); };
   /* Turning all the way round. Near the desk the camera circles the monitor; further round it stands in the middle of the room and looks about. round: 0 at the desk, 1 in the room */
   const TAU = Math.PI * 2, wrap = (a) => a - TAU * Math.round(a / TAU), soft = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, eye = new THREE.Vector3(), ahead = new THREE.Vector3(), front = new THREE.Vector3();
@@ -256,7 +256,7 @@ async function run() {
   };
   const frame = (now) => {
     requestAnimationFrame(frame);
-    if (mode === "desk" && now - touched > 30000 && now - last < 30) return; // left alone: half the frames, to spare the battery
+    if (mode === "desk" && now - touched > (lite ? 60000 : 150000) && now - last < 30) return; // left alone for long: half the frames, to spare the battery
     const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
     if (document.hidden || mode === "gone") return;
     if (mode === "wait" && drawn++ > 5) return; // hidden behind the start screen: no need to keep drawing
@@ -273,15 +273,15 @@ async function run() {
       camera.position.lerpVectors(startPos, endPos, k); look.lerpVectors(startAim, middle, Math.min(1, k * 1.15)); if (camera.fov !== FOV) { camera.fov += (FOV - camera.fov) * k; if (t === 1) camera.fov = FOV; camera.updateProjectionMatrix(); }
       if (t === 1) { mode = "gone"; const exact = site && Math.abs(innerWidth / innerHeight - aspect) < .01; setTimeout(() => leave(exact), 60); }
     } else {
-      const s = calm ? 0 : mode === "desk" ? 1 : glide * glide, still = mode === "desk" && !calm && now - touched > (resting ? 2500 : 9000);
-      sway += ((still ? 1 : 0) - sway) * Math.min(1, dt * .8);
+      const s = calm ? 0 : mode === "desk" ? 1 : glide * glide, still = mode === "desk" && !calm && now - touched > (resting ? 2500 : 3500);
+      sway += ((still ? 1 : 0) - sway) * Math.min(1, dt * (still ? .7 : 2)); ebb = sway < .002 ? 0 : ebb + dt; // left alone, the view is never quite still: it leans slowly from side to side, wherever the visitor is
       const drift = sway * s * (1 - round), k = Math.min(1, dt * 7);
       if (spin) spinOn(dt); yaw += (turn - yaw) * k; pitch += (tilt - pitch) * k;
       back += (backTo - back) * Math.min(1, dt * (resting && now - touched > 200 ? 1.1 : 5));
       const wide = Math.max(0, back - 1); aim.y -= wide * .16;
       ball.setFromVector3(arm.subVectors(from, aim));
-      ball.radius *= back; ball.theta += wrap(yaw) + sx * .72 * s + Math.sin(now / 5200) * .26 * drift; ball.theta = clamp(ball.theta, -.75, lite ? .52 : .85); // never behind the chair or the walls
-      ball.phi = clamp(ball.phi - pitch + sy * .4 * s - (.05 + Math.sin(now / 7400) * .05) * drift - wide * .06, .35, 1.54);
+      ball.radius *= back * (1 + .03 * (1 - Math.cos(ebb / 6.1)) * drift); ball.theta += wrap(yaw) + sx * .72 * s + Math.sin(ebb / 3.7) * (lite ? .11 : .18) * drift; ball.theta = clamp(ball.theta, -.75, lite ? .52 : .85); // never behind the chair or the walls
+      ball.phi = clamp(ball.phi - pitch + sy * .4 * s - (1 - Math.cos(ebb / 5.3)) * .015 * drift - wide * .06, .35, 1.54);
       const lift = soft(.12, 1, pitch) * (mode === "desk" ? 1 : 0) * (1 - round); // pulled down: the view rises and settles on the desk itself, close enough that the walls never end in the picture
       if (lift > 0) { aim.y -= .34 * lift; aim.z += .26 * lift; ball.radius *= 1 - .1 * lift; ball.radius = Math.min(ball.radius, Math.max(1.2, (3.75 - aim.y) / Math.cos(ball.phi))); }
       camera.position.setFromSpherical(ball).add(aim); look.copy(aim); world.room.above = lift > 0 || mode === "fly" || mode === "wait";
@@ -297,15 +297,15 @@ async function run() {
       outside = calm ? outTo : outside + clamp(outTo - outside, -dt / 1.9, dt / 1.9);
       if (outside > 0) { // the sun or moon sets where he looks
         const k = smooth(outside), slim = camera.aspect < 1, mid = 1.1 + clamp(world.sky.body * 3.2, -.55, .55) * (slim ? 0 : .45), aim = slim ? clamp(world.sky.body * 3.9, -.72, .72) : 0, dist = slim ? 3.9 : clamp(2.75 / (2 * half() * camera.aspect), 2.5, 3.6);
-        seat.set(-3.28 + dist, 1.66 - tilt * .5 - (calm ? 0 : sy * .18), mid + (slim ? 0 : .12) + (calm ? 0 : sx * .5) - wrap(turn) * .8); sight.set(-3.28, 1.67 + (calm ? 0 : -sy * .12), mid + aim + wrap(turn) * .9); seat.x = clamp(seat.x, -2.9, slim ? .75 : .5); camera.position.lerp(seat, k); look.lerp(sight, k);
+        seat.set(-3.28 + dist, 1.66 - tilt * .5 - (calm ? 0 : sy * .18), mid + (slim ? 0 : .12) + (calm ? 0 : sx * .5) - wrap(turn) * .8); sight.set(-3.28, 1.67 + (calm ? 0 : -sy * .12), mid + aim + wrap(turn) * .9); seat.x = clamp(seat.x, -2.9, slim ? .75 : .5); { const a = Math.sin(ebb / 4.1) * sway; seat.z += a * .2; seat.x -= (1 - Math.cos(ebb / 6.1)) * .1 * sway; sight.z -= a * .05; } camera.position.lerp(seat, k); look.lerp(sight, k);
       }
       { // travelling with the robot: the view glides to where his ring leads, and home when he goes home
         const him = robot?.far; if (chasing && !him) face(0); const want = chasing && him && !outTo ? 1 : 0; if (him) { const k = chase < .02 ? 1 : 1 - Math.exp(-dt * 2.6), narrow = camera.aspect < 1 ? .12 : 0; ahead.copy(him.from).lerp(him.at, -narrow); spy.lerp(ahead, k); prey.lerp(him.at, k); }
         speed += (want - chase) * dt * 14 - speed * dt * 7.4; chase = clamp(chase + speed * dt, 0, 1); if (!want && chase < .002) chase = speed = 0;
-        if (chase) { const e = chase; look.sub(camera.position).normalize(); camera.position.lerp(ahead.copy(spy).add(front.set(sx * .16, -sy * .1, 0)), e); ahead.subVectors(prey, camera.position).normalize(); look.lerp(ahead, e).normalize().multiplyScalar(2).add(camera.position); }
+        if (chase) { const e = chase; look.sub(camera.position).normalize(); camera.position.lerp(ahead.copy(spy).add(front.set(sx * .16 + Math.sin(ebb / 4.1) * .09 * sway, -sy * .1 + Math.sin(ebb / 5.7) * .035 * sway, 0)), e); ahead.subVectors(prey, camera.position).normalize(); look.lerp(ahead, e).normalize().multiplyScalar(2).add(camera.position); }
       }
       const fov = FOV + ((camera.aspect < 1 ? 64 : 52) - FOV) * round * (1 - smooth(outside)) * (1 - chase) + chase * ((camera.aspect < 1 ? 50 : 40) - FOV); if (Math.abs(fov - camera.fov) > .001) { camera.fov = fov; camera.updateProjectionMatrix(); }
-      if (rig.on) { front.subVectors(look, camera.position).normalize(); seatPose.at.copy(camera.position); seatPose.yaw = Math.atan2(-front.x, -front.z); seatPose.pitch = Math.asin(clamp(front.y, -1, 1)); seatPose.fov = camera.fov; if (rigFov) { camera.position.copy(rigAt); look.copy(rigLook); camera.fov = rigFov; } rig.apply(dt, camera, look); rigAt.copy(camera.position); rigLook.copy(look); rigFov = rig.on ? camera.fov : 0; camera.updateProjectionMatrix(); } else rigFov = 0;
+      if (rig.on) { front.subVectors(look, camera.position).normalize(); seatPose.at.copy(camera.position); seatPose.yaw = Math.atan2(-front.x, -front.z); seatPose.pitch = Math.asin(clamp(front.y, -1, 1)); seatPose.fov = camera.fov; if (rigFov) { camera.position.copy(rigAt); look.copy(rigLook); camera.fov = rigFov; } rig.lean(Math.sin(ebb / 4.3) * (lite ? .09 : .14) * sway, Math.sin(ebb / 6.7) * .03 * sway); rig.apply(dt, camera, look); rigAt.copy(camera.position); rigLook.copy(look); rigFov = rig.on ? camera.fov : 0; camera.updateProjectionMatrix(); } else rigFov = 0;
       front.subVectors(look, camera.position).normalize(); if (site) site.element.style.visibility = camera.position.z < SCREEN.z + .01 || outside > .7 && !rig.on || front.dot(ahead.subVectors(middle, camera.position).normalize()) < .25 ? "hidden" : "";
       if (mode === "desk") { // the buttons follow what you are looking at
         const away = (round > .5 || rig.on && !rig.leaving) && !outTo; views.hidden = !whole() || !!outTo || away; if (home.hidden === away) { home.hidden = !away; enter.hidden = away || !!outTo; if (away && document.activeElement === document.body) home.focus({ preventScroll: true }); }
