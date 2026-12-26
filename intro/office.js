@@ -67,6 +67,7 @@ export async function buildOffice({ screenW, lite, art, progress }) {
   const [head, bin] = await Promise.all([fetch(new URL("room.json" + V, HERE)).then((r) => r.json()), zips ? load("room-first.gz?v=78", progress).then(unzip) : load("room.bin" + V).then((b) => new Uint8Array(b)), ...Object.values(LOOK).map((l) => l.map && want(l.map, { colour: true })), want("rug", { colour: true, repeat: false }), ...["floor", "back", "left", "desk"].map((n) => want2("light-" + n))]);
   function want2(n) { wanted.set(n, picture(n, { repeat: false })); return wanted.get(n); }
   const pic = {}; for (const [k, p] of wanted) pic[k] = await p;
+  const early = zips ? load("rest.gz?v=132") : null; early?.catch(() => {}); // the plants, the sofa and the pictures: fetched while this half is being built, so Start never waits for the line
 
   /* The window: daylight falls into the room by the hour. How it spreads was worked out once in plain white; the hour gives it colour and strength. */
   const sky = makeSky(THREE), dayPic = {}, noDay = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); noDay.needsUpdate = true;
@@ -277,7 +278,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
     const g = new THREE.PMREMGenerator(renderer), t = g.fromScene(scene, .01, .05, 30).texture; g.dispose(); scene.position.set(0, 0, 0); scene.remove(lamps); scene.fog = fog; hidden.forEach((o) => { o.visible = true; }); scene.updateMatrixWorld(true); if (lit) scene.environment = t; return t;
   };
 
-  /* The other half of the room. It is fetched once the first half is on screen, and only shows from inside, so the arrival keeps its open view. */
+  /* The other half of the room. It is fetched once the first half is on screen, so the arrival finds the plants, the sofa and the pictures in place. Walls and ceiling that would stand in the way are left out until the camera is inside. */
   const root = new THREE.Group(), leaf = new THREE.Group(), HINGE = [.51, 0, 4.2225]; root.visible = false; scene.add(root); leaf.position.set(...HINGE); root.add(leaf);
   const frames = []; let pause = 4;
   let mist = null, ajar = 0, wide = 0, hands = null, spill = null;
@@ -293,14 +294,14 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
     for (const n in sum) g.setAttribute(n, new THREE.BufferAttribute(sum[n], o[n].itemSize, o[n].normalized)); const m = new THREE.Mesh(g, old.material); m.position.set(...C); root.add(m);
   };
   /* For the view from above, every piece is put in order: the room itself, then what hangs on the right wall, on the front wall and on the ceiling, so those can be left out */
-  const parts = [], extras = [[], []]; let seen = "", frontWall = null, paperShade = null;
+  const parts = [], extras = [[], []]; let seen = "", frontWall = null, paperShade = null, shadeGlow = null;
   const sorted = (from, at, p) => {
     const bins = [[], [], []], [x0, y0, z0] = p.lo, [sx, sy1, sz1] = p.size, k = at.length === 0 ? 0 : 1 / 65535;
     for (let i = 0; i < from.length; i += 3) { let x = 9, y = 9, z = 9; for (let c = 0; c < 3; c++) { const v = from[i + c] * 4; x = Math.min(x, x0 + at[v] * k * sx); y = Math.min(y, y0 + at[v + 1] * k * sy1); z = Math.min(z, z0 + at[v + 2] * k * sz1); } const to = bins[y > 2.6 || z > 4.02 ? 2 : x > 3.2 ? 1 : 0]; to.push(from[i], from[i + 1], from[i + 2]); }
     const index = new from.constructor(from.length); let n = 0; for (const q of bins) { index.set(q, n); n += q.length; } return { index, all: n, right: bins[0].length + bins[1].length, base: bins[0].length };
   };
   const openUp = (how) => { // "" everything, "right" without ceiling and front wall, "base" also without the right wall
-    if (how === seen) return; seen = how; for (const [g, c] of parts) g.setDrawRange(0, c[how || "all"]); leaf.visible = !how; if (frontWall) frontWall.visible = !how; if (paperShade) paperShade.material.color.set(how ? "#c98a55" : "#ffffff");
+    if (how === seen) return; seen = how; for (const [g, c] of parts) g.setDrawRange(0, c[how || "all"]); leaf.visible = !how; if (frontWall) frontWall.visible = !how; if (paperShade) paperShade.material.color.set(how ? "#8a5632" : "#ffffff"); if (shadeGlow) shadeGlow.visible = !!how;
     if (!extras[0].length) for (const o of root.children) { if (o === leaf || o === room.door || parts.some(([g]) => g === o.geometry)) continue; if (o.position.y > 2.6 || o.position.z > 4.02 || o === spill) extras[0].push(o); else if (o.position.x > 3.2) extras[1].push(o); }
     for (const o of extras[0]) o.visible = !how; for (const o of extras[1]) if (o.userData.back === undefined) o.visible = how !== "base" && (o.renderOrder !== 1 || frames[o.userData.frame]?.fade > 0);
   };
@@ -308,14 +309,14 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
     see(camera) { const p = camera.position, inside = room.ready && (room.above || p.z < 4.16 && p.y < 2.86 && p.x < 3.26); if (inside !== root.visible) root.visible = inside; if (room.ready) openUp(room.above && !(p.z < 4.16 && p.y < 2.6 && p.x < 3.26) ? p.x > 3.2 ? "base" : "right" : ""); if (whole.on.ok) whole.mix.value = inside ? 1 : 0; },
     async load(settled, renderer) {
       if (!zips) return; // the oldest browsers keep the open room
-      const [h, b, ...t] = await Promise.all([fetch(new URL("rest.json?v=132", HERE)).then((r) => r.json()), load("rest.gz?v=132").then(unzip), ...["light-front", "light-right", "light-ceiling", "day-front", "day-right", "day-ceiling", "whole-floor", "whole-dark-floor", "whole-day-floor"].map((n) => picture(n, { repeat: false }))]), breathe = () => new Promise((r) => setTimeout(r, 24));
-      await settled; await gentle(); const wall = stuff.back.material; for (const x of t) { renderer.initTexture(x); await gentle(); }
+      const [h, b, ...t] = await Promise.all([fetch(new URL("rest.json?v=132", HERE)).then((r) => r.json()), early.then(unzip), ...["light-front", "light-right", "light-ceiling", "day-front", "day-right", "day-ceiling", "whole-floor", "whole-dark-floor", "whole-day-floor"].map((n) => picture(n, { repeat: false }))]);
+      const quick = !!room.above, rest = quick ? () => new Promise((r) => setTimeout(r, 0)) : gentle; await settled; await rest(); const wall = stuff.back.material; for (const x of t) { renderer.initTexture(x); await rest(); }
       for (const p of h.parts) {
         const g = new THREE.BufferGeometry(), c = p.count, attr = (n, T, at, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(from(T, at, c * k, k, b), k, norm));
         attr("position", Uint16Array, p.pos, 4, true); attr("normal", Int8Array, p.nor, 4, true); attr("uv", Int16Array, p.uv, 2, false); attr("aLight", Uint8Array, p.light, 4, true); attr("aDir", Uint8Array, p.dir, 4, true); attr("aTint", Uint8Array, p.col, 4, true);
         const on = g.attributes.aLight.array, both = on.slice(); for (let i = 0, v = 0; i < c; i++) { v = v + b[p.day + i] & 255; both[i * 4 + 3] = v; } g.setAttribute("aDark", new THREE.BufferAttribute(both, 4, true)); // the desk lamp barely reaches this half
         const order = from(p.wide ? Uint32Array : Uint16Array, p.idx, p.tris, 1, b), cuts = p.zone === "door" ? null : sorted(order, g.attributes.position.array, p); g.setIndex(new THREE.BufferAttribute(cuts ? cuts.index : order, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(.5, .5, .5), 1);
-        const door = p.zone === "door", m = new THREE.Mesh(g, stuff["m:" + p.mat]); m.position.set(...p.lo.map((v, k) => v - (door ? HINGE[k] : 0))); m.scale.set(...p.size); if (cuts) parts.push([g, cuts]); if (p.mat === "shade") paperShade = m; (door ? leaf : root).add(m); if (p.mat === "ceramic") mend(m); await breathe(); await gentle();
+        const door = p.zone === "door", m = new THREE.Mesh(g, stuff["m:" + p.mat]); m.position.set(...p.lo.map((v, k) => v - (door ? HINGE[k] : 0))); m.scale.set(...p.size); if (cuts) parts.push([g, cuts]); if (p.mat === "shade") paperShade = m; (door ? leaf : root).add(m); if (p.mat === "ceramic") mend(m); await rest();
       }
       h.planes.forEach((p, i) => { pic["light-" + p.name] = t[i]; (dayPic[p.name] ||= {}).value = t[i + 3]; const m = flat(p, { ...LOOK.plaster, ...(p.name === "ceiling" ? { color: "#5a5654" } : {}) }, 0, null, p.name === "front" ? [.4227, .5773, 0, .7655] : null, root); m.material.normalMap.dispose(); m.material.normalMap = wall.normalMap; if (p.name === "front") frontWall = m; });
       whole.on.value = t[6]; whole.off.value = t[7]; whole.day.value = t[8]; whole.on.ok = true;
@@ -343,6 +344,8 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
       let turnOf = 0, used = 0; const order = [...TALK.keys()].sort(() => Math.random() - .5), upNext = () => TALK[order[used++ % order.length]];
       for (let i = 0; i < 3; i++) { const sheets = [0, 1].map((k) => { const c = document.createElement("canvas"); c.width = 520; c.height = 700; const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const m = plain({ map, }); papers.push(m); const o = live(new THREE.PlaneGeometry(.52, .7), m, 3.272 - k * .0015, 1.78, 1.6 + i * .7, -Math.PI / 2); o.userData.frame = i; if (k) { o.renderOrder = 1; o.visible = false; } return { m, o, map, g: c.getContext("2d") }; });
         const f = { sheets, look: i, fade: 0, text: "", change(still) { if (f.fade) return; f.text = upNext(); f.look = (f.look + 1 + (i === 1)) % inks.length; write(sheets[1].g, f.text, inks[f.look]); sheets[1].map.needsUpdate = true; f.fade = still ? 1 : 1e-4; } }; f.text = upNext(); write(sheets[0].g, f.text, inks[i]); sheets[0].map.needsUpdate = true; frames.push(f); }
+      /* Seen from outside on the way in, the floor lamp's shade glows softly. The pictures stay on their walls and are only seen from inside the room. */
+      const warmth = canvasTexture(8, 256, (g) => { const q = g.createLinearGradient(0, 0, 0, 256); for (const [k, c] of [[0, "#6f3d20"], [.3, "#a8673a"], [.72, "#e0a062"], [.94, "#f3c48c"], [1, "#8a5230"]]) q.addColorStop(k, c); g.fillStyle = q; g.fillRect(0, 0, 8, 256); }); shadeGlow = new THREE.Mesh(new THREE.CylinderGeometry(.139, .204, .3, 64, 1, true), plain({ map: warmth })); shadeGlow.position.set(2.92, 1.49, 3.8); shadeGlow.visible = false; root.add(shadeGlow);
       room.pictures = root.children.filter((o) => o.userData.frame === +o.userData.frame);
       room.turnPage = (i, still) => { frames[i].change(still); pause = 7; }; room.next = (still) => { frames[turnOf++ % 3].change(still); };
       /* The clock shows the visitor's own time */
@@ -350,7 +353,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
       live(new THREE.CircleGeometry(.214, 64), dial, 2.2, 1.95, 4.164, Math.PI); hands = [[.0085, .115, "#1c120b", 0], [.006, .165, "#1c120b", .002], [.0025, .185, "#d9692a", .004]].map(([w, l, c, z]) => { const s = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(w, l, .002).translate(0, l * .38, 0), plain({ color: c })); s.add(m); s.position.set(2.2, 1.95, 4.158 - z); s.rotation.y = Math.PI; root.add(s); return s; });
       live(new THREE.CircleGeometry(.011, 24), plain({ color: "#b98a58" }), 2.2, 1.95, 4.15, Math.PI);
       room.door = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.5)); room.door.position.set(0, 1.25, 4.1); room.door.rotation.y = Math.PI; room.door.visible = false; root.add(room.door); room.door.updateWorldMatrix(true, false); // only for the pointer
-      await warm(renderer); await gentle(); room.ready = true; paintDay();
+      await warm(renderer); await rest(); room.ready = true; paintDay();
     },
     tick(t, dt, still) { if (!root.visible) return; mist?.tick(t, sky.light); ajar += (wide - ajar) * (still ? 1 : Math.min(1, dt * 3.2)); leaf.rotation.y = ajar * .42;
       if (room.next) { pause -= dt; if (pause < 0) { pause = 4; room.next(still); } for (const f of frames) if (f.fade) { f.fade = Math.min(1, f.fade + (still ? 1 : dt / .9)); const [a, b] = f.sheets; const k = Math.max(.002, f.fade * f.fade * (3 - 2 * f.fade)); b.o.visible = true; b.o.scale.y = k; b.o.position.y = 1.78 + .35 * (1 - k); b.map.repeat.y = k; b.map.offset.y = 1 - k; if (f.fade === 1) { a.g.drawImage(b.g.canvas, 0, 0); a.map.needsUpdate = true; b.o.visible = false; f.fade = 0; } } } if (spill) spill.material.opacity = ajar * .3; if (hands) { const d = new Date(), h = sky.fixed === undefined ? d.getHours() + d.getMinutes() / 60 : sky.hour, m = h % 1 * 60, s = d.getSeconds() + (still ? 0 : d.getMilliseconds() / 1000); hands[0].rotation.z = -h / 12 * Math.PI * 2; hands[1].rotation.z = -(m + (sky.fixed === undefined ? s / 60 : 0)) / 60 * Math.PI * 2; hands[2].rotation.z = -Math.floor(s) / 60 * Math.PI * 2; } },

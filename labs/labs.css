@@ -6,7 +6,7 @@
 .lab-stage { position: relative; height: clamp(560px, 100svh - 300px, 880px); overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: rgb(var(--base)); }
 .lab-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity .9s; }
 .is-ready .lab-stage canvas { opacity: 1; } .lab-stage canvas.is-dragging { cursor: grabbing; }
-.lab-poster { position: absolute; inset: 0; background: var(--still) center / cover no-repeat; opacity: 0; } .is-plain .lab-poster { opacity: 1; }
+.lab-poster { position: absolute; inset: 0; background: var(--still) center / cover no-repeat; } .is-ready .lab-poster { opacity: 0; transition: opacity 0s 1s; } .is-plain .lab-poster { opacity: 1; } /* a still picture stands in until the model itself is drawn */
 #observatory { --still: url(poster-observatory.jpg); } #serverless { --still: url(poster-serverless.jpg); } [data-theme="forest"] #serverless { --still: url(poster-serverless-forest.jpg); } [data-theme="forest"] #observatory { --still: url(poster-observatory-forest.jpg); } [data-theme="forest"]
 .lab-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .lab-label { position: absolute; top: 0; left: 0; display: grid; justify-items: center; padding: 5px 11px 6px; border: 1px solid rgb(240 236 229 / .16); border-radius: 9px; background: rgb(var(--base) / .78); line-height: 1.2; white-space: nowrap; pointer-events: auto; transition: opacity .25s, border-color .25s; will-change: transform; }

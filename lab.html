@@ -22,17 +22,21 @@
   <script type="module" src="js/status-orb.js?v=144"></script>
   <script type="module" crossorigin src="assets/theme-BkcT7Kio.js"></script>
   <script type="module" crossorigin src="assets/app-BFlTXSau.js"></script>
-  <link rel="stylesheet" crossorigin href="assets/theme-8mEABCsq.css">
+  <link rel="modulepreload" href="assets/gsap-BmURElnN.js">
+<link rel="modulepreload" href="assets/ScrollTrigger-D_by9TBS.js">
+<link rel="modulepreload" href="assets/SplitText-ByywgO4N.js">
+<link rel="modulepreload" href="assets/lenis-CmVXbI3P.js">
+<link rel="stylesheet" crossorigin href="assets/theme-8mEABCsq.css">
   <link rel="stylesheet" crossorigin href="assets/lab-editorial-L86wDwg7.css">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css?v=115">
 <link rel="stylesheet" href="pages.css?v=70">
-<link rel="stylesheet" href="labs/card.css?v=137">
+<link rel="stylesheet" href="labs/card.css?v=150">
 <link rel="stylesheet" href="cta.css">
 <link rel="stylesheet" href="labs/lab-cards.css?v=140">
 <link rel="stylesheet" href="nav.css?v=94">
-<script src="js/footer.js?v=115" defer></script>
+<script src="js/footer.js?v=150" defer></script>
 <script src="js/studio-mark.js?v=64" defer></script>
 <script type="module" src="js/lab-orb-demo.js"></script>
 </head>
@@ -103,7 +107,7 @@
   </footer>
 <script type="module">
 const card = document.querySelector("[data-model-card]"); // loads only when the card comes near the screen
-new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); import("./labs/js/plant.js?v=137").then((m) => m.mountCard(card)).catch(() => {}); }, { rootMargin: "300px" }).observe(card);
+new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); import("./labs/js/plant.js?v=150").then((m) => m.mountCard(card)).catch(() => {}); }, { rootMargin: "300px" }).observe(card);
 </script>
   <script src="js/idle.js?v=43" defer></script>
 </body></html>

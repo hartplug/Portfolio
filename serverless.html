@@ -22,19 +22,20 @@
 <link rel="stylesheet" href="themes.css">
 <link rel="stylesheet" href="footer.css?v=115">
 <link rel="stylesheet" href="pages.css?v=70">
-<link rel="stylesheet" href="labs/labs.css?v=82">
+<link rel="stylesheet" href="labs/labs.css?v=150">
 <link rel="stylesheet" href="labs/serverless-page.css">
-<link rel="stylesheet" href="labs/serverless-lab.css?v=138">
+<link rel="stylesheet" href="labs/serverless-lab.css?v=150">
 <link rel="stylesheet" href="nav.css?v=94">
 <script type="module" crossorigin src="assets/theme-BkcT7Kio.js"></script>
 <link rel="modulepreload" href="intro/vendor/three.module.min.js">
 <link rel="modulepreload" href="intro/vendor/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="labs/js/studio.js">
+<link rel="modulepreload" href="labs/js/breathe.js">
 <link rel="modulepreload" href="labs/js/plant-parts.js">
 <link rel="modulepreload" href="labs/js/plant-hall.js">
 <link rel="modulepreload" href="labs/js/serverless-parts.js">
 <link rel="modulepreload" href="labs/js/timeline.js">
-<script src="js/footer.js?v=115" defer></script>
+<script src="js/footer.js?v=150" defer></script>
 <script src="js/studio-mark.js?v=64" defer></script>
 </head>
 <body>
@@ -148,7 +149,7 @@
     <h2 aria-label="I automate what costs you time"><span class="footer-line" aria-hidden="true">I AUTOMATE</span><span class="footer-line" aria-hidden="true">WHAT COSTS YOU TIME</span></h2>
   </footer>
   <!-- The 3D lab starts, pauses and cancels the request engine through its public controls; the tools below only listen to it. -->
-  <script type="module">import { mountServerless } from "./labs/js/serverless-lab.js?v=138"; mountServerless(document.querySelector("#serverless"));</script>
+  <script type="module">import { mountServerless } from "./labs/js/serverless-lab.js?v=150"; mountServerless(document.querySelector("#serverless"));</script>
   <!-- P3.9: Observability Explorer — read-only engine observer; renders the
        telemetry ledger, service diagnostics and operational read. -->
   <script type="module" src="js/observability-explorer.js"></script>

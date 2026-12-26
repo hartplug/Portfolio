@@ -70,6 +70,7 @@ export function bloom(studio, strength = .55) {
   const up = mat("void main(){vec3 c=texture2D(a,v).rgb*4.;c+=(texture2D(a,v+vec2(px.x,0.)).rgb+texture2D(a,v-vec2(px.x,0.)).rgb+texture2D(a,v+vec2(0.,px.y)).rgb+texture2D(a,v-vec2(0.,px.y)).rgb)*2.;c+=texture2D(a,v+px).rgb+texture2D(a,v-px).rgb+texture2D(a,v+vec2(px.x,-px.y)).rgb+texture2D(a,v+vec2(-px.x,px.y)).rgb;gl_FragColor=vec4(c/16.,1.);}", {}, { blending: THREE.AdditiveBlending, transparent: true });
   const out = mat("uniform sampler2D b;uniform float k;void main(){vec3 c=texture2D(a,v).rgb+texture2D(b,v).rgb*k;vec2 q=v-.5;c*=1.-dot(q,q)*.75;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}", { b: { value: null }, k: { value: strength } }, { toneMapped: true });
   const pass = (m, to, tex, w, h) => { tri.material = m; m.uniforms.a.value = tex; m.uniforms.px.value.set(1 / w, 1 / h); r.setRenderTarget(to); draw(scn, cam); }; let W = 0, H = 0;
+  studio.drawTo = main;
   r.render = (scene, camera) => {
     r.getDrawingBufferSize(size); if (size.x !== W || size.y !== H) { W = size.x; H = size.y; main.setSize(W, H); chain.forEach((c, i) => c.setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)))); }
     const auto = r.autoClear; r.setRenderTarget(main); draw(scene, camera); const calls = r.info.render.calls, tris = r.info.render.triangles; r.autoClear = false;

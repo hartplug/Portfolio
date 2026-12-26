@@ -28,7 +28,7 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand, { makeRig }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=134"), import("./brand.js"), import("./explore.js?v=132")]), meeting = import("./robot.js?v=134").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand, { makeRig }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=151"), import("./brand.js"), import("./around.js?v=153")]), meeting = import("./robot.js?v=134").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   /* Sharpness: light while the camera flies in, then a step sharper at a time for as long as this machine stays just as smooth */
   const full = Math.min(devicePixelRatio || 1, lite ? 2.6 : 2), LEVELS = [...new Set((lite ? [1.25, 1.6, 2, 2.6] : [1, 1.25, 1.5, 1.75, 2]).map((v) => Math.min(full, v)))].sort((a, b) => a - b);
@@ -60,7 +60,7 @@ async function run() {
   const bubble = $("bubble"), says = $("says"), choices = $("choices"), headAt = new THREE.Vector3(), edge = new THREE.Vector3(); let held = null; let robot = null, chasing = false, chase = 0, speed = 0; const prey = new THREE.Vector3(), spy = new THREE.Vector3();
   try { robot = (await meeting)?.makeRobot(THREE, scene, { calm, touch: lite, sky: world.sky, lamp: world.lamp, gone: world.gone, enter: nextShape, turnTo: (deg, along) => { if (rig.on && !along) return; if (rig.on) homeward(); face(-deg / 180 * Math.PI); chasing = !!along && !!robot?.far; } }); } catch (e) { console.warn("Robot unavailable:", e); }
   const speak = () => {
-    const roam = rig.on, docked = !!spin && round > .25 || round > .3 && spun && performance.now() - freed < 3200; const words = docked ? robot.words : outside > .15 || robot.state.away && (robot.top(headAt).project(camera), headAt.z > 1 || Math.abs(headAt.x) > 1.1 || Math.abs(headAt.y) > 1.2) || (round > .3 || roam) && robot.top(headAt).project(camera) && (headAt.z > 1 || Math.abs(headAt.x) > 1 || Math.abs(headAt.y) > 1.2) ? "" : mode === "desk" || mode === "fly" ? robot.words : ""; bubble.classList.toggle("is-on", !!words); const asks = !!words && mode === "desk" && robot.asking && outside === 0 && !roam; if (choices.hidden === asks) { if (!asks && choices.contains(document.activeElement)) canvas.focus?.({ preventScroll: true }); choices.hidden = !asks; bubble.classList.toggle("is-asking", asks); root.classList.toggle("is-asked", asks); } if (!words) return;
+    const roam = rig.on, docked = !!spin && !spin.quiet && roam || roam && spun && performance.now() - freed < 3200; const words = docked ? robot.words : outside > .15 || robot.state.away && (robot.top(headAt).project(camera), headAt.z > 1 || Math.abs(headAt.x) > 1.1 || Math.abs(headAt.y) > 1.2) || (round > .3 || roam) && robot.top(headAt).project(camera) && (headAt.z > 1 || Math.abs(headAt.x) > 1 || Math.abs(headAt.y) > 1.2) ? "" : mode === "desk" || mode === "fly" ? robot.words : ""; bubble.classList.toggle("is-on", !!words); const asks = !!words && mode === "desk" && robot.asking && outside === 0 && !roam; if (choices.hidden === asks) { if (!asks && choices.contains(document.activeElement)) canvas.focus?.({ preventScroll: true }); choices.hidden = !asks; bubble.classList.toggle("is-asking", asks); root.classList.toggle("is-asked", asks); } if (!words) return;
     if (says.textContent !== words) { says.setAttribute("aria-live", robot.polite ? "polite" : "off"); says.textContent = words; } // only the greeting is read out
     robot.top(headAt).project(camera); const w = bubble.offsetWidth, x = (headAt.x + 1) / 2 * innerWidth, y = (1 - headAt.y) / 2 * innerHeight; let left = Math.min(innerWidth - w - 12, Math.max(12, x - w / 2)), top = y - bubble.offsetHeight - 14, below = false;
     if (asks) { // his question never hides the monitor he points at: beside it, or on narrow screens under him
@@ -125,8 +125,8 @@ async function run() {
     path = new THREE.CatmullRomCurve3([[5.6, 6.6, 8.4], [4.3, 3.7, 6.7], [1.9, 2, 4.2]].map((p) => new THREE.Vector3(...p).multiplyScalar(far)).concat(desk.clone()), false, "centripetal");
     aims = new THREE.CatmullRomCurve3([[0, .5, .2], [0, .75, 0], [0, 1.02, -.1], [0, SCREEN.y + .02, SCREEN.z]].map((p) => new THREE.Vector3(...p)));
   }
-  /* The visitor's own camera (explore.js). It takes over from whatever is on screen, and hands back by flying to where the desk view would be */
-  const rig = makeRig(THREE, { lite, calm, screenW, screen: SCREEN }), seatPose = { at: new THREE.Vector3(), yaw: 0, pitch: 0, fov: 35 }, homeward = () => rig.leave(camera, look, () => seatPose), atSeat = () => camera.position.z > .7 && Math.abs(camera.position.x) < .75 && camera.position.y < 2 && look.clone().sub(camera.position).normalize().dot(middle.clone().sub(camera.position).normalize()) > .93;
+  /* The visitor's own camera (around.js): standing in the middle of the room and turning. It takes over from whatever is on screen, and hands back by flying to where the desk view would be */
+  const rig = makeRig(THREE, { calm }), seatPose = { at: new THREE.Vector3(), yaw: 0, pitch: 0, fov: 35 }, homeward = () => rig.leave(camera, look, () => seatPose);
   const settle = () => { size(); rig.size(camera.aspect); robot?.place(innerWidth / innerHeight < .9); };
   settle(); addEventListener("resize", settle);
 
@@ -140,23 +140,22 @@ async function run() {
   const whole = () => world.room.ready;
   /* The robot shows the whole room: one slow turn, easier at the desk, the sofa, the door and the window. Any touch hands the view over. */
   let spin = null, spun = false, freed = -1e9; const PART = 4.7;
-  const showRoom = () => { if (mode !== "desk" || !whole() || outTo) return; chasing = false; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; spin = { t: 0, from: turn, said: -1 }; toured = true; $("hint").classList.add("is-off"); robot.host(true); };
+  const showRoom = (quiet) => { if (!explore()) return; spin = { t: 0, from: 0, said: -1, quiet }; if (!quiet) robot.host(true); };
   const spinOn = (dt) => {
-    spin.t += dt; const q = Math.min(4, spin.t / PART), i = Math.min(3, Math.floor(q)), u = q - i; turn = spin.from - (i + u - Math.sin(u * TAU) / TAU * .72) * Math.PI / 2; awake();
-    const n = Math.floor(q + .42); if (n !== spin.said) { spin.said = n; const line = ["This is my office. Let’s take a slow look around.", "The sofa corner. This is where ideas start.", "The way in. It’s always good to have visitors!", robot.view, ""][n]; if (line) robot.tell(line, 3.5); }
-    if (q >= 4) { turn = spin.from; spin = null; spun = true; $("pick-tour").textContent = "Teleport with me"; turn = TAU * Math.round(turn / TAU) - TAU; robot.host(false, `That’s the whole room! ${lite ? "Tap" : "Click"} the screen to see the work, or teleport with me.`); }
+    spin.t += dt; const q = Math.min(4, spin.t / PART), i = Math.min(3, Math.floor(q)), u = q - i; rig.lead(spin.from - (i + u - Math.sin(u * TAU) / TAU * .72) * Math.PI / 2); awake();
+    const n = Math.floor(q + .42); if (n !== spin.said && !spin.quiet) { spin.said = n; const line = ["This is my office. Let’s take a slow look around.", "The sofa corner. This is where ideas start.", "The way in. It’s always good to have visitors!", robot.view, ""][n]; if (line) robot.tell(line, 3.5); }
+    if (q >= 4) { const quiet = spin.quiet; spin = null; homeward(); if (quiet) return; spun = true; $("pick-tour").textContent = "Teleport with me"; robot.host(false, `That’s the whole room! ${lite ? "Tap" : "Click"} the screen to see the work, or teleport with me.`); }
   };
-  const takeOver = () => { if (!spin) return; spin = null; spun = true; $("pick-tour").textContent = "Teleport with me"; turn = yaw; freed = performance.now(); robot.host(false); robot.tell("It’s all yours. Drag to look around!", 3); };
+  const takeOver = () => { if (!spin) return; const quiet = spin.quiet; spin = null; rig.stop(); if (quiet) return; spun = true; $("pick-tour").textContent = "Teleport with me"; turn = yaw; freed = performance.now(); robot.host(false); robot.tell("It’s all yours. Drag to look around!", 3); };
   const alone = () => { takeOver(); robot?.stay(); robot?.hush(); }; // the visitor looks around without him: no more questions
-  const toMonitor = () => { const d = middle.clone().sub(camera.position), r = d.length(); return look.clone().sub(camera.position).normalize().dot(d.divideScalar(r)) > .9 ? clamp(r, .4, 3.4) : .5; };
   const explore = () => { // from here on the camera is the visitor's
-    if (!whole() || mode !== "desk") return false; alone(); chasing = false; if (!rig.on || rig.flying) rig.take(camera, look, toMonitor()); if (outTo) lookOut(false); outside = chase = speed = turn = yaw = tilt = pitch = nod = nodTo = 0; back = backTo = 1; $("hint").classList.add("is-off"); awake(); return true; };
+    if (!whole() || mode !== "desk") return false; alone(); chasing = false; if (!rig.on || rig.flying) rig.take(camera, look); if (outTo) lookOut(false); outside = chase = speed = turn = yaw = tilt = pitch = nod = nodTo = 0; back = backTo = 1; $("hint").classList.add("is-off"); awake(); return true; };
   const turnBy = (dx, dy) => { // dx > 0 looks left
-    if (explore()) { rig.turn(dx * 1.45, dy * 1.5); return; }
+    if (explore()) { rig.turn(dx, dy); return; }
     alone(); chasing = false; turn += dx; if (!whole()) turn = clamp(turn, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy * 1.7 * (1 - round), -.12, 1.12); nodTo = clamp(nodTo + dy * round * .9, -.55, .5); $("hint").classList.add("is-off"); awake();
   };
   const face = (a) => { chasing = false; turn += wrap(a - turn); nodTo = 0; tilt = 0; awake(); $("hint").classList.add("is-off"); }; // the short way round
-  sides.forEach((b, i) => b.addEventListener("click", () => { alone(); if (rig.on) { rig.turn(i ? -Math.PI / 2 : Math.PI / 2, 0); awake(); return; } if (outTo) lookOut(false); chasing = false; const q = Math.PI / 2, d = i ? -1 : 1; turn = (Math.round(turn / q) + d) * q; nodTo = tilt = 0; keyed = true; $("hint").classList.add("is-off"); awake(); }));
+  sides.forEach((b, i) => b.addEventListener("click", () => { if (explore()) { rig.step(i ? -1 : 1); return; } alone(); chasing = false; const q = Math.PI / 2, d = i ? -1 : 1; turn = clamp((Math.round(turn / q) + d) * q, -1.1, 1.2); awake(); })); // one wall at a time
   home.addEventListener("click", () => { alone(); if (rig.on) homeward(); face(0); enter.hidden = false; });
   /* The door: come close to it and it opens a little, with a word before you go */
   const card = $("goodbye"); let cardOn = false, waved = -1e9, nearDoor = false, keyed = false;
@@ -172,16 +171,16 @@ async function run() {
     if (mode !== "desk" || !!outTo === on) return; if (on && rig.on) homeward(); chasing = false; outTo = on ? 1 : 0; if (calm) outside = outTo; view.setAttribute("aria-pressed", String(on)); $("outside-text").textContent = on ? "Back to the desk" : "Look outside"; enter.hidden = on; $("hint").classList.add("is-off"); told.classList.toggle("is-on", on); const place = $("place"); place.classList.toggle("is-on", on); place.setAttribute("aria-hidden", String(!on)); if (on) { told.textContent = tale(); world.sky.plane.soon(); } $("sky-next-text").textContent = world.sky.night ? "Change the sky" : "Send some birds"; more.hidden = !on || calm; turn = TAU * Math.round(turn / TAU); yaw = turn + wrap(yaw - turn); tilt = nodTo = 0; goodbye(false); canvas.classList.remove("is-hot"); hot = false; awake();
   };
   /* Two fingers: spreading them comes closer, pinching steps back */
-  const fingers = new Map(); let gap = 0, mid2 = null;
-  const closer = (k) => { if (explore()) { rig.zoom(k); return; } takeOver(); backTo = clamp(backTo * k, .5, lite ? 1.5 : 2.3); awake(); };
-  canvas.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch") return; fingers.set(e.pointerId, [e.clientX, e.clientY]); gap = 0; mid2 = null; });
-  addEventListener("pointermove", (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size !== 2 || mode !== "desk") return; dragged = true; const [a, b] = [...fingers.values()], d = Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); if (gap) closer(gap / d); gap = d; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (mid2 && explore()) rig.pan((m[0] - mid2[0]) / innerHeight, (m[1] - mid2[1]) / innerHeight); mid2 = m; }, { passive: true });
-  for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => { fingers.delete(e.pointerId); gap = 0; mid2 = null; });
+  const fingers = new Map(); let gap = 0;
+  const closer = (k) => { takeOver(); if (rig.on) rig.zoom(k); else backTo = clamp(backTo * k, .5, lite ? 1.4 : 1.5); awake(); };
+  canvas.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch") return; fingers.set(e.pointerId, [e.clientX, e.clientY]); gap = 0; });
+  addEventListener("pointermove", (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size !== 2 || mode !== "desk") return; dragged = true; const [a, b] = [...fingers.values()], d = Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); if (gap) closer(gap / d); gap = d; }, { passive: true });
+  for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => { fingers.delete(e.pointerId); gap = 0; });
   /* Places to stand, one press each */
-  const views = $("views"), reset = $("view-reset"); for (const b of views.querySelectorAll("[data-view]")) b.addEventListener("click", () => { if (!explore()) return; goodbye(false); rig.place(b.dataset.view, camera, look); });
-  reset.addEventListener("click", () => home.click());
+  const views = $("views"); $("look-around").addEventListener("click", () => { goodbye(false); if (calm) explore(); else showRoom(true); if (rig.on) { $("hint").classList.remove("is-off"); setTimeout(() => $("hint").classList.add("is-off"), 5000); } });
+
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-  addEventListener("keydown", (e) => { if (mode !== "desk" || e.metaKey || e.ctrlKey || e.altKey || !whole()) return; const s = .16, k = e.key.toLowerCase(), go2 = { w: [s, 0, 0], s: [-s, 0, 0], a: [0, -s, 0], d: [0, s, 0], e: [0, 0, .1], q: [0, 0, -.1] }[k]; if (go2) { explore(); rig.walk(...go2); } else if (k === "+" || k === "=") closer(.88); else if (k === "-") closer(1.14); else if (k === "0" && (rig.on || round > .5)) home.click(); });
+  addEventListener("keydown", (e) => { if (mode !== "desk" || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === "+" || e.key === "=") closer(.88); else if (e.key === "-") closer(1.14); else if (e.key === "0" && rig.on) home.click(); });
   /* The robot's offers */
   $("pick-work").addEventListener("click", () => go());
   $("pick-tour").addEventListener("click", () => { if (calm) { robot.hush(); sides[1].click(); } else if (!spun && whole()) showRoom(); else { toured = true; robot.tour(); } $("hint").classList.add("is-off"); awake(); });
@@ -194,10 +193,10 @@ async function run() {
   const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, smooth = (t) => t * t * t * (t * (6 * t - 15) + 10);
 
   const arrive = () => {
-    mode = "desk"; state("desk"); enter.hidden = false; view.hidden = false; say(""); { const a = parseFloat(new URLSearchParams(location.search).get("look")); if (a) (async () => { while (!whole()) await wait(100); face(-a * Math.PI / 180); if (calm) yaw = turn; })(); } // ?look=180 arrives facing the door
+    mode = "desk"; state("desk"); enter.hidden = false; view.hidden = false; say(""); { const a = parseFloat(new URLSearchParams(location.search).get("look")); if (a) (async () => { while (!whole()) await wait(100); if (explore()) rig.face(-a * Math.PI / 180); })(); } // ?look=180 arrives facing the door
     $("enter-text").textContent = lite ? "Tap the screen to enter" : "Click the screen to enter";
     enter.focus({ preventScroll: true }); if (robot && !robot.alive) setTimeout(() => robot.start(resting ? "" : "back", camera), 300); robot?.arrived();
-    $("hint").textContent = lite ? "Drag to look round · pinch to zoom · two fingers to move" : "Drag to look round · scroll to zoom · right-drag to move"; $("hint").hidden = false; setTimeout(() => $("hint").classList.add("is-off"), 9000); // it sits over the keyboard, where the robot works
+    $("hint").textContent = "Drag to look around"; $("hint").hidden = false; setTimeout(() => $("hint").classList.add("is-off"), 9000); // it sits over the keyboard, where the robot works
   };
   const begin = () => {
     boot.classList.add("is-off"); boot.inert = true; clock = 0;
@@ -221,8 +220,8 @@ async function run() {
   addEventListener("pointermove", (e) => {
     if (drag && drag.id === e.pointerId) {
       if (!dragged && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) { dragged = true; canvas.classList.add("is-dragging"); if (drag.him) drag.held = robot.grab(); }
-      if (dragged && drag.held) { onScreen(e); robot.carry(ray); awake(); } else if (dragged && mode === "desk" && !drag.him && fingers.size < 2) { if (drag.pan && explore()) rig.pan((e.clientX - drag.x) / innerHeight, (e.clientY - drag.y) / innerHeight); else turnBy((e.clientX - drag.x) / innerWidth * (lite ? 2.2 : 2.6), (e.clientY - drag.y) / innerHeight * .9); }
-      { const t = performance.now(), v = (e.clientX - drag.x) / innerWidth * (lite ? 2.2 : 2.6) * 1.45 / Math.max(.008, (t - (drag.t || t - 16)) / 1000); drag.v = (drag.v || 0) * .6 + v * .4; drag.t = t; }
+      if (dragged && drag.held) { onScreen(e); robot.carry(ray); awake(); } else if (dragged && mode === "desk" && !drag.him && fingers.size < 2) { const p = rig.on ? rig.perPixel : 0; if (p) turnBy((e.clientX - drag.x) / innerHeight * p, (e.clientY - drag.y) / innerHeight * p * .8); else turnBy((e.clientX - drag.x) / innerWidth * (lite ? 1.4 : 1.6), (e.clientY - drag.y) / innerHeight * .8); }
+      { const t = performance.now(), v = (e.clientX - drag.x) / innerHeight * rig.perPixel / Math.max(.008, (t - (drag.t || t - 16)) / 1000); drag.v = (drag.v || 0) * .6 + v * .4; drag.t = t; }
       drag.x = e.clientX; drag.y = e.clientY;
     }
     if (e.pointerType === "touch") return;
@@ -285,7 +284,7 @@ async function run() {
       ball.phi = clamp(ball.phi - pitch + sy * .4 * s - (.05 + Math.sin(now / 7400) * .05) * drift - wide * .06, .35, 1.54);
       const lift = soft(.12, 1, pitch) * (mode === "desk" ? 1 : 0) * (1 - round); // pulled down: the view rises and settles on the desk itself, close enough that the walls never end in the picture
       if (lift > 0) { aim.y -= .34 * lift; aim.z += .26 * lift; ball.radius *= 1 - .1 * lift; ball.radius = Math.min(ball.radius, Math.max(1.2, (3.75 - aim.y) / Math.cos(ball.phi))); }
-      camera.position.setFromSpherical(ball).add(aim); look.copy(aim); world.room.above = lift > 0;
+      camera.position.setFromSpherical(ball).add(aim); look.copy(aim); world.room.above = lift > 0 || mode === "fly" || mode === "wait";
       if (mode === "desk") camera.position.x = Math.max(-3.05, camera.position.x); // stay on this side of the left wall
       { // from the desk out into the room, and round
         round = mode === "desk" && whole() ? soft(.5, 1.12, Math.abs(wrap(yaw))) : 0; nod += (nodTo - nod) * k; if (round < .02) nodTo = 0;
@@ -309,9 +308,9 @@ async function run() {
       if (rig.on) { front.subVectors(look, camera.position).normalize(); seatPose.at.copy(camera.position); seatPose.yaw = Math.atan2(-front.x, -front.z); seatPose.pitch = Math.asin(clamp(front.y, -1, 1)); seatPose.fov = camera.fov; if (rigFov) { camera.position.copy(rigAt); look.copy(rigLook); camera.fov = rigFov; } rig.apply(dt, camera, look); rigAt.copy(camera.position); rigLook.copy(look); rigFov = rig.on ? camera.fov : 0; camera.updateProjectionMatrix(); } else rigFov = 0;
       front.subVectors(look, camera.position).normalize(); if (site) site.element.style.visibility = camera.position.z < SCREEN.z + .01 || outside > .7 && !rig.on || front.dot(ahead.subVectors(middle, camera.position).normalize()) < .25 ? "hidden" : "";
       if (mode === "desk") { // the buttons follow what you are looking at
-        const away = (round > .5 || rig.on && !rig.leaving && !atSeat()) && !outTo; views.hidden = !whole() || !!outTo; reset.hidden = !(rig.on && !rig.leaving || round > .5); if (home.hidden === away) { home.hidden = !away; enter.hidden = away || !!outTo; if (away && !rig.on && document.activeElement === document.body) home.focus({ preventScroll: true }); }
+        const away = (round > .5 || rig.on && !rig.leaving) && !outTo; views.hidden = !whole() || !!outTo || away; if (home.hidden === away) { home.hidden = !away; enter.hidden = away || !!outTo; if (away && document.activeElement === document.body) home.focus({ preventScroll: true }); }
         if (whole() && sides[0].hidden) sides.forEach((b) => { b.hidden = false; });
-        if (round > .85 && !toured && !chasing && !calm) { toured = true; $("hint").textContent = `${lite ? "Tap" : "Click"} a shelf, the sofa or the window ledge: the robot will take you there`; $("hint").classList.remove("is-off"); setTimeout(() => $("hint").classList.add("is-off"), 6500); }
+
         const at = rig.on ? rig.yaw : yaw, facing = !rig.on && round > .9 && Math.abs(wrap(yaw - Math.PI)) < .3; if (facing && keyed && Math.abs(yaw - turn) < .05) { keyed = false; if (performance.now() - waved > 1500) goodbye(true); } if (cardOn && Math.abs(wrap(at - Math.PI)) > 1) { goodbye(false); atDoor(false); }
         if (!facing && Math.abs(yaw - turn) < .05) keyed = false;
       }
@@ -332,10 +331,10 @@ async function run() {
   addEventListener("pageshow", (e) => { if (!e.persisted) return; root.classList.remove("is-fading", "is-entering"); glide = 1; last = performance.now(); awake(); size(); arrive(); });
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (mode !== "gone") { mode = "gone"; leave(false); } });
 
-  state("ready"); world.sky.load().then(() => { if (calm) world.sky.settle(); }); const dressed = monitorFirst.then(() => world.finish(renderer)).then(() => world.warm(renderer)); dressed.then(() => { drawn = 0; }, () => {}); monitorFirst.then(() => world.room.load(dressed.catch(() => {}), renderer)).then(() => { drawn = 0; root.dataset.room = world.room.ready ? "whole" : "open"; }).catch((e) => console.warn("The room stays open at the back:", e)); dressed.then(async () => { root.dataset.surfaces = "full"; while (mode !== "desk") await wait(250); return world.lamp.prepare(renderer, robot?.body || []); }).then(() => world.sky.dress(renderer).then(() => { drawn = 0; root.dataset.city = "ready"; }, (e) => console.warn("The drawn city stays:", e))).then(() => { root.dataset.lamp = world.lamp.ready ? "ready" : "fixed"; world.sky.further(); }).catch((e) => console.warn("The lamp stays lit:", e));
+  state("ready"); world.sky.load().then(() => { if (calm) world.sky.settle(); }); world.room.above = true; const furnished = world.room.load(null, renderer).then(() => { drawn = 0; root.dataset.room = world.room.ready ? "whole" : "open"; }).catch((e) => console.warn("The room stays open at the back:", e)); const dressed = Promise.all([monitorFirst, furnished]).then(() => world.finish(renderer)).then(() => world.warm(renderer)); dressed.then(() => { drawn = 0; }, () => {}); dressed.then(async () => { root.dataset.surfaces = "full"; while (mode !== "desk") await wait(250); return world.lamp.prepare(renderer, robot?.body || []); }).then(() => world.sky.dress(renderer).then(() => { drawn = 0; root.dataset.city = "ready"; }, (e) => console.warn("The drawn city stays:", e))).then(() => { root.dataset.lamp = world.lamp.ready ? "ready" : "fixed"; world.sky.further(); }).catch((e) => console.warn("The lamp stays lit:", e));
   if (returning) { begin(); return; }
   await wait(pace); say(calm ? "Ready." : "Ready when you are.");
-  start.hidden = false; start.onclick = begin; start.focus({ preventScroll: true });
+  start.hidden = false; start.onclick = async () => { start.onclick = null; if (!whole()) { say("Opening the door…"); await Promise.race([furnished, wait(2500)]); } begin(); }; // a slow line: the plants and the sofa may need a moment more start.focus({ preventScroll: true });
 }
 
 /* Spare screen for phones, used only when the picture of the main page can't load */

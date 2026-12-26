@@ -35,3 +35,5 @@
 /* hold the space until the script fills it, so nothing below jumps */
 .ds-cards:empty { min-height: 316px; } .ds-stucks:empty { min-height: 96px; } .ds-steps:empty { min-height: 190px; }
 @media (max-width: 1000px) { .ds-cards:empty { min-height: 316px; } } @media (max-width: 700px) { .ds-cards:empty { min-height: 390px; } .ds-steps:empty { min-height: 700px; } }
+
+@media (max-width: 620px) { .is-plain .ds-stage { height: 320px; } } /* the note about 3D stays clear of the two clocks */

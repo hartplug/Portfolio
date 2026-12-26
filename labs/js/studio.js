@@ -107,13 +107,20 @@ export class Kit {
   screws(w, d, y, r = .028) { for (const x of [-1, 1]) for (const z of [-1, 1]) this.add(new THREE.CylinderGeometry(r, r, .02, 14), "metal", x * w / 2, y, z * d / 2); }
   bake() {
     this.group.updateMatrixWorld(true);
-    const by = new Map(), gone = [], inv = this.group.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
+    const by = new Map(), gone = [], inv = this.group.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), m3 = new THREE.Matrix3();
     const walk = (o) => { if (o.userData.live) return; if (o.isMesh) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); gone.push(o); } o.children.forEach(walk); };
     this.group.children.forEach(walk);
     for (const [mat, list] of by) {
-      const parts = list.map((o) => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); return g.applyMatrix4(m4.multiplyMatrices(inv, o.matrixWorld)); });
-      const n = parts.reduce((s, g) => s + g.attributes.position.count, 0), out = new THREE.BufferGeometry();
-      for (const [name, size] of [["position", 3], ["normal", 3], ["uv", 2]]) { const a = new Float32Array(n * size); let at = 0; parts.forEach((g) => { a.set(g.attributes[name].array, at); at += g.attributes[name].array.length; }); out.setAttribute(name, new THREE.BufferAttribute(a, size)); }
+      const n = list.reduce((s, o) => s + (o.geometry.index || o.geometry.attributes.position).count, 0), out = new THREE.BufferGeometry(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let at = 0;
+      for (const o of list) { // each piece is written straight into the merged one: no copies in between
+        const e = m4.multiplyMatrices(inv, o.matrixWorld).elements, f = m3.getNormalMatrix(m4).elements, { position, normal, uv } = o.geometry.attributes, p = position.array, q = normal.array, t = uv.array, idx = o.geometry.index?.array, c = idx ? idx.length : position.count;
+        for (let i = 0; i < c; i++, at++) {
+          const v = idx ? idx[i] : i, a = v * 3, b = at * 3, x = p[a], y = p[a + 1], z = p[a + 2], k = q[a], l = q[a + 1], m = q[a + 2], nx = f[0] * k + f[3] * l + f[6] * m, ny = f[1] * k + f[4] * l + f[7] * m, nz = f[2] * k + f[5] * l + f[8] * m, s = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+          P[b] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[b + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[b + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+          N[b] = nx * s; N[b + 1] = ny * s; N[b + 2] = nz * s; U[at * 2] = t[v * 2]; U[at * 2 + 1] = t[v * 2 + 1];
+        }
+      }
+      out.setAttribute("position", new THREE.BufferAttribute(P, 3)); out.setAttribute("normal", new THREE.BufferAttribute(N, 3)); out.setAttribute("uv", new THREE.BufferAttribute(U, 2));
       const mesh = new THREE.Mesh(out, mat); mesh.castShadow = mat !== this.m.glass && mat !== this.m.trim; mesh.receiveShadow = mat !== this.m.trim;
       if (mat === this.m.glass) mesh.renderOrder = 3; this.group.add(mesh);
     }
@@ -170,6 +177,7 @@ export function conduit(scene, curve, { r = .035, sheath = true, segments = 120 
     tick(dt) { const k = 1 - Math.exp(-dt * 8); u.tone.value.lerp(to.tone, k); u.base.value += (to.base - u.base.value) * k; u.flow.value += (to.flow - u.flow.value) * k; u.time.value += dt * 2.1; },
   };
 }
+
 
 /* ---------- the studio ---------- */
 function environment(renderer) { // softboxes, seen only in reflections
@@ -282,7 +290,7 @@ export function createStudio({ canvas, layer, view, floor = 15, shadow = 13, shi
     camera.updateProjectionMatrix(); labels.forEach((l) => { l.w = 0; }); studio.wake();
   };
   new ResizeObserver(resize).observe(canvas);
-  let raf = 0, last = 0, seen = true, count = 0, pace60 = 1 / 60, before = 0, full = 1, settled = false; studio.time = 0; studio.drawn = 0;
+  let held = true, raf = 0, last = 0, seen = true, count = 0, pace60 = 1 / 60, before = 0, full = 1, settled = false; studio.time = 0; studio.drawn = 0;
   const frame = (now) => {
     if (!seen || document.hidden) { raf = 0; return; }
     const real = last ? (now - last) / 1000 : 1 / 60, dt = Math.min(.05, real); last = now; studio.time += dt;
@@ -300,11 +308,19 @@ export function createStudio({ canvas, layer, view, floor = 15, shadow = 13, shi
     }
     raf = requestAnimationFrame(frame); // raf stays set during a frame, so wake() cannot start a second loop
   };
-  studio.wake = () => { if (!raf && seen && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
+  studio.wake = () => { if (!raf && !held && seen && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; studio.wake(); }, { rootMargin: "80px" }).observe(canvas);
   document.addEventListener("visibilitychange", studio.wake);
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); studio.lost?.(); });
   studio.info = () => ({ dpr, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, frames: studio.drawn });
-  studio.start = () => { retheme(); resize(); };
+  /* The graphics programs are prepared in the background first, so the first picture does not freeze the page. Resolves when the drawing begins. */
+  studio.start = async () => {
+    retheme(); resize();
+    try {
+      renderer.setRenderTarget(studio.drawTo || null); renderer.compile(scene, camera); renderer.setRenderTarget(null);
+      const all = [...renderer.info.programs]; for (let i = 0; i < 120 && !all.every((p) => p.isReady?.() ?? true); i++) await new Promise((r) => setTimeout(r, 25));
+    } catch { renderer.setRenderTarget(null); }
+    held = false; studio.wake();
+  };
   return studio;
 }

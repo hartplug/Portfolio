@@ -120,6 +120,18 @@
   let width = 0;
   const draw = () => { if (!seen || !hands[0].clientWidth || hands[0].clientWidth === width) return; width = hands[0].clientWidth; build(); };
   picture.addEventListener("load", () => { (document.fonts?.ready ?? Promise.resolve()).then(() => { seen = true; draw(); }); });
-  picture.src = "images/hand-left.jpg";
+  const near = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) return; near.disconnect(); picture.src = "images/hand-left.jpg"; }, { rootMargin: "1200px" }); near.observe(footer); // only fetched on the way down
   addEventListener("resize", draw);
+})();
+
+/* The next page is fetched as soon as the pointer rests on its link (or a finger touches it), so it opens without the wait. Only pages of this site; nothing on a data-saving connection. */
+(() => {
+  if (top !== self || navigator.connection?.saveData) return;
+  const done = new Set([location.pathname]);
+  const fetchPage = (event) => {
+    const a = event.target.closest?.("a[href]"); if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+    const u = new URL(a.href); if (u.origin !== location.origin || done.has(u.pathname) || !/(\/|\.html)$/.test(u.pathname)) return;
+    done.add(u.pathname); const l = document.createElement("link"); l.rel = "prefetch"; l.href = u.pathname + u.search; document.head.append(l);
+  };
+  for (const type of ["pointerover", "touchstart", "focusin"]) document.addEventListener(type, fetchPage, { passive: true });
 })();

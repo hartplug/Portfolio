@@ -1,5 +1,6 @@
 /* Infrastructure Observatory: the request plant. Every capsule is one request; every machine is one AWS service. mountObservatory(root) is self-contained. */
 import { THREE, TONE, calm, createStudio, supported, conduit, route, smooth, clamp } from "./studio.js";
+import { breathe } from "./breathe.js";
 import * as P from "./plant-parts.js";
 import { hall, bloom } from "./plant-hall.js";
 import { Timeline } from "./timeline.js";
@@ -49,13 +50,13 @@ export function mountObservatory(root, ui = null) {
   run.addEventListener("click", simulate);
   if (!supported()) { root.classList.add("is-plain"); draw(); return (root.lab = { simulate, choose, timeline }); }
 
-  function build() {
+  async function build() { // in small steps: the page stays free in between
     const wide = () => !ui && matchMedia("(min-width: 1100px)").matches, tops = [4.65, 3.15, 1.65, .15], zed = [-7.5, -2.6, 2.3, 7.2], W = 17.2, D = 4.7, E = 10, tierOf = ["edge", "security", "compute", "data"];
     const studio = createStudio({ canvas, layer, floor: 15, shadow: 20, shift: () => (wide() ? [184, 0] : [0, 0]), view: { target: [ui ? 2.7 : 3.5, 2.7, .6], r: ui ? 32 : 32.5, th: .5, ph: 1.13, min: 6, max: 52, pan: 13, near: 13, far: 47, aspect: matchMedia("(max-width: 620px)").matches ? 1.3 : 1.62 } }), { scene, renderer } = studio;
-    const place = hall(studio, { tops, zed, W, D }); if (!studio.low) bloom(studio, .42); renderer.toneMappingExposure = 1.12;
+    await breathe(); const place = hall(studio, { tops, zed, W, D }); if (!studio.low) bloom(studio, .42); renderer.toneMappingExposure = 1.12;
     /* machines */
     const at = {}, dev = {}, spots = { route53: [-5.7, 0, P.route53], igw: [0, 0, P.gateway], alb: [5.6, 0, P.balancer], api: [4.3, 1, P.api], iam: [-4.4, 1, P.iam], compute: [-3.6, 2, P.servers], containers: [4.7, 2, P.containers], rds: [0, 3, P.rds], cloudwatch: [14.2, -1, P.tower] };
-    for (const [id, [x, i, make]] of Object.entries(spots)) { const d = make(), g = d.kit.group, p = g.position; p.set(x, i < 0 ? 0 : tops[i], i < 0 ? 1 : zed[i]); scene.add(g); studio.kits.push(d.kit); dev[id] = d; at[id] = p.clone(); const [w, dp] = d.kit.size; studio.blob(p.x, p.z, w * 1.35, dp * 1.4, p.y + .03, .7);
+    for (const [id, [x, i, make]] of Object.entries(spots)) { await breathe(); const d = make(), g = d.kit.group, p = g.position; p.set(x, i < 0 ? 0 : tops[i], i < 0 ? 1 : zed[i]); scene.add(g); studio.kits.push(d.kit); dev[id] = d; at[id] = p.clone(); const [w, dp] = d.kit.size; studio.blob(p.x, p.z, w * 1.35, dp * 1.4, p.y + .03, .7);
       studio.target(id, new THREE.Box3(new THREE.Vector3(p.x - w / 2, p.y, p.z - dp / 2), new THREE.Vector3(p.x + w / 2, p.y + d.h, p.z + dp / 2)));
       const el = document.createElement("button"); el.type = "button"; el.className = "lab-label"; el.innerHTML = `<b>${NODES[id].name}</b><span>${NODES[id].ms ? NODES[id].ms + " ms" : "async"}</span>`; el.onclick = () => choose(id, true); el.onpointerenter = () => { hover = id; light(); }; el.onpointerleave = () => { hover = null; light(); }; d.label = studio.label(el, new THREE.Vector3(p.x, p.y + d.h + .15, p.z), 1 + (ORDER.indexOf(id) % 2)); }
 
@@ -67,6 +68,7 @@ export function mountObservatory(root, ui = null) {
     const marks = paths.map((set, q) => set.map((path, i) => [[at.route53.x, a0, z0], [0, a0, z0], [ax, a0, z0 + (q ? -1 : 1)], [at.api.x + .55, a1, z1], [at.iam.x - .1, a1, z1], [cx + P.RACKS[i], tops[2] + P.DROP, z2], [at.containers.x, a2, z2], [0, a3, zc]].map((m) => find(path, ...m)))), headAt = find(paths[0][0], -7.3, HY - .9, z2), exitAt = find(paths[0][0], -4, a3, zf);
 
     /* glass tubes, brass collars and posts */
+    await breathe();
     const tubeKit = new P.Part(); tubeKit.m.glass.opacity = .16; tubeKit.m.glass.color.set(0x9fc4d8); const tube = (pts, floor = true) => { const c = route(pts, .95), len = c.getLength(), T = new THREE.Vector3(0, 1, 0), geo = new THREE.TubeGeometry(Object.assign(new THREE.Curve(), { getPoint: (t, o = new THREE.Vector3()) => o.copy(c.getPointAt(clamp(t))), getPointAt: (t, o = new THREE.Vector3()) => o.copy(c.getPointAt(clamp(t))) }), Math.max(12, Math.round(len * 5)), .215, 16); tubeKit.add(geo, "glass"); const n = Math.max(1, Math.round(len / 1.7)); for (let i = 0; i <= n; i++) { const f = clamp(i / n, .003, .997), p = c.getPointAt(f), m = tubeKit.add(new THREE.TorusGeometry(.225, .032, 8, 24), "brass", p.x, p.y, p.z); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), c.getTangentAt(f)); if (floor && i && i < n && Math.abs(c.getTangentAt(f).y) < .3) { const base = Math.abs(p.x) > W / 2 || p.z > zed[3] + D / 2 ? 0 : tops.find((y) => y < p.y - .5) ?? 0; if (p.y - base < 6) { tubeKit.cyl(.045, p.y - .22 - base, "steel", p.x, (p.y - .22 + base) / 2, p.z); tubeKit.cyl(.13, .05, "metal", p.x, base + .03, p.z); } } } };
     const X = (id, d) => at[id].x + d, down = (s, y1, y2, za, zb, x1, x2) => tube([[x1, y1, za], [s * E, y1, za], [s * E, y1, za + 1.6], [s * E, y2, zb - 1.6], [s * E, y2, zb], [x2, y2, zb]]);
     tube([[-18.4, a0, z0], [X("route53", -1.45), a0, z0]]); tube([[X("route53", 1.45), a0, z0], [X("igw", -1.12), a0, z0]]); tube([[X("igw", 1.12), a0, z0], [X("alb", -1.45), a0, z0]]); down(1, a0, a1, z0, z1, X("alb", 1.45), X("api", 1.85)); tube([[X("api", -1.85), a1, z1], [X("iam", 2.5), a1, z1]]); down(-1, a1, a2, z1, z2, X("iam", -1.45), -7.95);
@@ -74,6 +76,7 @@ export function mountObservatory(root, ui = null) {
     P.RACKS.forEach((r) => { tubeKit.cyl(.3, .5, "metal", cx + r, HY - .32, z2, "y", 24); tubeKit.cyl(.33, .08, "brass", cx + r, HY - .1, z2, "y", 24); }); for (const [x, y, z] of [[X("iam", 2.5), a1, z1], [-18.3, a0, z0], [-18.3, a3, zf]]) { tubeKit.cyl(.34, .16, "metal", x, y, z, "x"); tubeKit.hoop(.33, .04, "brass", x, y, z, "x"); } tubeKit.cyl(.26, .8, "dark", 0, a3, zf - .02, "x"); tubeKit.cyl(.24, .5, "dark", 0, a3, zf - .3, "z"); tubeKit.bake(); scene.add(tubeKit.group); studio.kits.push(tubeKit); tubeKit.base.glass = new THREE.Color(0x9fc4d8);
 
     /* cables from every deck to the control tower */
+    await breathe();
     const cw = at.cloudwatch, sense = [0, 1, 2, 3].map((i) => { const y = Math.max(.12, tops[i] - .45), z = zed[i] + .6, x = 11.4 + i * .16; return conduit(scene, route([[W / 2, y, z], [x, y, z], [x, .1, z], [x, .1, cw.z + (i - 1.5) * .4], [cw.x - 1.5, .1, cw.z + (i - 1.5) * .4]], .3), { r: .035 }); }); studio.conduits.push(...sense);
 
     /* the requests */
@@ -117,9 +120,10 @@ export function mountObservatory(root, ui = null) {
       begin() { studio.reset(); hero = { rack: freeServer(), th: .5 }; heroMark = marks[0][hero.rack]; stepAt = -1; light(); },
       travel(i, k) { const path = paths[0][hero.rack], e = smooth(k); heroBand.visible = true; packet.show(true); packet.group.children[0].visible = false; if (i < 8) { const a = i ? heroMark[i - 1] : 2, s = a + (heroMark[i] - a) * e; spot(path, s, pa); spot(path, s + .1, pb); hero.th = { 0: .35, 1: .35, 2: .4, 3: .55, 4: .75, 5: .1, 6: .25, 7: .35 }[i]; } else { cable.getPointAt(e, pa); cable.getPointAt(Math.min(1, e + .01), pb); if (e >= .99) pb.set(pa.x, pa.y + 1, pa.z); hero.th = .5; } heroBand.position.copy(pa); packet.group.position.copy(pa); heroBand.quaternion.setFromUnitVectors(up, pb.sub(pa).normalize()); },
       work(id, v) { idHero = v ? id : null; if (v && id === "rds") { dev.rds.copy(); count++; } if (v && id === "cloudwatch") dev.cloudwatch.bump(); light(); }, end(ok) { const was = hero; hero = null; idHero = null; heroBand.visible = false; packet.show(false); if (was && follow?.checked) studio.reset(); light(); } };
-    const setOn = LOADS.normal.on; dev.compute.on = [0, 1, 2, 3].map((i) => (i < setOn ? 1 : 0)); studio.start(); light(); root.classList.add("is-ready"); root.lab = { studio, timeline, choose, chooseTier, simulate, S, caps, exitAt };
+    const setOn = LOADS.normal.on; dev.compute.on = [0, 1, 2, 3].map((i) => (i < setOn ? 1 : 0)); light(); clearInterval(plain); root.lab = { studio, timeline, choose, chooseTier, simulate, S, caps, exitAt };
     $("[data-reset]").onclick = () => { choose(null); chooseTier(null); }; $("[data-in]").onclick = () => studio.zoom(.8); $("[data-out]").onclick = () => studio.zoom(1.25);
+    await breathe(); await studio.start(); if (S) root.classList.add("is-ready");
   }
-  draw(); try { build(); } catch (e) { console.error(e); root.classList.add("is-plain"); S = null; }
+  draw(); build().catch((e) => { console.error(e); root.classList.add("is-plain"); S = null; });
   return root.lab;
 }
