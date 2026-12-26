@@ -4,9 +4,10 @@ export function makeRig(T, { lite, calm, screenW, screen }) {
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2, near = (a) => a - TAU * Math.round(a / TAU), soft = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, RAD = Math.PI / 180;
   const LO = V(-3.08, .14, -1.02), HI = V(3.12, 2.72, 3.98), MID = V(0, screen.y, screen.z), LOWP = -1.42, HIGHP = 1.42;
   /* what stands in the room: [x0, y0, z0, x1, y1, z1], with a hand's width kept clear all round */
-  const w = screenW / 2, THINGS = [[-1.17, .7, -.48, 1.17, .78, .48], [-1.07, .1, -.42, -.45, .7, .42], [-1.05, .3, -.4, 1.05, .7, -.36], [-w, .9, -.21, w, 1.5, -.11], [.9, 0, .74, 1.46, 1.2, 1.3], [2.08, 0, -1.2, 2.76, 2, -.38], [2.36, 0, 1.34, 3.3, .86, 3.26], [1.71, 0, 2.03, 2.25, .5, 2.57], [2.84, 0, -.1, 3.3, .92, .94], [-2.85, 0, -.85, -2.25, 1.15, -.25], [-3.12, 0, 3.02, -2.56, 2.1, 3.58], [2.72, 0, 3.6, 3.12, 1.66, 4], [-2.9, 1.24, -1.2, -1.94, 2.05, -.95]], GAP = .11;
+  /* the rack is counted right into its corner: nobody can stand behind it or on it */
+  const w = screenW / 2, THINGS = [[-1.17, .7, -.48, 1.17, .78, .48], [-1.07, .1, -.42, -.45, .7, .42], [-1.05, .3, -.4, 1.05, .7, -.36], [-w, .9, -.21, w, 1.5, -.11], [.9, 0, .74, 1.46, 1.2, 1.3], [2.08, 0, -1.2, 3.3, 2.9, -.38], [2.36, 0, 1.34, 3.3, .86, 3.26], [1.71, 0, 2.03, 2.25, .5, 2.57], [2.84, 0, -.1, 3.3, .92, .94], [-2.85, 0, -.85, -2.25, 1.15, -.25], [-3.12, 0, 3.02, -2.56, 2.1, 3.58], [2.72, 0, 3.6, 3.12, 1.66, 4], [-2.9, 1.24, -1.2, -1.94, 2.05, -.95]], GAP = .11;
   const goal = { t: V(), yaw: 0, pitch: 0, r: 2, wide: 1 }, now = { t: V(), yaw: 0, pitch: 0, r: 2 }, fwd = V(), side = V(), up = V(), p = V(), q = V(), push = V(), pushing = V(), pose = { at: V(), yaw: 0, pitch: 0, fov: 35 };
-  let on = false, base = 35, baseTo = null, flight = null, slim = false, first = true, speed = 0;
+  let on = false, base = 35, baseTo = null, flight = null, slim = false, first = true, speed = 0, spin = 0;
   const aimOf = (yaw, pitch, out) => out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   const inRoom = (v, e = 0) => v.set(clamp(v.x, LO.x - e, HI.x + e), clamp(v.y, LO.y - e, HI.y + e), clamp(v.z, LO.z - e, HI.z + e));
   const clear = (v, out, GAP = .11) => { out.set(0, 0, 0); for (const b of THINGS) { const x = v.x + out.x, y = v.y + out.y, z = v.z + out.z, a = [x - b[0] + GAP, b[3] + GAP - x, y - b[1] + GAP, b[4] + GAP - y, z - b[2] + GAP, b[5] + GAP - z]; if (Math.min(...a) <= 0) continue;
@@ -30,6 +31,7 @@ export function makeRig(T, { lite, calm, screenW, screen }) {
     lounge: () => ({ at: V(-.35, 1.5, 1.15), to: V(2.75, .85, slim ? 2.3 : 2.05), fov: slim ? 74 : 54 }),
   };
   const fly = (to, done, cam, look) => {
+    spin = 0;
     const from = read(cam, look, { at: V() }), end = to(), a0 = Math.atan2(from.at.x - MID.x, from.at.z - MID.z), a1 = Math.atan2(end.at.x - MID.x, end.at.z - MID.z); let da = near(a1 - a0), dy = near(end.yaw - from.yaw); if (Math.abs(da) > 2.9 && da > 0) da -= TAU; // round by the window side, where there is room
     if (Math.abs(da) > .8 && da * dy < 0 && Math.abs(dy + TAU * Math.sign(da)) < 5) dy += TAU * Math.sign(da);
     flight = { to, done, from, a0, da, dy, t: 0, long: calm ? .001 : clamp(.85 + .32 * Math.abs(da) + .12 * from.at.distanceTo(end.at) + .14 * Math.abs(dy), .9, 2.4) }; push.set(0, 0, 0); on = true;
@@ -46,18 +48,21 @@ export function makeRig(T, { lite, calm, screenW, screen }) {
     /* take over from wherever the camera is, without a jump. r: how far away the thing is that it turns about */
     take(cam, look, r) { if (on && !flight) return; const f = read(cam, look, { at: V() }); flight = null; aimOf(f.yaw, f.pitch, fwd); goal.r = r; goal.yaw = f.yaw; goal.pitch = clamp(f.pitch, LOWP, HIGHP); goal.t.copy(f.at).addScaledVector(fwd, r); base = f.fov; baseTo = null; settle(); clear(f.at, push); push.set(0, 0, 0); on = true; first = false; },
     turn(dx, dy) { // far things you walk round; standing close, you look about
-      goal.yaw += dx; const round = goal.r > .9, next = clamp(goal.pitch + dy * (round ? -1 : 1), LOWP, HIGHP);
+      spin = 0; goal.yaw += dx; const round = goal.r > .9, next = clamp(goal.pitch + dy * (round ? -1 : 1), LOWP, HIGHP);
       if (round && next > .42 && next > goal.pitch) { // low enough: from here the camera stays where it is and looks up, instead of sinking under the desk
         aimOf(goal.yaw, goal.pitch, fwd); p.copy(goal.t).addScaledVector(fwd, -Math.min(goal.r, reach(goal.t, side.copy(fwd).negate()))); goal.pitch = next; aimOf(goal.yaw, next, fwd); goal.r = Math.max(.95, Math.min(goal.r, reach(p, fwd))); goal.t.copy(p).addScaledVector(fwd, goal.r); return; }
       goal.pitch = next; },
-    pan(dx, dy) { const s = 2 * Math.tan(base * RAD / 2) * clamp(Math.min(goal.r, 3), .8, 3); aimOf(goal.yaw, goal.pitch, fwd); side.set(Math.cos(goal.yaw), 0, -Math.sin(goal.yaw)); up.crossVectors(side, fwd); goal.t.addScaledVector(side, -dx * s).addScaledVector(up, dy * s); inRoom(goal.t, .2); baseTo = null; },
-    walk(ahead, right, rise) { aimOf(goal.yaw, 0, fwd); goal.t.addScaledVector(fwd, ahead); goal.t.x += Math.cos(goal.yaw) * right; goal.t.z -= Math.sin(goal.yaw) * right; goal.t.y += rise; inRoom(goal.t, .2); baseTo = null; },
+    /* let go while still dragging: the view glides on a little and comes to rest */
+    glide(v) { if (on && !flight && !calm) spin = clamp(v, -2.6, 2.6); }, stop() { spin = 0; },
+    pan(dx, dy) { spin = 0; const s = 2 * Math.tan(base * RAD / 2) * clamp(Math.min(goal.r, 3), .8, 3); aimOf(goal.yaw, goal.pitch, fwd); side.set(Math.cos(goal.yaw), 0, -Math.sin(goal.yaw)); up.crossVectors(side, fwd); goal.t.addScaledVector(side, -dx * s).addScaledVector(up, dy * s); inRoom(goal.t, .2); baseTo = null; },
+    walk(ahead, right, rise) { spin = 0; aimOf(goal.yaw, 0, fwd); goal.t.addScaledVector(fwd, ahead); goal.t.x += Math.cos(goal.yaw) * right; goal.t.z -= Math.sin(goal.yaw) * right; goal.t.y += rise; inRoom(goal.t, .2); baseTo = null; },
     zoom(k) { aimOf(goal.yaw, goal.pitch, fwd); const least = .4, far = reach(goal.t, side.copy(fwd).negate()); let r = Math.min(goal.r, far * 1.9) * k; if (r < least) { goal.t.addScaledVector(fwd, clamp(least - r, 0, .1) + .05); inRoom(goal.t, .1); r = least; baseTo = null; } goal.r = Math.min(r, 5, Math.max(1, far * 1.9)); },
     place(name, cam, look) { const e = PLACES[name](), d = V().subVectors(e.to, e.at), r = d.length(); d.divideScalar(r); const end = { at: e.at, fov: e.fov, yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(d.y) }, turnAt = { seat: r, behind: 1.12, window: 1.3 }[name] || .5; if (!on) first = false; fly(() => end, () => { goal.yaw = end.yaw; goal.pitch = end.pitch; goal.r = turnAt; goal.t.copy(end.at).addScaledVector(d, turnAt); base = baseTo = end.fov; settle(); }, cam, look); },
     leave(cam, look, home) { if (!on || flight?.home) return; fly(home, () => { on = false; }, cam, look); flight.home = true; },
-    drop() { on = false; flight = null; },
+    drop() { on = false; flight = null; spin = 0; },
     apply(dt, cam, look) {
       if (!on) return; if (flight) { along(dt, cam, look); return; }
+      if (spin) { goal.yaw += spin * dt; spin *= Math.exp(-dt * 4.2); if (Math.abs(spin) < .02) spin = 0; }
       const k = calm ? 1 : 1 - Math.exp(-dt * 11), x = goal.yaw - now.yaw, y = goal.pitch - now.pitch; speed = Math.abs(x) + Math.abs(y) + goal.t.distanceTo(now.t) + Math.abs(goal.r - now.r);
       now.yaw += x * k; now.pitch += y * k; now.r += (goal.r - now.r) * k; now.t.lerp(goal.t, k); base += (wanted() - base) * (1 - Math.exp(-dt * 2.2)) * (speed > .003 ? 1 : .0); work(now, pose, calm ? undefined : 1 - Math.exp(-dt * 8)); put(cam, look, pose.at, aimOf(now.yaw, now.pitch, fwd), pose.fov);
     },

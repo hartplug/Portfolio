@@ -28,7 +28,7 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand, { makeRig }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=130"), import("./brand.js"), import("./explore.js?v=127")]), meeting = import("./robot.js?v=127").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand, { makeRig }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=132"), import("./brand.js"), import("./explore.js?v=132")]), meeting = import("./robot.js?v=127").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   /* Sharpness: light while the camera flies in, then a step sharper at a time for as long as this machine stays just as smooth */
   const full = Math.min(devicePixelRatio || 1, lite ? 2.6 : 2), LEVELS = [...new Set((lite ? [1.25, 1.6, 2, 2.6] : [1, 1.25, 1.5, 1.75, 2]).map((v) => Math.min(full, v)))].sort((a, b) => a - b);
@@ -152,7 +152,7 @@ async function run() {
   const explore = () => { // from here on the camera is the visitor's
     if (!whole() || mode !== "desk") return false; alone(); chasing = false; if (!rig.on || rig.flying) rig.take(camera, look, toMonitor()); if (outTo) lookOut(false); outside = chase = speed = turn = yaw = tilt = pitch = nod = nodTo = 0; back = backTo = 1; $("hint").classList.add("is-off"); awake(); return true; };
   const turnBy = (dx, dy) => { // dx > 0 looks left
-    if (explore()) { rig.turn(dx * 1.45, dy * 2.3); return; }
+    if (explore()) { rig.turn(dx * 1.45, dy * 1.5); return; }
     alone(); chasing = false; turn += dx; if (!whole()) turn = clamp(turn, lite ? -.5 : -1.1, lite ? .5 : 1.2); tilt = clamp(tilt + dy * 1.7 * (1 - round), -.12, 1.12); nodTo = clamp(nodTo + dy * round * .9, -.55, .5); $("hint").classList.add("is-off"); awake();
   };
   const face = (a) => { chasing = false; turn += wrap(a - turn); nodTo = 0; tilt = 0; awake(); $("hint").classList.add("is-off"); }; // the short way round
@@ -222,6 +222,7 @@ async function run() {
     if (drag && drag.id === e.pointerId) {
       if (!dragged && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 7) { dragged = true; canvas.classList.add("is-dragging"); if (drag.him) drag.held = robot.grab(); }
       if (dragged && drag.held) { onScreen(e); robot.carry(ray); awake(); } else if (dragged && mode === "desk" && !drag.him && fingers.size < 2) { if (drag.pan && explore()) rig.pan((e.clientX - drag.x) / innerHeight, (e.clientY - drag.y) / innerHeight); else turnBy((e.clientX - drag.x) / innerWidth * (lite ? 2.2 : 2.6), (e.clientY - drag.y) / innerHeight * .9); }
+      { const t = performance.now(), v = (e.clientX - drag.x) / innerWidth * (lite ? 2.2 : 2.6) * 1.45 / Math.max(.008, (t - (drag.t || t - 16)) / 1000); drag.v = (drag.v || 0) * .6 + v * .4; drag.t = t; }
       drag.x = e.clientX; drag.y = e.clientY;
     }
     if (e.pointerType === "touch") return;
@@ -229,9 +230,10 @@ async function run() {
     px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5;
     const what = mode === "desk" && e.target === canvas ? under(e) : null; { const on = what === "screen"; if (on !== hot) robot?.eye(on ? "screen" : ""); hot = on; } canvas.classList.toggle("is-hot", hot || !!what && what.kind !== "desk"); atDoor(what?.kind === "door" || cardOn && !!e.target.closest?.("#goodbye")); if (mode === "desk") robot?.look(px * 2, -py * 2, what?.kind); enter.classList.toggle("is-hot", hot);
   }, { passive: true });
-  canvas.addEventListener("pointerdown", (e) => { takeOver(); awake(); dragged = false; if (e.isPrimary && e.button < 3) { const pan = e.button > 0 || e.shiftKey, what = mode === "desk" && !pan ? under(e) : null; if (e.button === 1) e.preventDefault(); drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, pan, him: ["head", "body", "antenna"].includes(what?.kind) }; if (mode === "desk") robot?.look(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, what?.kind); } });
+  canvas.addEventListener("pointerdown", (e) => { rig.stop(); takeOver(); awake(); dragged = false; if (e.isPrimary && e.button < 3) { const pan = e.button > 0 || e.shiftKey, what = mode === "desk" && !pan ? under(e) : null; if (e.button === 1) e.preventDefault(); drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, pan, him: ["head", "body", "antenna"].includes(what?.kind) }; if (mode === "desk") robot?.look(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, what?.kind); } });
   for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => {
     if (drag?.held) robot.drop();
+    if (end === "pointerup" && drag && dragged && !drag.him && !drag.pan && fingers.size < 2 && drag.id === e.pointerId && rig.on && performance.now() - drag.t < 70 && Math.abs(drag.v) > .25) rig.glide(drag.v * .55);
     if (drag && dragged && !drag.him && !rig.on && e.pointerType !== "touch" && !calm) { // carry on from here: the lean now belongs to where the mouse was let go
       const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5, dx = nx - px, dy = ny - py;
       const l = .72 - round * 1.02; px = nx; py = ny; sx += dx; sy += dy; turn -= dx * l; yaw -= dx * l; tilt += dy * .4 * (1 - round); pitch += dy * .4 * (1 - round);

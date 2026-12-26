@@ -129,5 +129,4 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--night)
 .views .views-reset:hover { background: #fff; color: #160a04; }
 .is-entering .views, .is-asked .views { opacity: 0; pointer-events: none; }
 @media (max-width: 900px) { .views { top: calc(max(14px, env(safe-area-inset-top)) + 52px); right: 14px; left: max(14px, env(safe-area-inset-left)); flex-wrap: wrap; gap: 6px; } .views button { padding: 0 12px; font-size: 13px; } }
-@media (min-width: 381px) and (max-width: 760px) { .views .views-reset { position: fixed; top: max(14px, env(safe-area-inset-top)); left: calc(max(14px, env(safe-area-inset-left)) + 164px); } }
 @media (max-width: 480px) { .views-reset span { display: none; } }

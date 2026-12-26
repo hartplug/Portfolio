@@ -28,7 +28,7 @@ export function makeBack(T, { RoundedBox, screenW, screen, max, shaded, LOOK, br
 }
 
 export function makeMist(T, { calm }) {
-  const group = new T.Group(), u = { uTime: { value: 0 }, uTone: { value: new T.Vector3(.8, .82, .85) }, uAmount: { value: 1 } }; group.position.set(-3.19, .815, 2.12);
+  const group = new T.Group(), u = { uTime: { value: 0 }, uTone: { value: new T.Vector3(.8, .82, .85) }, uAmount: { value: 1 } }; group.position.set(3.05, .64, .74);
   const ring = new T.Mesh(new T.TorusGeometry(.0388, .0011, 10, 72).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: "#ffb574", toneMapped: false })); ring.position.y = .0278; group.add(ring);
   const mist = new T.Mesh(new T.PlaneGeometry(.2, .36).translate(0, .18, 0), new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, fog: false, toneMapped: false, vertexShader: "varying vec2 vU; void main() { vU = uv; vec4 c = modelMatrix * vec4(0., 0., 0., 1.); vec3 to = cameraPosition - c.xyz; vec3 s = normalize(vec3(to.z, 0., -to.x)); gl_Position = projectionMatrix * viewMatrix * vec4(c.xyz + s * position.x + vec3(0., position.y, 0.), 1.); }",
     fragmentShader: `varying vec2 vU; uniform float uTime, uAmount; uniform vec3 uTone; float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }

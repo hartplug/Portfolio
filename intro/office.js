@@ -4,8 +4,8 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
 import { makeLamp } from "./lamp.js?v=127";
-import { makeSky } from "./sky.js?v=130";
-import { makeBack, makeMist } from "./extras.js?v=127";
+import { makeSky } from "./sky.js?v=132";
+import { makeBack, makeMist } from "./extras.js?v=132";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
 
@@ -308,7 +308,7 @@ radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness 
     see(camera) { const p = camera.position, inside = room.ready && (room.above || p.z < 4.16 && p.y < 2.86 && p.x < 3.26); if (inside !== root.visible) root.visible = inside; if (room.ready) openUp(room.above && !(p.z < 4.16 && p.y < 2.6 && p.x < 3.26) ? p.x > 3.2 ? "base" : "right" : ""); if (whole.on.ok) whole.mix.value = inside ? 1 : 0; },
     async load(settled, renderer) {
       if (!zips) return; // the oldest browsers keep the open room
-      const [h, b, ...t] = await Promise.all([fetch(new URL("rest.json?v=127", HERE)).then((r) => r.json()), load("rest.gz?v=127").then(unzip), ...["light-front", "light-right", "light-ceiling", "day-front", "day-right", "day-ceiling", "whole-floor", "whole-dark-floor", "whole-day-floor"].map((n) => picture(n, { repeat: false }))]), breathe = () => new Promise((r) => setTimeout(r, 24));
+      const [h, b, ...t] = await Promise.all([fetch(new URL("rest.json?v=132", HERE)).then((r) => r.json()), load("rest.gz?v=132").then(unzip), ...["light-front", "light-right", "light-ceiling", "day-front", "day-right", "day-ceiling", "whole-floor", "whole-dark-floor", "whole-day-floor"].map((n) => picture(n, { repeat: false }))]), breathe = () => new Promise((r) => setTimeout(r, 24));
       await settled; await gentle(); const wall = stuff.back.material; for (const x of t) { renderer.initTexture(x); await gentle(); }
       for (const p of h.parts) {
         const g = new THREE.BufferGeometry(), c = p.count, attr = (n, T, at, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(from(T, at, c * k, k, b), k, norm));
