@@ -28,7 +28,7 @@ run().catch((error) => { // no WebGL, or something failed: the portfolio is alwa
 async function run() {
   const pace = returning || calm ? 0 : 110;
   const engine = line("Display");
-  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand, { makeRig }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=127"), import("./brand.js"), import("./explore.js?v=127")]), meeting = import("./robot.js?v=127").catch((e) => { console.warn("Robot unavailable:", e); return null; });
+  const [THREE, { CSS3DRenderer, CSS3DObject }, { buildOffice, SCREEN }, brand, { makeRig }] = await Promise.all([import("three"), import("./vendor/CSS3DRenderer.js"), import("./office.js?v=130"), import("./brand.js"), import("./explore.js?v=127")]), meeting = import("./robot.js?v=127").catch((e) => { console.warn("Robot unavailable:", e); return null; });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   /* Sharpness: light while the camera flies in, then a step sharper at a time for as long as this machine stays just as smooth */
   const full = Math.min(devicePixelRatio || 1, lite ? 2.6 : 2), LEVELS = [...new Set((lite ? [1.25, 1.6, 2, 2.6] : [1, 1.25, 1.5, 1.75, 2]).map((v) => Math.min(full, v)))].sort((a, b) => a - b);

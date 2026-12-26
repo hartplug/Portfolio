@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
 import { MARK, PICTURE, drawMark, drawSymbol, drawCircuit, drawName, drawTag } from "./brand.js";
 import { makeLamp } from "./lamp.js?v=127";
-import { makeSky } from "./sky.js?v=127";
+import { makeSky } from "./sky.js?v=130";
 import { makeBack, makeMist } from "./extras.js?v=127";
 
 export const SCREEN = { y: 1.2, z: -.13, h: .56 }; // the monitor's display; its width follows the visitor's window
