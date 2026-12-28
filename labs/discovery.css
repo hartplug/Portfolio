@@ -37,3 +37,9 @@
 @media (max-width: 1000px) { .ds-cards:empty { min-height: 316px; } } @media (max-width: 700px) { .ds-cards:empty { min-height: 390px; } .ds-steps:empty { min-height: 700px; } }
 
 @media (max-width: 620px) { .is-plain .ds-stage { height: 320px; } } /* the note about 3D stays clear of the two clocks */
+
+/* rolling numbers (js/roll.js) */
+roll-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } roll-view { display: inline-block; white-space: pre; font-variant-numeric: tabular-nums; line-height: 1.1; }
+roll-digit { position: relative; display: inline-block; line-height: 1.1; -webkit-mask: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask: linear-gradient(transparent, #000 14%, #000 86%, transparent); } roll-digit::before { content: "0"; visibility: hidden; } roll-digit.is-new { animation: roll-in .3s cubic-bezier(.2, .8, .2, 1); }
+roll-strip { position: absolute; top: 0; left: 0; width: 100%; text-align: center; } roll-strip::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0"; display: block; white-space: pre; } roll-sign::before { content: attr(data-sign); }
+@keyframes roll-in { from { max-width: 0; opacity: 0; } to { max-width: 1em; opacity: 1; } } @media (prefers-reduced-motion: reduce) { roll-digit.is-new { animation: none; } }

@@ -2,6 +2,7 @@
    Written new. The five process types and their risk questions come from js/automation-studio.js (the first version, kept unchanged).
    Everything stays in this file's memory: nothing is stored or sent. The visitor sends the brief from their own email app. */
 import { createGuide } from "./robot-guide.js?v=147";
+import { roll } from "./roll.js?v=162";
 const EMAIL = "taiwophilip44@gmail.com", SUBJECT = "Automation workflow enquiry", MAX = 18, HAND = 26; // HAND: seconds the by-hand side takes to play
 /* step: [name, machine, how a machine would do it, how a person does it, automatic at first] */
 const TASKS = {
@@ -56,7 +57,7 @@ const progress = () => ({ left: Math.min(1, clock / HAND), right: Math.min(1, cl
 function draw() {
   const p = plan(), q = progress(), h = now(), left = h * q.left, right = h * share() * q.right;
   scene?.sync({ N: p.N, left: q.left, t: clock, gap: p.gap, travel: p.travel, auto: a.auto, kinds: T().steps.map((s) => s[1]), moving: state === "running" && !calm.matches, live: clock > 0 && q.right < 1, hours: left, end: length() });
-  scene?.talk(chat(q.left, q.right)); $("[data-left]").textContent = span(left); $("[data-right]").textContent = span(right);
+  scene?.talk(chat(q.left, q.right)); roll($("[data-left]"), span(left)); roll($("[data-right]"), span(right));
   $("[data-left-note]").textContent = q.left >= 1 ? "Finished" : clock ? "Still working" : "Ready"; $("[data-right-note]").textContent = q.right >= 1 ? "Finished" : clock ? "Working" : "Ready";
   $("[data-run] span").textContent = { ready: "Start the week", running: "Pause", paused: "Carry on", done: "Watch it again" }[state]; root.dataset.state = state;
 }
@@ -69,8 +70,10 @@ const tell = () => { $("[data-live]").textContent = `The week is finished. By ha
 
 function result() {
   const h = now(), keep = h * share(), cover = h - keep, on = a.auto.filter(Boolean).length;
-  $("[data-now]").textContent = span(h); $("[data-keep]").textContent = span(keep); $("[data-bar]").style.transform = `scaleX(${share()})`;
-  $("[data-big]").innerHTML = on ? `${esc(cap(T().own && !a.task.trim() ? "this task" : task()))} takes about <b>${span(h)}</b> a week. The steps you made automatic cover about <b>${span(cover)}</b> of that.` : `${esc(cap(T().own && !a.task.trim() ? "this task" : task()))} takes about <b>${span(h)}</b> a week, all by hand. Make a step automatic to see what changes.`;
+  roll($("[data-now]"), span(h)); roll($("[data-keep]"), span(keep)); $("[data-bar]").style.transform = `scaleX(${share()})`;
+  const big = $("[data-big]"), about = esc(cap(T().own && !a.task.trim() ? "this task" : task())), line = on ? `${about} takes about <b></b> a week. The steps you made automatic cover about <b></b> of that.` : `${about} takes about <b></b> a week, all by hand. Make a step automatic to see what changes.`;
+  if (big.line !== line) { const old = [...big.querySelectorAll("b")]; big.line = line; big.innerHTML = line; big.querySelectorAll("b").forEach((b, i) => { if (old[i]) b.replaceWith(old[i]); }); } // the numbers stay, so they can roll while the words change
+  big.querySelectorAll("b").forEach((b, i) => roll(b, span(i ? cover : h)));
   $("[data-care]").textContent = on === 4 ? "With every step automatic, someone should still check the results now and then." : a.auto[a.stuck] ? "" : on ? `The place it gets stuck, “${name(a.stuck)}”, is still done by a person.` : "";
 }
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
