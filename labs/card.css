@@ -5,3 +5,13 @@
 .model-card.is-ready canvas { opacity: 1; } .model-card.is-plain canvas { display: none; }
 @media (max-width: 800px) { .model-card { margin-inline: -12px; } }
 @media (max-width: 620px) { .theme-editorial .lab-feature { grid-template-columns: minmax(0, 1fr); } .theme-editorial .lab-preview { width: 100%; min-height: 0; } }
+
+/* The Serverless card: full width, words on the left and a picture of the 3D lab on the right, framed like the Observatory card. */
+.theme-editorial .lab-note.lab-note-serverless { grid-column: 1 / -1; grid-template-columns: minmax(265px, .78fr) minmax(0, 1.22fr); grid-template-rows: auto auto; column-gap: clamp(28px, 6vw, 84px); align-content: center; min-height: 0; padding-bottom: 42px; }
+.theme-editorial .lab-note-serverless .lab-note-index { grid-column: 1; grid-row: 1; align-self: end; }
+.theme-editorial .lab-note-serverless .lab-note-main { grid-column: 1; grid-row: 2; align-self: start; }
+.theme-editorial .lab-note-serverless .serverless-shot { grid-column: 2; grid-row: 1 / 3; }
+.serverless-shot .shot { aspect-ratio: 1028 / 596; margin: 12px -23px; background: url(serverless-obsidian.webp) center / cover; }
+[data-theme="forest"] .serverless-shot .shot { background-image: url(serverless-forest.webp); }
+@media (max-width: 800px) { .theme-editorial .lab-note.lab-note-serverless { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); column-gap: 25px; } .serverless-shot .shot { margin-inline: -12px; } }
+@media (max-width: 620px) { .theme-editorial .lab-note.lab-note-serverless { grid-template-columns: minmax(0, 1fr); padding-bottom: 24px; } .theme-editorial .lab-note-serverless .serverless-shot { grid-column: 1; grid-row: 3; width: 100%; box-sizing: border-box; min-height: 0; margin-top: 24px; } }
