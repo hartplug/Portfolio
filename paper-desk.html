@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><script>try{if(localStorage.getItem('hartplug-theme')==='forest')document.documentElement.dataset.theme='forest'}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Desk — Taiwo Philip</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Paper Desk — Taiwo Philip">
+<meta property="og:description" content="A personal automation project by Taiwo Philip: a photo of a handwritten paper becomes a checked record in Excel, approved by a person.">
+<meta property="og:url" content="https://taiwophilip.com/paper-desk.html">
+<meta property="og:image" content="https://taiwophilip.com/images/share-card.jpg?v=67">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The HARTPLUG office: a wooden desk with Taiwo Philip’s portfolio on the monitor, under the HARTPLUG sign">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="A personal automation project by Taiwo Philip: a photo of a handwritten paper becomes a checked record in Excel, approved by a person.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=65">
+  <script type="module" crossorigin src="assets/theme-BkcT7Kio.js"></script>
+  <script type="module" crossorigin src="assets/app-BFlTXSau.js"></script>
+  <link rel="modulepreload" href="assets/gsap-BmURElnN.js">
+<link rel="modulepreload" href="assets/ScrollTrigger-D_by9TBS.js">
+<link rel="modulepreload" href="assets/SplitText-ByywgO4N.js">
+<link rel="modulepreload" href="assets/lenis-CmVXbI3P.js">
+<link rel="stylesheet" crossorigin href="assets/theme-8mEABCsq.css">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="footer.css?v=115">
+<link rel="stylesheet" href="pages.css?v=70">
+<link rel="stylesheet" href="sections.css?v=74">
+<link rel="stylesheet" href="paper-desk.css?v=1">
+<link rel="stylesheet" href="nav.css?v=94">
+<script src="js/sections.js?v=45" defer></script>
+<script src="js/paper-checks.js?v=1" defer></script>
+<script src="js/paper-excel.js?v=1" defer></script>
+<script src="js/paper-desk.js?v=1" defer></script>
+<script src="js/footer.js?v=150" defer></script>
+<script src="js/studio-mark.js?v=64" defer></script>
+<script src="js/ink.js?v=164" defer></script>
+</head>
+<body>
+<div class="statusbar"><span><i class="dot"></i> AUTOMATION // PERSONAL PROJECT</span><span id="clock">ABUJA · WAT</span></div>
+<nav class="nav" id="site-nav" aria-label="Primary navigation"><a class="brand" href="./" aria-label="P.TAIWO, home">P<span>.</span>TAIWO</a><div class="navlinks"><a href="./">Home</a><a href="work.html" aria-current="true">Work</a><a href="about.html">About</a><a href="lab.html">Lab</a><a href="contact.html">Contact</a><a class="to-office" href="intro/#desk" aria-label="Back to the office"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4.5L15 3v18M3 21h18M15 6h4v15M11.5 12v1.5"/></svg><span class="to-office-long">Back to the office</span><span class="to-office-short">Office</span></a></div></nav>
+<main class="page wrap pf-case">
+  <p class="eyebrow">Personal project / Document automation</p>
+  <h1>Paper in, <em>Excel out.</em></h1>
+  <p class="lead">Paper Desk turns a photo of a handwritten paper into a checked record, so nobody has to type it all again.</p>
+  <dl class="pf-facts pf-rise"><div><dt>Type</dt><dd>Personal project, still being tested</dd></div><div><dt>My role</dt><dd>Idea, rules and testing, built with AI coding tools</dd></div><div><dt>Built with</dt><dd>A JavaScript web app, prepared to read photos with Claude, an AI model by Anthropic</dd></div></dl>
+  <section class="pf-block pf-rise"><h2>The problem</h2><p>Invoices, delivery notes and forms still arrive on paper. Somebody types each one into a computer. It is slow, and one wrong number can go unnoticed until it costs money.</p></section>
+  <section class="pf-block pf-rise"><h2>Try it</h2><p>Read this sample invoice. I left one wrong number in it on purpose. See if you can put it right.</p>
+    <div class="pd" data-pd>
+      <figure class="pd-photo"><img src="images/paper-desk-invoice.webp?v=1" width="1120" height="960" decoding="async" alt="Sample invoice 0688 from Lakeside Hardware, dated 21/12/2026. Paint, 20L: 4 at 32,000 is 128,000. Brush: 6 at 1,500 is 9,000. Roller: 2 at 3,000 is 6,000. Total 143,000."><i class="pd-scan" aria-hidden="true"></i><i class="pd-ring" aria-hidden="true"></i></figure>
+      <section class="pd-side" aria-label="What was read" data-side><p class="pd-wait">The details will appear here.</p></section>
+      <div class="pd-bar"><p role="status" data-say>The photo is ready.</p><button class="button" type="button" data-go hidden>Read the paper</button></div>
+      <noscript><p class="pd-wait">The demo needs JavaScript. The steps are described below.</p></noscript>
+    </div>
+    <p class="pf-caption">The invoice is made up, and its answers were prepared in advance, so no AI runs in this page. The checks and the Excel file are the real ones from Paper Desk. Nothing is sent anywhere.</p></section>
+  <section class="pf-block pf-rise"><h2>How it works</h2><div class="pf-arch" role="img" aria-label="Diagram: a photo of the paper is read by AI, checked by rules, approved by a person and saved in Excel."><svg class="pf-arch-wide" viewBox="0 0 760 250" aria-hidden="true" focusable="false"><path class="pf-wire" d="M160 45H200"/><path class="pf-flow" pathLength="100" style="--k:0" d="M160 45H200"/><path class="pf-wire" d="M360 45H400"/><path class="pf-flow" pathLength="100" style="--k:1" d="M360 45H400"/><path class="pf-wire" d="M560 45H600"/><path class="pf-flow" pathLength="100" style="--k:2" d="M560 45H600"/><path class="pf-wire" d="M680 80V205H470"/><path class="pf-flow" pathLength="100" style="--k:3" d="M680 80V205H470"/><g class="pf-node"><rect x="2" y="10" width="158" height="70" rx="12"/><text x="81.0" y="42">A photo</text><text class="pf-sub" x="81.0" y="62">of the paper</text></g><g class="pf-node"><rect x="200" y="10" width="160" height="70" rx="12"/><text x="280.0" y="42">AI reads it</text><text class="pf-sub" x="280.0" y="62">and fills the boxes</text></g><g class="pf-node"><rect x="400" y="10" width="160" height="70" rx="12"/><text x="480.0" y="42">Rules check it</text><text class="pf-sub" x="480.0" y="62">sums, dates, repeats</text></g><g class="pf-node"><rect x="600" y="10" width="158" height="70" rx="12"/><text x="679.0" y="42">A person checks</text><text class="pf-sub" x="679.0" y="62">then approves it</text></g><g class="pf-node"><rect x="290" y="170" width="180" height="70" rx="12"/><text x="380.0" y="202">Excel</text><text class="pf-sub" x="380.0" y="222">clean records</text></g></svg><svg class="pf-arch-tall" viewBox="0 0 300 482" aria-hidden="true" focusable="false"><path class="pf-wire" d="M150 74V108"/><path class="pf-flow" pathLength="100" style="--k:0" d="M150 74V108"/><path class="pf-wire" d="M150 174V208"/><path class="pf-flow" pathLength="100" style="--k:1" d="M150 174V208"/><path class="pf-wire" d="M150 274V308"/><path class="pf-flow" pathLength="100" style="--k:2" d="M150 274V308"/><path class="pf-wire" d="M150 374V408"/><path class="pf-flow" pathLength="100" style="--k:3" d="M150 374V408"/><g class="pf-node"><rect x="20" y="8" width="260" height="66" rx="12"/><text x="150.0" y="38">A photo</text><text class="pf-sub" x="150.0" y="58">of the paper</text></g><g class="pf-node"><rect x="20" y="108" width="260" height="66" rx="12"/><text x="150.0" y="138">AI reads it</text><text class="pf-sub" x="150.0" y="158">and fills the boxes</text></g><g class="pf-node"><rect x="20" y="208" width="260" height="66" rx="12"/><text x="150.0" y="238">Rules check it</text><text class="pf-sub" x="150.0" y="258">sums, dates, repeats</text></g><g class="pf-node"><rect x="20" y="308" width="260" height="66" rx="12"/><text x="150.0" y="338">A person checks</text><text class="pf-sub" x="150.0" y="358">then approves it</text></g><g class="pf-node"><rect x="20" y="408" width="260" height="66" rx="12"/><text x="150.0" y="438">Excel</text><text class="pf-sub" x="150.0" y="458">clean records</text></g></svg></div></section>
+  <section class="pf-block pf-rise"><h2>The decisions that matter</h2><ul class="pf-parts"><li><b>A person approves</b><span>Nothing becomes a record until someone has compared it with the photo.</span></li><li><b>The AI is not trusted alone</b><span>Separate rules check the sums and dates, and catch the same paper added twice.</span></li><li><b>Corrections are kept</b><span>The history shows what was read, what was changed, who approved it and when.</span></li><li><b>It fits the form you already use</b><span>A business can set up its own paper, with its own boxes and checks.</span></li></ul></section>
+  <section class="pf-block pf-rise"><h2>Where it fits</h2><p>Any team that still copies from paper into a computer.</p><ol class="pf-parts pf-steps"><li><b>Shops</b><span>Supplier invoices and receipts.</span></li><li><b>Deliveries</b><span>Signed delivery notes from drivers.</span></li><li><b>Workshops</b><span>Job cards with parts and costs.</span></li></ol></section>
+  <section class="pf-block pf-rise"><h2>Where it stands</h2><p>Paper Desk runs on my own computer with made-up papers. The AI reading is built, but I have not tested it on real handwriting yet, and no business is using it. That test comes first. For a business I would then add a private online version with staff accounts.</p></section>
+  <a class="button" href="contact.html">Show me the paper you use →</a>
+</main>
+  <div class="ascii-footer" hidden></div> <!-- keeps the older script from adding its cream footer -->
+  <footer class="site-footer" data-footer>
+    <div class="footer-hand" data-footer-hand aria-hidden="true"><canvas></canvas></div>
+    <div class="footer-hand" data-footer-hand aria-hidden="true"><canvas></canvas></div>
+    <section class="foot-lead" aria-label="About and contact">
+      <p class="foot-line">Cloud infrastructure &amp; workflow automation for business systems.</p>
+      <div class="foot-meta">
+        <span class="foot-place"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 13C3 9.6 1.2 7.4 1.2 5.3a4.8 4.8 0 0 1 9.6 0C10.8 7.4 9 9.6 6 13Z"/><circle cx="6" cy="5.3" r="1.6"/></svg>Abuja, Nigeria</span>
+        <a class="foot-linkedin" href="https://www.linkedin.com/in/taiwo-philip-3166b140a" target="_blank" rel="noopener noreferrer">Connect on LinkedIn <span aria-hidden="true">↗</span></a>
+        <a class="foot-linkedin" href="https://contra.com/taiwo_philip_ehnqs107" target="_blank" rel="noopener noreferrer">Hire me on Contra <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <div class="foot-seal">
+      <span class="foot-mark" aria-hidden="true"></span>
+      <p class="foot-by">Designed by</p>
+      <p class="foot-name">HARTPLUG</p>
+      <p class="foot-tag">Ideas plugged into reality</p>
+    </div>
+    <h2 aria-label="I automate what costs you time"><span class="footer-line" aria-hidden="true">I AUTOMATE</span><span class="footer-line" aria-hidden="true">WHAT COSTS YOU TIME</span></h2>
+  </footer>
+  <script src="js/idle.js?v=43" defer></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+/* The demo on the Paper Desk page. Colours come from pages.css and sections.css. */
+.pd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 28px; padding: clamp(14px, 2vw, 24px); border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(155deg, rgb(var(--glass-a) / .4), rgb(var(--glass-c) / .9)); font-family: var(--sans); }
+.pd-photo { position: relative; align-self: start; margin: 0; overflow: hidden; border-radius: 14px; } .pd-photo img { display: block; width: 100%; height: auto; }
+.pd-ring { position: absolute; left: 11.4%; top: 61.1%; width: 76.8%; height: 8.3%; border: 3px solid #b3541e; border-radius: 8px; rotate: -2.2deg; opacity: 0; transition: opacity .3s; } .is-row .pd-ring { opacity: 1; }
+.pd-scan { position: absolute; inset: 0 0 auto; height: 22%; background: linear-gradient(transparent, rgb(var(--glow) / .5)); border-bottom: 2px solid rgb(var(--glow)); opacity: 0; }
+.pd-side { padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: rgb(var(--base) / .6); }
+.pd p, .pd li, .pd td, .pd th { font-size: 16px; line-height: 1.45; } .pd .pd-wait { margin: 0; color: var(--dim); }
+.pd-top { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; } .pd-top .pd-box:last-child { grid-column: 1 / -1; }
+.pd-box { margin-bottom: 12px; min-width: 0; } .pd-box label { display: block; margin-bottom: 4px; color: var(--soft); font-size: 14px; }
+.pd-box input { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: rgb(var(--base)); color: var(--ink); font: 400 16px var(--sans); font-variant-numeric: tabular-nums; } .pd-box input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pd .pd-odd { margin: 6px 0 0; color: var(--gold); } .pd-odd:empty { display: none; } .is-odd input { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.pd-row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .55fr) minmax(0, .95fr) minmax(0, 1.05fr); gap: 0 8px; align-items: start; } .pd-row + .pd-row label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .pd-row { position: relative; }
+.pd-row .is-odd { display: contents; } .pd-row .is-odd .pd-odd { grid-column: 1 / -1; grid-row: 2; margin: 0 0 14px; } .pd-row .is-odd input { margin-bottom: 8px; } .pd-strip { display: none; }
+.pd-side > .pd-box { margin: 6px 0 0; }
+.pd-bar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 4px 6px; } .pd-bar p { margin: 0; color: var(--soft); }
+.pf-case .pd-bar .button { flex: none; justify-content: center; min-width: 210px; margin: 0; cursor: pointer; } .pd-bar .button[hidden] { display: none; } .pf-case .pd-bar .button.is-held { background: none; border: 1px solid var(--line); color: var(--ink); }
+.pd h3 { margin: 0 0 12px; color: var(--gold); font: 500 16px var(--sans); letter-spacing: 0; text-transform: none; } .pd h4 { margin: 24px 0 6px; font: 600 16px var(--sans); }
+.pd table { width: 100%; border-collapse: collapse; } .pd caption { padding-bottom: 8px; color: var(--soft); font-size: 16px; text-align: left; } .pd :is(th, td) { padding: 10px 0 10px 8px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; } .pd :is(th, td):first-child { padding-left: 0; text-align: left; } .pd thead th { color: var(--dim); font-size: 14px; } .pd tfoot > tr > * { border: 0; font-weight: 600; }
+.pd ul { margin: 0; padding: 0; list-style: none; } .pd li { padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--soft); }
+.pd-again { min-height: 44px; margin-top: 10px; padding: 0; border: 0; background: none; color: var(--soft); font: 500 16px var(--sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .pd-again:hover { color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) { .pd .is-new { animation: pd-in .45s calc(var(--i, 0) * .07s) cubic-bezier(.2, .8, .3, 1) backwards; } @keyframes pd-in { from { opacity: 0; transform: translateY(10px); } } .is-reading .pd-scan { animation: pd-scan 1.5s cubic-bezier(.4, 0, .5, 1) both; } @keyframes pd-scan { 0% { opacity: 0; translate: 0 -100%; } 12%, 88% { opacity: 1; } 100% { opacity: 0; translate: 0 370%; } } }
+@media (max-width: 900px) {
+  .pd { grid-template-columns: minmax(0, 1fr); } .pd-side { padding: 16px; }
+  .pd-strip { grid-column: 1 / -1; height: 0; border-radius: 8px; background: url(images/paper-desk-invoice.webp?v=1) 50% 70.5% / 124% auto; } .is-row .pd-strip { display: block; height: clamp(52px, 15vw, 100px); margin-bottom: 16px; }
+  .pd-bar { position: sticky; bottom: 12px; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: rgb(var(--lift)); }
+}
+@media (max-width: 560px) { .pd-row { grid-template-columns: minmax(0, .6fr) minmax(0, 1fr) minmax(0, 1.1fr); padding-top: 12px; border-top: 1px solid var(--line); } .pd-row .pd-box:first-child { grid-column: 1 / -1; } .pd-row + .pd-row label { position: static; width: auto; height: auto; clip-path: none; } .pd-row .pd-box:first-child label { display: none; } .pd-row .is-odd { display: block; } .pd-row .is-odd input { margin: 0; } .pd-row .is-odd .pd-odd { margin-top: 6px; } }
