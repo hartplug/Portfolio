@@ -1,48 +1,31 @@
-# Philip Taiwo — AWS Cloud & IT Solutions Portfolio
+# Taiwo Philip: portfolio
 
-Multi-page Vite portfolio with shared navigation, first-visit grid intro, page transition overlay, animated ASCII hand footer, and a Lab-page AI Status Orb. The project copy distinguishes anonymised paid client work from personal labs and does not publish prices or a phone number.
+My website, with a 3D office you can walk into. I'm a Cloud & Automation Engineer and Web Developer in Abuja, Nigeria, working as HARTPLUG. **I automate what costs you time.**
 
-## Pages
+**[Visit taiwophilip.com](https://taiwophilip.com/)**. The office is best on a laptop or desktop computer.
 
-- `/` — profile, services, selected work and quote CTA
-- `/work.html` — selected work, with client work anonymised
-- `/project.html` — AWS deployment case study, with no unsupported outcome metrics
-- `/lab.html` — personal labs, Infrastructure Observatory entry, and WebGL AI Status Orb demo
-- `/automation-lab.html` — integrated deterministic Automation Discovery Studio; answers stay in page memory and inquiry drafts are visitor-controlled
-- `/contact.html` — email-first quote requests
-- `/observatory.html` — interactive infrastructure model linked from Lab
-- `/3d.html` — earlier standalone 3D architecture demonstration; not yet integrated into the shared portfolio shell
+![My 3D office: a robot at the desk, pointing at the screen that opens the portfolio](docs/readme/office.jpg)
 
-## Run locally
+## What to try
 
-```sh
-npm install
-npm run dev
-```
+- **[The office](https://taiwophilip.com/).** Let the robot show you around, look out over Independence Avenue in Abuja, then click the screen to go in. You can skip it at any time.
+- **[Selected work](https://taiwophilip.com/work.html).** An AWS deployment for a client whose name is kept private, plus workflow automation and personal projects.
+- **[Paper Desk](https://taiwophilip.com/paper-desk.html).** A demo that turns a photo of a handwritten paper into a checked record. One number is wrong: see if you can find it.
+- **[Infrastructure Observatory](https://taiwophilip.com/observatory.html).** An AWS system built as a 3D plant. Send a request through it, or make a server fail.
+- **[Automation Discovery Studio](https://taiwophilip.com/automation-lab.html).** Pick a job you repeat every week and watch it done by hand and automated, side by side.
 
-Open the URL printed by Vite. Production build:
+![The Infrastructure Observatory, where every machine is an AWS service](docs/readme/observatory.jpg)
 
-```sh
-npm run build
-npm run preview
-```
+The lab pieces are simulations with example figures. They are not connected to a real AWS account or a live AI.
 
-The project builds to the local `dist/` directory; the build output is generated and should not be hand-edited.
+## About this repository
 
-## Notes
+The live website is served from the [`gh-pages`](https://github.com/hartplug/Portfolio/tree/gh-pages) branch. This `main` branch keeps an earlier version and its working files.
 
-- Main palette: near-black, red and cyan. Lab editorial surfaces use warm champagne details; the Orb keeps its own state colors; the ASCII footer uses its separate brown/orange palette.
-- The Automation Discovery Studio is a personal lab, not client delivery. It uses deterministic browser logic, not a live AI model; it does not call C2.9, any public backend, or any AI provider.
-- Automation Studio answers exist only in page memory while the page is open. The app does not submit or persist answers. A prepared email opens in the visitor's own email app, and is sent only if the visitor chooses. Clipboard failure reveals a selectable manual-copy field.
-- The Automation Studio brief separates visitor-supplied information, assumptions to confirm, proposed workflow/architecture, unmeasured potential benefits, and questions before implementation. All recommendations are illustrative, not live integrations, deployments, measured savings, or guarantees.
-- Barlow Condensed, DM Mono, and Inter are loaded from Google Fonts. Custom licensed font files were not provided.
-- The Orb renders directly with WebGL; its four preview states are manually selected. The site also uses Three.js for selected scenes.
-- Heavy effects are lazy-loaded: Three.js only where needed, the particle Orb only on the Lab page, and GSAP/ScrollTrigger only where effects are present.
-- The footer hands are generated locally by `scripts/generate-hands.py`; they are stylized generated artwork, not photographs.
-- Main Contact uses `mailto:`; there is no server-side form submission. The Automation Studio inquiry is also only a visitor-controlled email draft.
-- No real client-project imagery has been supplied. Any case-study visual must be approved, anonymised and accurately labelled.
-- Reduced-motion behavior is respected by the shared shell and the Studio's scoped motion styles.
+Designed by me and built with AI help, using [Three.js](https://threejs.org) for the 3D scenes. The street outside the window is based on map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
-## Before publishing
+No open-source licence has been added, so please ask before reusing the design or code.
 
-Review the wording and organization name. Add approved, non-confidential client visuals if available, then test every page, link, mobile view, reduced-motion behavior, and WebGL fallback in target browsers. Local changes are not published until explicitly approved.
+## Work with me
+
+Send a message through the [contact page](https://taiwophilip.com/contact.html), or find me on [LinkedIn](https://www.linkedin.com/in/taiwo-philip-3166b140a).
